@@ -1,0 +1,88 @@
+using UnityEngine;
+using UnityEngine.XR;
+using UnityEngine.InputSystem;
+using CommonUsages = UnityEngine.XR.CommonUsages;
+
+namespace TwinSight.Teleoperation
+{
+    public class QuestControllerInput : TeleopInputSource
+    {
+        public Transform rightController;
+        public bool allowDesktopInput = true;
+        [Range(0, 0.5f)] public float stickDeadzone = 0.15f;
+        public InputHelpers.Button enableButton = InputHelpers.Button.PrimaryButton;
+        public InputHelpers.Button stopButton = InputHelpers.Button.SecondaryButton;
+        public InputHelpers.Button modeButton = InputHelpers.Button.PrimaryButton;
+        public InputHelpers.Button viewButton = InputHelpers.Button.SecondaryButton;
+        public override string SourceLabel => DesktopActive ? "DESKTOP SIMULATION INPUT" : "Quest controllers";
+        bool previousEnable, previousStop, previousMode, previousView, previousRecenter;
+        bool DesktopActive => allowDesktopInput && Application.isEditor && !XRSettings.isDeviceActive;
+        public bool DesktopInputActive => DesktopActive;
+
+        public override TeleopInputFrame Read()
+        {
+            if (DesktopActive) return ReadDesktop();
+            var left = InputDevices.GetDeviceAtXRNode(XRNode.LeftHand);
+            var right = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
+            var head = InputDevices.GetDeviceAtXRNode(XRNode.Head);
+            var frame = new TeleopInputFrame {
+                headTracked = Tracked(head), leftTracked = Tracked(left), rightTracked = Tracked(right),
+                rightPose = rightController ? new Pose(rightController.position, rightController.rotation) : Pose.identity
+            };
+            left.TryGetFeatureValue(CommonUsages.primary2DAxis, out frame.moveStick);
+            right.TryGetFeatureValue(CommonUsages.primary2DAxis, out frame.turnStick);
+            left.TryGetFeatureValue(CommonUsages.gripButton, out frame.baseClutch);
+            right.TryGetFeatureValue(CommonUsages.gripButton, out frame.armClutch);
+            right.TryGetFeatureValue(CommonUsages.trigger, out frame.gripper);
+            frame.moveStick = Deadzone(frame.moveStick);
+            frame.turnStick = Deadzone(frame.turnStick);
+            frame.enable = Edge(Pressed(left, enableButton), ref previousEnable);
+            frame.stop = Edge(Pressed(left, stopButton), ref previousStop);
+            frame.switchMode = Edge(Pressed(right, modeButton), ref previousMode);
+            frame.switchView = Edge(Pressed(right, viewButton), ref previousView);
+            right.TryGetFeatureValue(CommonUsages.primary2DAxisClick, out bool recenter);
+            frame.recenter = Edge(recenter, ref previousRecenter);
+            return frame;
+        }
+
+        TeleopInputFrame ReadDesktop()
+        {
+            var keyboard = Keyboard.current;
+            if (keyboard == null) return default;
+            float x = (keyboard.dKey.isPressed ? 1 : 0) - (keyboard.aKey.isPressed ? 1 : 0);
+            float y = (keyboard.wKey.isPressed ? 1 : 0) - (keyboard.sKey.isPressed ? 1 : 0);
+            return new TeleopInputFrame {
+                headTracked = true, leftTracked = true, rightTracked = true,
+                rightPose = rightController ? new Pose(rightController.position, rightController.rotation) : Pose.identity,
+                moveStick = new Vector2(x, y),
+                turnStick = new Vector2((keyboard.eKey.isPressed ? 1 : 0) - (keyboard.qKey.isPressed ? 1 : 0), 0),
+                armClutch = keyboard.spaceKey.isPressed, baseClutch = keyboard.leftShiftKey.isPressed,
+                gripper = keyboard.gKey.isPressed ? 1 : 0,
+                enable = keyboard.enterKey.wasPressedThisFrame, stop = keyboard.escapeKey.wasPressedThisFrame,
+                switchMode = keyboard.tabKey.wasPressedThisFrame, switchView = keyboard.vKey.wasPressedThisFrame,
+                recenter = keyboard.rKey.wasPressedThisFrame
+            };
+        }
+
+        Vector2 Deadzone(Vector2 value) => value.magnitude < stickDeadzone ? Vector2.zero : Vector2.ClampMagnitude(value, 1);
+        static bool Tracked(UnityEngine.XR.InputDevice device) => device.isValid && device.TryGetFeatureValue(CommonUsages.isTracked, out bool value) && value;
+        static bool Edge(bool value, ref bool previous) { bool result = value && !previous; previous = value; return result; }
+        static bool Pressed(UnityEngine.XR.InputDevice device, InputHelpers.Button button)
+        {
+            switch (button)
+            {
+                case InputHelpers.Button.PrimaryButton: return device.TryGetFeatureValue(CommonUsages.primaryButton, out bool a) && a;
+                case InputHelpers.Button.SecondaryButton: return device.TryGetFeatureValue(CommonUsages.secondaryButton, out bool b) && b;
+                case InputHelpers.Button.Grip: return device.TryGetFeatureValue(CommonUsages.gripButton, out bool g) && g;
+                case InputHelpers.Button.Trigger: return device.TryGetFeatureValue(CommonUsages.triggerButton, out bool t) && t;
+                default: return false;
+            }
+        }
+
+        // Small mapping enum keeps the input adapter independent of the XRI sample version.
+        public static class InputHelpers
+        {
+            public enum Button { PrimaryButton, SecondaryButton, Grip, Trigger }
+        }
+    }
+}

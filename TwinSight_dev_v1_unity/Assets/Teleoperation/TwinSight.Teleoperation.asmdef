@@ -1,0 +1,11 @@
+{
+  "name": "TwinSight.Teleoperation",
+  "rootNamespace": "TwinSight.Teleoperation",
+  "references": [
+    "Unity.Robotics.ROSTCPConnector",
+    "Unity.Robotics.ROSTCPConnector.Messages",
+    "Unity.Robotics.ROSTCPConnector.MessageGeneration",
+    "Unity.InputSystem"
+  ],
+  "autoReferenced": true
+}
