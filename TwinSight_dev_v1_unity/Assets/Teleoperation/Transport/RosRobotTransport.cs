@@ -31,6 +31,9 @@ namespace TwinSight.Teleoperation
         public override void Initialize(RobotConfiguration configuration)
         {
             config = configuration; config.Validate();
+            jointReceived=odomReceived=armStatusReceived=baseStatusReceived=double.NegativeInfinity;
+            jointStamp=odomStamp=0;lastSequence=-1;armState=baseState="";
+            enableRequested=stopping=false;
             ros = ROSConnection.GetOrCreateInstance();
             ros.RegisterPublisher<JointStateMsg>(armCommands, queue_size: 1);
             ros.RegisterPublisher<TwistStampedMsg>(baseCommands, queue_size: 1);
@@ -139,24 +142,10 @@ namespace TwinSight.Teleoperation
             lastSequence = command.sequence;
             if (command.joints != null)
             {
-                var message = new JointStateMsg { name = (string[])config.names.Clone(), position = (double[])command.joints.Clone() };
-                Stamp(message.header.stamp, command.utcStamp);
-                ros.Publish(armCommands, message);
+                ros.Publish(armCommands, RosCommandMessages.Joints(config,command));
             }
-            var twist = new TwistStampedMsg(); Stamp(twist.header.stamp, command.utcStamp);
-            twist.header.frame_id = "base_link";
-            twist.twist.linear.x = command.baseVelocity.x; twist.twist.linear.y = command.baseVelocity.y; twist.twist.angular.z = command.baseVelocity.z;
-            ros.Publish(baseCommands, twist);
+            ros.Publish(baseCommands, RosCommandMessages.Base(config,command));
             return true;
-        }
-        static void Stamp(RosMessageTypes.BuiltinInterfaces.TimeMsg stamp, double seconds)
-        {
-#if ROS2
-            stamp.sec = (int)Math.Floor(seconds);
-#else
-            stamp.sec = (uint)Math.Floor(seconds);
-#endif
-            stamp.nanosec = (uint)((seconds - Math.Floor(seconds)) * 1e9);
         }
         public override void Stop(string reason)
         {
@@ -172,6 +161,7 @@ namespace TwinSight.Teleoperation
             Stop("Transport shutdown");
             if (ros == null) return;
             ros.Unsubscribe(jointStates); ros.Unsubscribe(odometry); ros.Unsubscribe("/arm/status"); ros.Unsubscribe("/base/status");
+            if(ros.HasConnectionThread) ros.Disconnect();
             ros = null;
         }
         void OnDisable() { Shutdown(); }

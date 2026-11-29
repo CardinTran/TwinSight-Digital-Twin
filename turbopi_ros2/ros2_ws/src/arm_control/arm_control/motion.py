@@ -107,8 +107,8 @@ class ArmMotion:
 
     def command(self, names, positions, now, *, age=0.0):
         self._require_healthy()
-        if self.state not in ("enabled", "stopped"):
-            raise ValueError("command execution is disabled")
+        if self.state != "enabled":
+            raise ValueError("command execution is disabled or stopped; explicitly enable before moving")
         requested = self._validate(names, positions)
         for name in requested:
             if name not in self.positions:
@@ -137,6 +137,7 @@ class ArmMotion:
         self.positions.clear()
 
     def tick(self, now):
+        self.expire(now)
         elapsed = 0.0 if self.last_tick is None else min(self.period, now - self.last_tick)
         self.last_tick = now
         for name, target in list(self.targets.items()):

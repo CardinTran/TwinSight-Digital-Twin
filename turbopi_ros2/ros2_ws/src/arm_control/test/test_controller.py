@@ -116,10 +116,27 @@ class MotionTests(unittest.TestCase):
         self.motion.tick(0.5)
         self.assertEqual(self.motion.positions[BASE], position)
         self.assertEqual(self.driver.enabled_channels, {0})
+        with self.assertRaisesRegex(ValueError, "explicitly enable"):
+            self.motion.command([BASE], [0.05], 0.51)
+        self.motion.enable(True)
         self.motion.command([BASE], [0.05], 0.51)
         self.motion.tick(0.6)
         self.assertEqual(self.motion.state, "enabled")
         self.assertGreater(self.motion.positions[BASE], position)
+
+    def test_stop_requires_explicit_reenable_and_tick_enforces_watchdog(self):
+        self.motion.enable(True)
+        self.motion.command([BASE], [0.4], 0)
+        self.motion.tick(0)
+        self.motion.tick(0.5)
+        self.assertEqual(self.motion.state, "stopped")
+        with self.assertRaisesRegex(ValueError, "explicitly enable"):
+            self.motion.command([BASE], [0.1], 0.51)
+        self.motion.enable(True)
+        self.motion.command([BASE], [0.1], 0.52)
+        self.motion.stop()
+        with self.assertRaisesRegex(ValueError, "explicitly enable"):
+            self.motion.command([BASE], [0.2], 0.53)
 
     def test_stop_and_disable_hold_until_deliberate_release(self):
         self.motion.enable(True)

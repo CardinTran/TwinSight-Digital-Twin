@@ -1,9 +1,21 @@
 {
   "name": "TwinSight.Teleoperation.EditTests",
-  "references": ["TwinSight.Teleoperation", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
-  "includePlatforms": ["Editor"],
+  "references": [
+    "TwinSight.Teleoperation",
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner",
+    "Unity.Robotics.ROSTCPConnector.Messages",
+    "Unity.Robotics.ROSTCPConnector.MessageGeneration"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
   "overrideReferences": true,
-  "precompiledReferences": ["nunit.framework.dll"],
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
   "autoReferenced": false,
-  "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ]
 }

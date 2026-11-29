@@ -1,6 +1,6 @@
 # TwinSight arm control
 
-Move the six-joint arm from a terminal. The keyboard sends named joint targets to the ROS controller, which checks limits and adjusts the servo pulses gradually. The arm runs separately from TurboPi bringup.
+Move the six-joint arm from a terminal. The keyboard sends named joint targets to the ROS controller, which checks limits and adjusts the servo pulses gradually. The arm runs separately from TurboPi bringup. Stop and watchdog expiry latch the controller stopped; explicitly enable again (keyboard Z or `/arm/enable`) before sending another movement command.
 
 ```mermaid
 flowchart LR

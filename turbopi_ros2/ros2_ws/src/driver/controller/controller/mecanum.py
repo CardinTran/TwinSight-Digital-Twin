@@ -1,7 +1,11 @@
 import math
+import time
 import rclpy
 from rclpy.node import Node
-from geometry_msgs.msg import Twist
+from geometry_msgs.msg import Twist, TwistStamped
+from std_msgs.msg import String
+from std_srvs.srv import SetBool, Trigger
+from .base_guard import BaseCommandGuard
 from ros_robot_controller_msgs.msg import MotorSpeedControl, MotorsSpeedControl  
 
 class MecanumChassis(Node):
@@ -15,7 +19,23 @@ class MecanumChassis(Node):
         self.max_linear_speed = max_linear_speed  # 最大线性速度 (m/s)
         self.max_angular_speed = max_angular_speed  # 最大角速度 (rad/s)
 
-        self.create_subscription(Twist, '/cmd_vel', self.cmd_vel_callback, 10)
+        self.guard = BaseCommandGuard(
+            timeout=float(self.declare_parameter('command_timeout_sec', 0.5).value),
+            maximum=(float(self.declare_parameter('max_forward_m_s', 0.3).value),
+                     float(self.declare_parameter('max_lateral_m_s', 0.2).value),
+                     float(self.declare_parameter('max_yaw_rad_s', 1.0).value)),
+            acceleration=(float(self.declare_parameter('linear_acceleration_m_s2', 0.5).value),) * 2 +
+                         (float(self.declare_parameter('yaw_acceleration_rad_s2', 1.0).value),))
+        self.create_subscription(TwistStamped, '/base/cmd_vel_stamped', self.stamped_command, 1)
+        # Compatibility is an explicit commissioning choice, never a parallel default bypass.
+        if self.declare_parameter('accept_legacy_cmd_vel', False).value:
+            self.create_subscription(Twist, '/cmd_vel', self.cmd_vel_callback, 1)
+            self.get_logger().warning('Legacy /cmd_vel enabled: source timestamps are unavailable. Enable and watchdog still apply.')
+        self.create_service(SetBool, '/base/enable', self.enable_callback)
+        self.create_service(Trigger, '/base/stop', self.stop_callback)
+        self.status_publisher = self.create_publisher(String, '/base/status', 1)
+        self.last_tick = time.monotonic()
+        self.create_timer(1.0 / 30.0, self.control_tick)
 
         self.publisher = self.create_publisher(MotorsSpeedControl, '/ros_robot_controller/set_motor_speeds', 10)
 
@@ -56,15 +76,43 @@ class MecanumChassis(Node):
         订阅/cmd_vel话题，获取线性速度和角速度，计算并发布四个电机的速度。
         :param msg: 订阅的Twist消息
         """
-        linear_x = msg.linear.x  # 线性速度（前后）
-        linear_y = msg.linear.y  # 线性速度（左右）
-        angular_z = msg.angular.z  # 角速度（绕z轴）
+        self.accept_command(msg, time.time())
 
-        # 计算四个电机的速度
-        motor_msg = self.set_velocity(linear_x, linear_y, angular_z)
+    def stamped_command(self, message):
+        if message.header.frame_id not in ('', 'base_link'):
+            self.guard.stop('stopped invalid-frame')
+            return
+        self.accept_command(message.twist, message.header.stamp.sec + message.header.stamp.nanosec * 1e-9)
 
-        # 发布电机速度
-        self.publisher.publish(motor_msg)
+    def accept_command(self, message, stamp):
+        try:
+            # Only planar FLU components are permitted.
+            if any(value != 0 for value in (message.linear.z, message.angular.x, message.angular.y)):
+                raise ValueError('non-planar base command')
+            self.guard.command((message.linear.x, message.linear.y, message.angular.z), time.monotonic(), time.time(), stamp)
+        except (ValueError, TypeError) as exception:
+            self.guard.stop('stopped invalid-command')
+            self.get_logger().warning(str(exception))
+
+    def enable_callback(self, request, response):
+        self.guard.enable(request.data, time.monotonic(), time.time())
+        response.success = True
+        response.message = 'Base enabled' if request.data else 'Base disabled'
+        return response
+
+    def stop_callback(self, request, response):
+        self.guard.stop()
+        self.publisher.publish(self.set_velocity(0, 0, 0))
+        response.success = True
+        response.message = 'Base stopped; explicit enable required'
+        return response
+
+    def control_tick(self):
+        now = time.monotonic()
+        velocity = self.guard.tick(now, now - self.last_tick)
+        self.last_tick = now
+        self.publisher.publish(self.set_velocity(*velocity))
+        self.status_publisher.publish(String(data='base real ' + self.guard.status))
 
     def set_velocity(self, linear_x, linear_y, angular_z):
         """
@@ -126,14 +174,15 @@ def main(args=None):
     # 创建MecanumChassis节点
     mecanum_chassis = MecanumChassis()
 
-    # 保持节点运行
-    rclpy.spin(mecanum_chassis)
-
-    # 销毁节点
-    mecanum_chassis.destroy_node()
-
-    # 关闭rclpy库
-    rclpy.shutdown()
+    try:
+        rclpy.spin(mecanum_chassis)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        mecanum_chassis.guard.stop('stopped shutdown')
+        mecanum_chassis.publisher.publish(mecanum_chassis.set_velocity(0, 0, 0))
+        mecanum_chassis.destroy_node()
+        rclpy.try_shutdown()
 
 
 if __name__ == '__main__':

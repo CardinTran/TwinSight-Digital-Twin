@@ -24,6 +24,7 @@ setup(
     entry_points={
         'console_scripts': [
             'mecanum = controller.mecanum:main',
+            'mock_base = controller.mock_base:main',
         ],
     },
 )

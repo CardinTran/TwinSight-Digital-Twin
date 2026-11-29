@@ -69,6 +69,7 @@ class ArmController(Node):
         self.create_service(Trigger, "release_outputs", self._release)
         self.cutoff_ns = self.wall_clock.now().nanoseconds
         self.last_status = None
+        self.last_status_at = float("-inf")
         self.last_rejection = float("-inf")
         self.steady_clock = Clock(clock_type=ClockType.STEADY_TIME)
         self.create_timer(self.motion.period, self._tick, clock=self.steady_clock)
@@ -79,9 +80,12 @@ class ArmController(Node):
 
     def _publish_status(self):
         status = f"{self.mode} {self.motion.state}"
-        if status != self.last_status:
+        now = time.monotonic()
+        # Volatile ROS-TCP subscribers also need state after joining/reconnecting.
+        if status != self.last_status or now - self.last_status_at >= 0.2:
             self.status.publish(String(data=status))
             self.last_status = status
+            self.last_status_at = now
 
     def _fresh(self, stamp):
         source_ns = stamp.sec * 1_000_000_000 + stamp.nanosec
@@ -166,6 +170,7 @@ class ArmController(Node):
         states.name = list(self.motion.positions)
         states.position = [float(position) for position in self.motion.positions.values()]
         self.states.publish(states)
+        self._publish_status()
 
     def close(self):
         if self.driver is not None:

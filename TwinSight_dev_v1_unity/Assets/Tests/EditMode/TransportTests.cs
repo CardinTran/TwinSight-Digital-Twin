@@ -5,6 +5,29 @@ using UnityEngine;
 
 public class TransportTests
 {
+    [Test] public void RosPayloadContainsNamedRadiansAndStampedPlanarFluVelocity()
+    {
+        var configuration=new RobotConfiguration();
+        var command=new RobotCommand {joints=new double[6],utcStamp=1000.25,baseVelocity=new Vector3(.1f,-.1f,.2f)};
+        command.joints[5]=.2;
+        var joints=RosCommandMessages.Joints(configuration,command);
+        Assert.AreEqual("gripper_joint",joints.name[5]);Assert.AreEqual(.2,joints.position[5]);
+        Assert.AreEqual(1000,joints.header.stamp.sec);Assert.AreEqual(250000000,joints.header.stamp.nanosec);
+        command.joints[5]=0;Assert.AreEqual(.2,joints.position[5],"Payload must own a snapshot.");
+        var velocity=RosCommandMessages.Base(configuration,command);
+        Assert.AreEqual("base_link",velocity.header.frame_id);
+        Assert.That(velocity.twist.linear.x,Is.EqualTo(.1).Within(1e-6));
+        Assert.That(velocity.twist.linear.y,Is.EqualTo(-.1).Within(1e-6));
+        Assert.That(velocity.twist.angular.z,Is.EqualTo(.2).Within(1e-6));
+        Assert.AreEqual(0,velocity.twist.linear.z);
+    }
+    [Test] public void RosPayloadRejectsInvalidCommandsAndTimestamps()
+    {
+        var configuration=new RobotConfiguration();
+        Assert.Throws<ArgumentException>(()=>RosCommandMessages.Joints(configuration,new RobotCommand()));
+        Assert.Throws<ArgumentException>(()=>RosCommandMessages.Base(configuration,new RobotCommand {utcStamp=double.NaN}));
+        Assert.Throws<ArgumentException>(()=>RosCommandMessages.Base(configuration,new RobotCommand {utcStamp=1000,baseVelocity=new Vector3(float.NaN,0,0)}));
+    }
     RobotConfiguration config;
     SimulatedRobot robot;
 
