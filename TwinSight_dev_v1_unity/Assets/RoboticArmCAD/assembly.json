@@ -1,0 +1,1018 @@
+{
+  "schemaVersion": 1,
+  "sourceStepLengthUnit": "centimetres",
+  "sourceStlLengthUnit": "millimetres",
+  "unityLengthUnit": "metres",
+  "coordinateConversion": "CAD XYZ -> Unity (-Y,Z,X); reflected winding reversed",
+  "jointAxisLocal": {
+    "x": 0,
+    "y": -1,
+    "z": 0
+  },
+  "servoCalibrationVerified": false,
+  "mountVerified": false,
+  "toolPointVerified": false,
+  "sourceSha256": {
+    "TwinSight_RoboticArm_Print_Parts.zip": "ff7ea6961f75ad850b5d5e077a54add9e4cd08ce6d6085b86df6bc46079548e1",
+    "Complete_Robotic_Arm_Assembly.step": "453373eb85b2807ce1a8fe1bf08d6069161fe805ce4c941501e243a8293e5ec8"
+  },
+  "parts": [
+    {
+      "name": "Base_Plate",
+      "meshAsset": "Assets/RoboticArmCAD/Meshes/Base_Plate.obj",
+      "triangles": 1196,
+      "sourceMinMm": [
+        -60.0,
+        -60.0,
+        0.0
+      ],
+      "sourceMaxMm": [
+        60.0,
+        60.0,
+        5.0
+      ],
+      "dimensionsMm": [
+        120.0,
+        120.0,
+        5.0
+      ]
+    },
+    {
+      "name": "Base_Servo_Mount",
+      "meshAsset": "Assets/RoboticArmCAD/Meshes/Base_Servo_Mount.obj",
+      "triangles": 856,
+      "sourceMinMm": [
+        -48.0,
+        -26.0,
+        -46.0
+      ],
+      "sourceMaxMm": [
+        25.0,
+        26.0,
+        -9.0
+      ],
+      "dimensionsMm": [
+        73.0,
+        52.0,
+        37.0
+      ]
+    },
+    {
+      "name": "Base_Support_Ring",
+      "meshAsset": "Assets/RoboticArmCAD/Meshes/Base_Support_Ring.obj",
+      "triangles": 2044,
+      "sourceMinMm": [
+        -58.44999694824219,
+        -58.44999694824219,
+        -46.0
+      ],
+      "sourceMaxMm": [
+        58.44999694824219,
+        58.44999694824219,
+        1.75
+      ],
+      "dimensionsMm": [
+        116.89999389648438,
+        116.89999389648438,
+        47.75
+      ]
+    },
+    {
+      "name": "Base_Rotating_Platform",
+      "meshAsset": "Assets/RoboticArmCAD/Meshes/Base_Rotating_Platform.obj",
+      "triangles": 1394,
+      "sourceMinMm": [
+        -54.0,
+        -54.0,
+        0.0
+      ],
+      "sourceMaxMm": [
+        54.0,
+        54.0,
+        5.0
+      ],
+      "dimensionsMm": [
+        108.0,
+        108.0,
+        5.0
+      ]
+    },
+    {
+      "name": "Shoulder_Bracket",
+      "meshAsset": "Assets/RoboticArmCAD/Meshes/Shoulder_Bracket.obj",
+      "triangles": 1094,
+      "sourceMinMm": [
+        -46.0,
+        -20.0,
+        -27.0
+      ],
+      "sourceMaxMm": [
+        21.0,
+        16.0,
+        35.650001525878906
+      ],
+      "dimensionsMm": [
+        67.0,
+        36.0,
+        62.650001525878906
+      ]
+    },
+    {
+      "name": "Upper_Arm_Link",
+      "meshAsset": "Assets/RoboticArmCAD/Meshes/Upper_Arm_Link.obj",
+      "triangles": 1120,
+      "sourceMinMm": [
+        -13.0,
+        -16.0,
+        -13.0
+      ],
+      "sourceMaxMm": [
+        131.0,
+        16.0,
+        35.650001525878906
+      ],
+      "dimensionsMm": [
+        144.0,
+        32.0,
+        48.650001525878906
+      ]
+    },
+    {
+      "name": "Forearm_Link",
+      "meshAsset": "Assets/RoboticArmCAD/Meshes/Forearm_Link.obj",
+      "triangles": 992,
+      "sourceMinMm": [
+        -13.0,
+        -16.0,
+        -13.0
+      ],
+      "sourceMaxMm": [
+        116.0,
+        16.0,
+        29.0
+      ],
+      "dimensionsMm": [
+        129.0,
+        32.0,
+        42.0
+      ]
+    },
+    {
+      "name": "Wrist_Roll_Bracket",
+      "meshAsset": "Assets/RoboticArmCAD/Meshes/Wrist_Roll_Bracket.obj",
+      "triangles": 996,
+      "sourceMinMm": [
+        -13.0,
+        -46.0,
+        0.0
+      ],
+      "sourceMaxMm": [
+        52.0,
+        21.0,
+        32.0
+      ],
+      "dimensionsMm": [
+        65.0,
+        67.0,
+        32.0
+      ]
+    },
+    {
+      "name": "Gripper_Housing",
+      "meshAsset": "Assets/RoboticArmCAD/Meshes/Gripper_Housing.obj",
+      "triangles": 1036,
+      "sourceMinMm": [
+        -46.0,
+        -16.0,
+        -29.0
+      ],
+      "sourceMaxMm": [
+        21.0,
+        44.08000183105469,
+        -0.6499999761581421
+      ],
+      "dimensionsMm": [
+        67.0,
+        60.08000183105469,
+        28.350000023841858
+      ]
+    },
+    {
+      "name": "Gripper_Driven_Finger",
+      "meshAsset": "Assets/RoboticArmCAD/Meshes/Gripper_Driven_Finger.obj",
+      "triangles": 2048,
+      "sourceMinMm": [
+        -19.5,
+        -19.5,
+        0.0
+      ],
+      "sourceMaxMm": [
+        65.0,
+        19.5,
+        5.0
+      ],
+      "dimensionsMm": [
+        84.5,
+        39.0,
+        5.0
+      ]
+    },
+    {
+      "name": "Gripper_Follower_Finger",
+      "meshAsset": "Assets/RoboticArmCAD/Meshes/Gripper_Follower_Finger.obj",
+      "triangles": 1700,
+      "sourceMinMm": [
+        -19.387340545654297,
+        -19.387340545654297,
+        0.0
+      ],
+      "sourceMaxMm": [
+        65.0,
+        19.387340545654297,
+        5.0
+      ],
+      "dimensionsMm": [
+        84.3873405456543,
+        38.774681091308594,
+        5.0
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "name": "00 Stationary base",
+      "parent": "52296",
+      "child": "52297",
+      "sourceRotation": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "sourcePositionCm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "position": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 1.0
+      },
+      "parts": [
+        {
+          "name": "Base_Plate",
+          "parent": "52297",
+          "child": "52298",
+          "sourceRotation": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "sourcePositionCm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0,
+            "w": 1.0
+          }
+        },
+        {
+          "name": "Base_Support_Ring",
+          "parent": "52297",
+          "child": "52299",
+          "sourceRotation": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "sourcePositionCm": [
+            0.0,
+            0.0,
+            5.1
+          ],
+          "position": {
+            "x": 0.0,
+            "y": 0.051,
+            "z": 0.0
+          },
+          "rotation": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0,
+            "w": 1.0
+          }
+        },
+        {
+          "name": "Base_Servo_Mount",
+          "parent": "52297",
+          "child": "52300",
+          "sourceRotation": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "sourcePositionCm": [
+            0.0,
+            0.0,
+            5.1
+          ],
+          "position": {
+            "x": 0.0,
+            "y": 0.051,
+            "z": 0.0
+          },
+          "rotation": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0,
+            "w": 1.0
+          }
+        }
+      ],
+      "omittedReferenceParts": [
+        "REF J1 DS3218"
+      ]
+    },
+    {
+      "name": "01 Base yaw",
+      "parent": "52296",
+      "child": "52302",
+      "sourceRotation": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "sourcePositionCm": [
+        0.0,
+        0.0,
+        5.1
+      ],
+      "position": {
+        "x": 0.0,
+        "y": 0.051,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 1.0
+      },
+      "parts": [
+        {
+          "name": "Base_Rotating_Platform",
+          "parent": "52302",
+          "child": "52303",
+          "sourceRotation": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "sourcePositionCm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0,
+            "w": 1.0
+          }
+        },
+        {
+          "name": "Shoulder_Bracket",
+          "parent": "52302",
+          "child": "52305",
+          "sourceRotation": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              -1.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ]
+          ],
+          "sourcePositionCm": [
+            0.8,
+            0.0,
+            2.5
+          ],
+          "position": {
+            "x": 0.0,
+            "y": 0.025,
+            "z": 0.008
+          },
+          "rotation": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": -0.7071067811865475,
+            "w": 0.7071067811865476
+          }
+        }
+      ],
+      "omittedReferenceParts": [
+        "REF J2 DS3235",
+        "REF J1 original horn"
+      ]
+    },
+    {
+      "name": "02 Shoulder output",
+      "parent": "52296",
+      "child": "52307",
+      "sourceRotation": [
+        [
+          0.573576436351046,
+          -0.8191520442889919,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        [
+          0.8191520442889919,
+          0.573576436351046,
+          0.0
+        ]
+      ],
+      "sourcePositionCm": [
+        0.8,
+        0.0,
+        7.6
+      ],
+      "position": {
+        "x": 0.0,
+        "y": 0.076,
+        "z": 0.008
+      },
+      "rotation": {
+        "x": -0.32650557562197696,
+        "y": -0.32650557562197696,
+        "z": -0.62721137512625,
+        "w": 0.62721137512625
+      },
+      "parts": [
+        {
+          "name": "Upper_Arm_Link",
+          "parent": "52307",
+          "child": "52308",
+          "sourceRotation": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "sourcePositionCm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0,
+            "w": 1.0
+          }
+        }
+      ],
+      "omittedReferenceParts": [
+        "REF J2 original horn",
+        "REF J3 DS3218",
+        "REF J2 smooth axle"
+      ]
+    },
+    {
+      "name": "03 Elbow output",
+      "parent": "52296",
+      "child": "52312",
+      "sourceRotation": [
+        [
+          0.9961946980917455,
+          0.08715574274765815,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        [
+          -0.08715574274765815,
+          0.9961946980917455,
+          0.0
+        ]
+      ],
+      "sourcePositionCm": [
+        7.10934079986151,
+        0.0,
+        16.6106724871789
+      ],
+      "position": {
+        "x": 0.0,
+        "y": 0.16610672487178899,
+        "z": 0.0710934079986151
+      },
+      "rotation": {
+        "x": 0.03084356459723189,
+        "y": 0.03084356459723189,
+        "z": -0.7064337722128922,
+        "w": 0.7064337722128922
+      },
+      "parts": [
+        {
+          "name": "Forearm_Link",
+          "parent": "52312",
+          "child": "52313",
+          "sourceRotation": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "sourcePositionCm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0,
+            "w": 1.0
+          }
+        }
+      ],
+      "omittedReferenceParts": [
+        "REF J3 original horn",
+        "REF J4 MG996R",
+        "REF J3 smooth axle"
+      ]
+    },
+    {
+      "name": "04 Wrist pitch output",
+      "parent": "52296",
+      "child": "52317",
+      "sourceRotation": [
+        [
+          0.9961946980917455,
+          0.08715574274765815,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        [
+          -0.08715574274765815,
+          0.9961946980917455,
+          0.0
+        ]
+      ],
+      "sourcePositionCm": [
+        16.5731904317331,
+        0.0,
+        15.7826929310762
+      ],
+      "position": {
+        "x": 0.0,
+        "y": 0.157826929310762,
+        "z": 0.165731904317331
+      },
+      "rotation": {
+        "x": 0.03084356459723189,
+        "y": 0.03084356459723189,
+        "z": -0.7064337722128922,
+        "w": 0.7064337722128922
+      },
+      "parts": [
+        {
+          "name": "Wrist_Roll_Bracket",
+          "parent": "52317",
+          "child": "52318",
+          "sourceRotation": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "sourcePositionCm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0,
+            "w": 1.0
+          }
+        }
+      ],
+      "omittedReferenceParts": [
+        "REF J4 original horn",
+        "REF J5 MG996R"
+      ]
+    },
+    {
+      "name": "05 Wrist roll output",
+      "parent": "52296",
+      "child": "52321",
+      "sourceRotation": [
+        [
+          0.08715574274765815,
+          0.0,
+          0.9961946980917455
+        ],
+        [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        [
+          0.9961946980917455,
+          0.0,
+          -0.08715574274765815
+        ]
+      ],
+      "sourcePositionCm": [
+        22.6499780900927,
+        -1.6,
+        15.2510429003154
+      ],
+      "position": {
+        "x": 0.016,
+        "y": 0.152510429003154,
+        "z": 0.22649978090092698
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.6755902076156602,
+        "z": 0.7372773368101241,
+        "w": 0.0
+      },
+      "parts": [
+        {
+          "name": "Gripper_Housing",
+          "parent": "52321",
+          "child": "52322",
+          "sourceRotation": [
+            [
+              0.0,
+              0.0,
+              1.0
+            ],
+            [
+              0.0,
+              -1.0,
+              0.0
+            ],
+            [
+              1.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "sourcePositionCm": [
+            1.6,
+            1.804,
+            4.4
+          ],
+          "position": {
+            "x": -0.01804,
+            "y": 0.044000000000000004,
+            "z": 0.016
+          },
+          "rotation": {
+            "x": 0.0,
+            "y": 0.7071067811865476,
+            "z": 0.7071067811865475,
+            "w": 0.0
+          }
+        }
+      ],
+      "omittedReferenceParts": [
+        "REF J5 original horn",
+        "REF J6 MG996R"
+      ]
+    },
+    {
+      "name": "06 Driven jaw",
+      "parent": "52296",
+      "child": "52325",
+      "sourceRotation": [
+        [
+          0.9961946980917455,
+          0.0,
+          0.08715574274765815
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          -0.08715574274765815,
+          0.0,
+          0.9961946980917455
+        ]
+      ],
+      "sourcePositionCm": [
+        27.1726839500927,
+        -3.404,
+        16.4614691491725
+      ],
+      "position": {
+        "x": 0.03404,
+        "y": 0.164614691491725,
+        "z": 0.271726839500927
+      },
+      "rotation": {
+        "x": 0.043619387365335986,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 0.9990482215818578
+      },
+      "parts": [
+        {
+          "name": "Gripper_Driven_Finger",
+          "parent": "52325",
+          "child": "52326",
+          "sourceRotation": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "sourcePositionCm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0,
+            "w": 1.0
+          }
+        }
+      ],
+      "omittedReferenceParts": [
+        "REF J6 original horn"
+      ]
+    },
+    {
+      "name": "07 Follower jaw",
+      "parent": "52296",
+      "child": "52328",
+      "sourceRotation": [
+        [
+          0.9961946980917455,
+          0.0,
+          0.08715574274765815
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          -0.08715574274765815,
+          0.0,
+          0.9961946980917455
+        ]
+      ],
+      "sourcePositionCm": [
+        27.1726839500927,
+        0.204,
+        16.4614691491725
+      ],
+      "position": {
+        "x": -0.0020399999999999997,
+        "y": 0.164614691491725,
+        "z": 0.271726839500927
+      },
+      "rotation": {
+        "x": 0.043619387365335986,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 0.9990482215818578
+      },
+      "parts": [
+        {
+          "name": "Gripper_Follower_Finger",
+          "parent": "52328",
+          "child": "52329",
+          "sourceRotation": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "sourcePositionCm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "rotation": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0,
+            "w": 1.0
+          }
+        }
+      ],
+      "omittedReferenceParts": [
+        "REF follower axle"
+      ]
+    }
+  ],
+  "toolCandidateWorld": {
+    "x": 0.016,
+    "y": 0.16144005495835662,
+    "z": 0.3366973842337596
+  },
+  "toolCandidateBasis": "Midpoint of two CAD finger tips at local STL X=65mm, Y=0, Z=2.5mm; unverified"
+}
