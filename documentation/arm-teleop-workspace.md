@@ -14,6 +14,7 @@ With Quest controllers, use left X to enable, left Y to stop, right A for mode, 
 
 - Articulated CAD prefab with preserved rest frames, separate jaw components and provisional follower coupling.
 - Pure FK, position IK, constrained tool direction and relative wrist twist; bounded, smoothed targets and per-joint velocity/acceleration shaping.
+- Sampled kinematic workspace points filtered by static collision proxies, plus geometric outer-reach rings.
 - Candidate rejection for invalid, unreachable or preliminarily colliding paths. Capsule self/base checks and sampled sweeps are approximations, not validated collision avoidance.
 - Separate targets, commands and reported state; base pose follows reported odometry/simulation.
 - Explicit enable, stop and re-enable after tracking/focus loss, feedback timeout, faults, reconnect or mode changes.

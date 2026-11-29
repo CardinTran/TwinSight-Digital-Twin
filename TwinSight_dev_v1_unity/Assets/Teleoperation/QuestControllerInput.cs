@@ -29,6 +29,7 @@ namespace TwinSight.Teleoperation
                 headTracked = Tracked(head), leftTracked = Tracked(left), rightTracked = Tracked(right),
                 rightPose = rightController ? new Pose(rightController.position, rightController.rotation) : Pose.identity
             };
+            if(head.TryGetFeatureValue(CommonUsages.userPresence,out bool present) && !present) frame.headTracked=false;
             left.TryGetFeatureValue(CommonUsages.primary2DAxis, out frame.moveStick);
             right.TryGetFeatureValue(CommonUsages.primary2DAxis, out frame.turnStick);
             left.TryGetFeatureValue(CommonUsages.gripButton, out frame.baseClutch);

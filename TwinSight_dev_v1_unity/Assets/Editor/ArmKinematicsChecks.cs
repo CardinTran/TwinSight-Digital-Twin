@@ -15,6 +15,14 @@ public static class ArmKinematicsChecks
         ConstrainedDirection();
         MotionAndGripperLimits();
         ValidationIsAtomic();
+        using(var fixture=new Fixture(1))
+        {
+            fixture.arm.gripperJointIndex=-1;
+            fixture.arm.joints[0].maximumRad=.35f;
+            Assert(fixture.arm.SetAngles(new[]{.35}),"Double feedback at a float-serialized limit accepts rounding");
+            Assert(fixture.arm.joints[0].angleRad<=fixture.arm.joints[0].maximumRad,"Rounded feedback is clamped to exact configured bound");
+            Assert(!fixture.arm.SetAngles(new[]{.3501}),"True out-of-limit feedback remains rejected");
+        }
         CollisionChecks();
         Debug.Log("ARM_KINEMATICS_CHECKS_PASSED " + assertions + " assertions: FK/CAD bind, IK, orientation, rate limits, gripper, validation, collisions");
     }
@@ -101,6 +109,17 @@ public static class ArmKinematicsChecks
                 previousVelocity = velocity; previousAngle = angle;
             }
             Assert(Math.Abs(previousAngle - 0.6) < 0.002, "Gripper settles at requested opening angle");
+            Assert(arm.SetAngles(new double[6]),"Reset before combined motion shaping");
+            float gripVelocity=0,rollVelocity=0;
+            Pose heldPose=arm.ForwardPose(arm.Angles());
+            for(int tick=0;tick<30;tick++)
+            {
+                Assert(arm.SolvePose(heldPose.position,heldPose.rotation,false,dt,.6f,.1f),"Combined IK/roll/gripper accepted");
+                var rates=arm.JointVelocities();
+                Assert(Math.Abs(rates[5]-gripVelocity)<=.01002f,"Combined gripper applies acceleration once per frame");
+                Assert(Math.Abs(rates[4]-rollVelocity)<=.01002f,"Combined wrist roll applies acceleration once per frame");
+                gripVelocity=rates[5];rollVelocity=rates[4];
+            }
             var before = arm.Angles();
             Assert(!arm.SetGripper(99, dt), "Out-of-limit gripper command rejected");
             Assert(Equal(before, arm.Angles()), "Rejected gripper target does not move any joint");

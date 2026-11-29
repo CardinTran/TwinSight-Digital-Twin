@@ -33,7 +33,7 @@ namespace TwinSight.Teleoperation
         {
             if (values == null || values.Length != names.Length) return false;
             for (int i = 0; i < values.Length; i++)
-                if (!Finite(values[i]) || values[i] < minimumRad[i] || values[i] > maximumRad[i]) return false;
+                if (!Finite(values[i]) || values[i] < minimumRad[i]-1e-6 || values[i] > maximumRad[i]+1e-6) return false;
             return true;
         }
         public bool ValidBase(Vector3 velocity)

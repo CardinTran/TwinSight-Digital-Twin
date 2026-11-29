@@ -46,6 +46,7 @@ public static class ArmWorkspaceSmokeCheck
                 if (UnityEngine.Object.FindObjectsByType<ROSConnection>().Length!=0) throw new Exception("Offline scene created ROS connection.");
                 if (controls.Session.CanCommand || controls.Feedback==null || !controls.Feedback.source.Contains("SIMULATED")) throw new Exception("Offline defaults invalid.");
                 WorkspaceUiChecks.ValidatePlayingCamera();
+                if(controls.GetComponent<WorkspaceMotionVisuals>().AcceptedWorkspaceSamples<1)throw new Exception("No valid CAD workspace samples were visualized.");
                 RunInputs(controls);
                 view.viewMode=TeleopWorkspaceView.ViewMode.CameraFocused;
                 stage++;
@@ -79,12 +80,25 @@ public static class ArmWorkspaceSmokeCheck
         double movement=0;for(int i=0;i<5;i++)movement+=Math.Abs(c.arm.Angles()[i]);
         if(!c.TargetAccepted || movement<.00001 || Math.Abs(c.Feedback.joints[5])<.00001) throw new Exception("Arm/gripper input did not reach commanded and reported state: "+c.TargetStatus);
         // Clutch release must hold the last command, not feed delayed reported values backwards.
-        f.armClutch=false; advance(2);
+        var heldCommand=(double[])typeof(QuestArmTeleop).GetField("lastIssuedJoints",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(c);
+        heldCommand=(double[])heldCommand.Clone();
+        c.offlineTransport.feedbackDelaySeconds=.15f;
+        f.armClutch=false; advance(12);
+        for(int i=0;i<6;i++)if(Math.Abs(c.offlineTransport.Model.CommandedJoints[i]-heldCommand[i])>.000001)
+            throw new Exception("Clutch hold replayed delayed feedback instead of the last issued command.");
+        c.offlineTransport.feedbackDelaySeconds=0;
         f.stop=f.enable=true; advance(1); f.stop=f.enable=false;
-        if(c.Session.CanCommand) throw new Exception("Stop lost precedence over enable.");
+        if(c.Session.State!=MotionState.Stopped || c.Feedback.enabled) throw new Exception("Stop lost precedence over enable.");
         f.enable=true; advance(1); f.enable=false; advance(5);
         f.rightTracked=false; advance(1); f.rightTracked=true; advance(3);
         if(c.Session.CanCommand) throw new Exception("Tracking recovery resumed without enable.");
+        f.enable=true;advance(1);f.enable=false;advance(5);
+        typeof(QuestArmTeleop).GetMethod("OnApplicationPause",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(c,new object[]{true});
+        advance(1);
+        typeof(QuestArmTeleop).GetMethod("OnApplicationPause",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(c,new object[]{false});
+        advance(2);if(c.Session.CanCommand)throw new Exception("Application pause recovery resumed motion.");
+        c.OperatorStop();c.RequestEnable();
+        if(c.Session.State!=MotionState.Stopped || c.Feedback.enabled)throw new Exception("Same-step UI enable overrode stop.");
         c.ToggleControlMode(); advance(2);
         f.enable=true; advance(1); f.enable=false; advance(5);
         f.baseClutch=true; f.moveStick=new Vector2(.6f,.6f); f.turnStick=new Vector2(.4f,0); advance(20);
@@ -96,6 +110,8 @@ public static class ArmWorkspaceSmokeCheck
         Vector3 before=c.arm.target.position;
         f.rightPose.position=new Vector3(float.NaN,0,0); advance(1);
         if(c.Session.CanCommand || Vector3.Distance(before,c.arm.target.position)>.00001f) throw new Exception("Invalid pose changed target.");
+        f.rightPose=new Pose(Vector3.zero,new Quaternion(float.MaxValue,0,0,1));advance(1);
+        if(c.Session.CanCommand || !float.IsFinite(c.arm.target.position.x))throw new Exception("Overflowing quaternion reached a transform.");
         c.OperatorStop();
     }
     static void Fail(Exception e){Debug.LogException(e);Finish(1);}

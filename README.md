@@ -4,6 +4,14 @@ A real-time VR digital twin of the HiWonder TurboPi mecanum robot, built with RO
 
 > **Note on Docker:** Docker is not currently set up on this development machine. ROS 2 runs directly on the robot's Raspberry Pi 5. Docker will become relevant in future development for running path planning algorithms (Nav2, SLAM) and offloading computationally heavy tasks away from the Pi — see [Why Docker?](#why-docker) below.
 
+## Remote arm and Quest workspace
+
+Open `TwinSight_dev_v1_unity/Assets/Scenes/ArmTeleopWorkspace.unity` in Unity **6000.5.9f1** for the separate CAD-arm teleoperation workspace. The original `HighFaceCount` scene is preserved. The new scene defaults to a local simulated robot and simulated camera, with motion disabled; no robot, ROS server or cloud API is needed for offline development.
+
+Start with the [workspace and Quest testing guide](documentation/quest-build-and-test.md), [CAD import notes](documentation/arm-cad-import.md), [ROS interface](documentation/teleop-ros-contract.md), [commissioning checklist](documentation/physical-commissioning.md), and [development results](documentation/remote-development-progress.md).
+
+**Base-control compatibility change:** the guarded base controller now requires explicit enable and fresh `/base/cmd_vel_stamped` commands. Legacy `/cmd_vel` input is off by default; old applications require the documented `accept_legacy_cmd_vel` option plus `/base/enable`. The new workspace uses the guarded path. See the ROS guide before deploying the updated base controller.
+
 ---
 
 ## Quick Installation

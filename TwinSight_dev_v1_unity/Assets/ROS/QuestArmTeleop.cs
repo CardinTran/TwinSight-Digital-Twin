@@ -21,6 +21,8 @@ public class QuestArmTeleop : MonoBehaviour
     public bool constrainToolDirection = true;
     public Vector3 maximumBaseVelocity = new Vector3(.3f, .2f, 1);
     public Vector3 maximumBaseAcceleration = new Vector3(.5f, .5f, 1);
+    [Tooltip("Verify signs with wheels lifted before hardware use. Defaults follow ROS FLU.")]
+    public bool invertBaseForward, invertBaseLateral, invertBaseYaw;
     public float commandRateHz = 20;
     public MotionSession Session { get; private set; } = new MotionSession();
     public RobotTransport Transport { get; private set; }
@@ -31,12 +33,13 @@ public class QuestArmTeleop : MonoBehaviour
     public bool TargetAccepted { get; private set; }
     public string TargetStatus { get; private set; } = "Target held";
     ArmOutput activeOutput;
-    bool initialized, focused = true, clutch, requireGripRelease = true, viewToggle;
+    bool initialized, focused = true, paused, clutch, requireGripRelease = true, viewToggle;
     Pose handOrigin, targetOrigin, desiredTarget;
     Vector3 baseOrigin;
     Quaternion baseOriginRotation;
     double nextPublish, currentTime;
     long sequence;
+    long inputStep, lastStopStep = -1;
     double[] lastIssuedJoints;
     float rollOrigin;
     void Start() { InitializeRuntime(); }
@@ -87,12 +90,13 @@ public class QuestArmTeleop : MonoBehaviour
     public void StepInput(TeleopInputFrame frame, double now, float dt)
     {
         if (!initialized) InitializeRuntime();
+        inputStep++;
         if (!ValidFrame(frame, now, dt)) { Session.Stop("Invalid input or motion settings", true); FlushStop(); return; }
         if (output == ArmOutput.RealArm && inputSource is QuestControllerInput desktop && desktop.DesktopInputActive)
         { Session.Stop("Desktop test input cannot drive real hardware"); FlushStop(); return; }
         if (output != activeOutput) SelectTransport();
         currentTime = now;
-        frame.headTracked &= focused; LastInput = frame;
+        frame.headTracked &= focused && !paused; LastInput = frame;
         Transport.Tick(now, dt); ApplyReportedPose();
         bool tracked = Session.Mode == ControlMode.Arm ? frame.rightTracked : frame.leftTracked && frame.rightTracked;
         Session.Observe(now, Feedback, frame.headTracked, tracked);
@@ -145,7 +149,9 @@ public class QuestArmTeleop : MonoBehaviour
         double[] joints = held && TargetAccepted ? arm.Angles() : (double[])lastIssuedJoints.Clone();
         Vector3 speed = Vector3.zero;
         if (Session.Mode == ControlMode.MobileBase && frame.baseClutch && !requireGripRelease)
-            speed = new Vector3(frame.moveStick.y * maximumBaseVelocity.x, -frame.moveStick.x * maximumBaseVelocity.y, -frame.turnStick.x * maximumBaseVelocity.z);
+            speed = new Vector3(frame.moveStick.y * maximumBaseVelocity.x * (invertBaseForward?-1:1),
+                -frame.moveStick.x * maximumBaseVelocity.y * (invertBaseLateral?-1:1),
+                -frame.turnStick.x * maximumBaseVelocity.z * (invertBaseYaw?-1:1));
         if (!Transport.SendCommand(new RobotCommand { sentAt = now, utcStamp = RosCoordinates.UtcNow, sequence = ++sequence, joints = joints, baseVelocity = speed }))
         {
             Session.Stop("Command rejected - enable required", true); FlushStop();
@@ -156,7 +162,9 @@ public class QuestArmTeleop : MonoBehaviour
     void ApplyReportedPose()
     {
         if (Feedback == null || !Feedback.connected || !Configuration.ValidJoints(Feedback.joints)) return;
-        if (!Finite(Feedback.basePosition) || !Finite(Feedback.baseRotation) || Quaternion.Dot(Feedback.baseRotation,Feedback.baseRotation) < .5f)
+        float baseNorm=Quaternion.Dot(Feedback.baseRotation,Feedback.baseRotation);
+        if (!Finite(Feedback.basePosition) || !Finite(Feedback.baseVelocity) || !Finite(Feedback.baseRotation) ||
+            !RobotConfiguration.Finite(baseNorm) || baseNorm < .5f || baseNorm > 1.5f)
         { Session.Stop("Invalid reported base pose", true); return; }
         reportedArm.SetAngles(Feedback.joints);
         twin.SetPositionAndRotation(baseOrigin + baseOriginRotation * Feedback.basePosition, baseOriginRotation * Feedback.baseRotation);
@@ -173,6 +181,7 @@ public class QuestArmTeleop : MonoBehaviour
     public void RequestEnable()
     {
         if (!initialized) return;
+        if(lastStopStep==inputStep) return;
         if (output == ArmOutput.RealArm && !geometryAndCalibrationConfirmed)
         { Session.Stop("Real hardware blocked: physical configuration unverified"); FlushStop(); return; }
         if (LastInput.armClutch || LastInput.baseClutch) return;
@@ -187,6 +196,7 @@ public class QuestArmTeleop : MonoBehaviour
     void FlushStop()
     {
         Transport?.Stop(Session.Reason); Session.AcknowledgeStop();
+        lastStopStep=inputStep;
         clutch = false; requireGripRelease = true;
         if (arm && initialized) SeedFromReported();
     }
@@ -208,8 +218,9 @@ public class QuestArmTeleop : MonoBehaviour
             !RobotConfiguration.Finite(f.moveStick.x) || !RobotConfiguration.Finite(f.moveStick.y) ||
             !RobotConfiguration.Finite(f.turnStick.x) || !RobotConfiguration.Finite(f.turnStick.y) ||
             f.moveStick.sqrMagnitude > 2.01f || f.turnStick.sqrMagnitude > 2.01f) return false;
-        if (f.rightTracked && (!Finite(f.rightPose.position) || !Finite(f.rightPose.rotation) ||
-            Quaternion.Dot(f.rightPose.rotation,f.rightPose.rotation) < .5f)) return false;
+        float norm=Quaternion.Dot(f.rightPose.rotation,f.rightPose.rotation);
+        if (f.rightTracked && (!Finite(f.rightPose.position) || !RobotConfiguration.Finite(f.rightPose.position.sqrMagnitude) ||
+            !Finite(f.rightPose.rotation) || !RobotConfiguration.Finite(norm) || norm < .5f || norm > 1.5f)) return false;
         foreach (float value in new[] {handMotionScale, positionSmoothingSeconds, orientationSmoothingSeconds,
             maximumTargetSpeed, maximumTargetAngularSpeed, commandRateHz})
             if (!RobotConfiguration.Finite(value) || value <= 0) return false;
@@ -229,6 +240,11 @@ public class QuestArmTeleop : MonoBehaviour
     {
         focused = value;
         if (!value && initialized) { Session.Stop("Application focus lost - enable required"); FlushStop(); }
+    }
+    void OnApplicationPause(bool value)
+    {
+        paused=value;
+        if(value && initialized) {Session.Stop("Application paused - enable required");FlushStop();}
     }
     void OnDisable()
     {

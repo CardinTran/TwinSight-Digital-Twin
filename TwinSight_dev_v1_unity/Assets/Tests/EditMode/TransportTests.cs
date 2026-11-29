@@ -5,6 +5,13 @@ using UnityEngine;
 
 public class TransportTests
 {
+    [Test] public void FloatSerializedLimitsAcceptDoubleFeedbackRoundingOnly()
+    {
+        var configuration=new RobotConfiguration();configuration.maximumRad[0]=.35f;
+        var values=new double[6];values[0]=.35;
+        Assert.IsTrue(configuration.ValidJoints(values));
+        values[0]=.3501;Assert.IsFalse(configuration.ValidJoints(values));
+    }
     [Test] public void RosPayloadContainsNamedRadiansAndStampedPlanarFluVelocity()
     {
         var configuration=new RobotConfiguration();

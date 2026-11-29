@@ -69,9 +69,11 @@ public class ArmPreviewIK : MonoBehaviour
         if (values == null || values.Length != joints.Length) return Reject("Expected one angle per joint");
         for (int i = 0; i < values.Length; i++)
             if (double.IsNaN(values[i]) || double.IsInfinity(values[i]) ||
-                values[i] < joints[i].minimumRad || values[i] > joints[i].maximumRad)
+                values[i] < joints[i].minimumRad-1e-6 || values[i] > joints[i].maximumRad+1e-6)
                 return Reject("Invalid or out-of-limit joint snapshot");
-        Commit(values);
+        var bounded=(double[])values.Clone();
+        for(int i=0;i<bounded.Length;i++) bounded[i]=Clamp(bounded[i],joints[i].minimumRad,joints[i].maximumRad);
+        Commit(bounded);
         if (resetVelocity) ResetMotion();
         return true;
     }
@@ -246,6 +248,20 @@ public class ArmPreviewIK : MonoBehaviour
         var result = new double[joints == null ? 0 : joints.Length];
         for (int i = 0; i < result.Length; i++) result[i] = joints[i] == null ? double.NaN : joints[i].angleRad;
         return result;
+    }
+
+    // Read-only sample validation for the workspace display. This checks a
+    // static proxy pose, not the existence of a collision-free path to it.
+    public bool IsConfigurationCollisionFree(double[] values)
+    {
+        if(!ValidateConfiguration(out _) || !ValidateCollisions(out _)) return false;
+        try
+        {
+            ForwardPose(values);
+            return PathClear(values,values,ParentOffsets(),
+                joints[ToolParentIndex].pivot.worldToLocalMatrix*toolTip.localToWorldMatrix,out _);
+        }
+        catch(ArgumentException) {return false;}
     }
 
     bool IsIkJoint(int i) => i != gripperJointIndex && joints[i].participatesInIk;

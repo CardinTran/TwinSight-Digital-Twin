@@ -133,7 +133,7 @@ public class TeleopWorkspaceView : MonoBehaviour
         sourceText.text = controls.output == QuestArmTeleop.ArmOutput.OfflineSimulation ? "OFFLINE SIMULATION / reported pose is simulated" :
             controls.output == QuestArmTeleop.ArmOutput.RosMock ? "ROS MOCK / reported pose is simulated" :
             "REAL ROBOT / estimated servo pose, no encoder feedback";
-        sourceText.text += "\nCAD rest / mount and calibration unverified; rings show an outer bound only";
+        sourceText.text += "\nCAD/servo/mount unverified | rings: outer bound | dots: sampled poses";
     }
 
     void UpdateCameraStatus()

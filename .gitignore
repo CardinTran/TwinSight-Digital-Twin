@@ -34,3 +34,10 @@ TwinSight_dev_v1_unity/Temp/
 TwinSight_dev_v1_unity/Logs/
 
 .venv
+
+# Unity test/build-generated data (not project configuration)
+TwinSight_dev_v1_unity/Assets/Resources/PerformanceTestRunInfo.json*
+TwinSight_dev_v1_unity/Assets/Resources/PerformanceTestRunSettings.json*
+TwinSight_dev_v1_unity/Assets/XR/Temp/
+TwinSight_dev_v1_unity/Assets/XR/Temp.meta
+TwinSight_dev_v1_unity/.utmp/
