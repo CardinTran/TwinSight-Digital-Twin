@@ -1,0 +1,87 @@
+# These example settings are for mock mode.
+# Measure and verify each joint before using it on the real arm.
+joints:
+  - name: base_joint
+    channel: 0
+    servo_model: DS3218
+    min_pulse_us: 1300.0
+    max_pulse_us: 1700.0
+    reference_pulse_us: 1500.0
+    pulse_us_per_rad: 300.0
+    zero_offset_rad: 0.0
+    inverted: false
+    min_angle_rad: -0.50
+    max_angle_rad: 0.50
+    home_rad: 0.00
+    max_velocity_rad_s: 0.25
+    verified: false
+  - name: shoulder_joint
+    channel: 1
+    servo_model: DS3235
+    min_pulse_us: 1300.0
+    max_pulse_us: 1700.0
+    reference_pulse_us: 1500.0
+    pulse_us_per_rad: 300.0
+    zero_offset_rad: 0.0
+    inverted: false
+    min_angle_rad: -0.35
+    max_angle_rad: 0.35
+    home_rad: 0.00
+    max_velocity_rad_s: 0.25
+    verified: false
+  - name: elbow_joint
+    channel: 2
+    servo_model: DS3218
+    min_pulse_us: 1300.0
+    max_pulse_us: 1700.0
+    reference_pulse_us: 1500.0
+    pulse_us_per_rad: 300.0
+    zero_offset_rad: 0.0
+    inverted: false
+    min_angle_rad: -0.40
+    max_angle_rad: 0.40
+    home_rad: 0.00
+    max_velocity_rad_s: 0.25
+    verified: false
+  - name: wrist_pitch_joint
+    channel: 3
+    servo_model: MG996R
+    min_pulse_us: 1300.0
+    max_pulse_us: 1700.0
+    reference_pulse_us: 1500.0
+    pulse_us_per_rad: 300.0
+    zero_offset_rad: 0.0
+    inverted: false
+    min_angle_rad: -0.35
+    max_angle_rad: 0.35
+    home_rad: 0.00
+    max_velocity_rad_s: 0.25
+    verified: false
+  - name: wrist_roll_joint
+    channel: 4
+    servo_model: MG996R
+    min_pulse_us: 1300.0
+    max_pulse_us: 1700.0
+    reference_pulse_us: 1500.0
+    pulse_us_per_rad: 300.0
+    zero_offset_rad: 0.0
+    inverted: false
+    min_angle_rad: -0.50
+    max_angle_rad: 0.50
+    home_rad: 0.00
+    max_velocity_rad_s: 0.25
+    verified: false
+  - name: gripper_joint
+    channel: 5
+    servo_model: MG996R
+    min_pulse_us: 1300.0
+    max_pulse_us: 1700.0
+    reference_pulse_us: 1500.0
+    pulse_us_per_rad: 300.0
+    zero_offset_rad: 0.0
+    inverted: false
+    min_angle_rad: -0.15
+    max_angle_rad: 0.30
+    home_rad: -0.10
+    max_velocity_rad_s: 0.25
+    verified: false

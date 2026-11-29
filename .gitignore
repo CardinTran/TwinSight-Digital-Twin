@@ -32,3 +32,5 @@ __pycache__/
 TwinSight_dev_v1_unity/Library/
 TwinSight_dev_v1_unity/Temp/
 TwinSight_dev_v1_unity/Logs/
+
+.venv
