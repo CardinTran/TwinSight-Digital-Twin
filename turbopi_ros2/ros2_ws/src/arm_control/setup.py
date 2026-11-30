@@ -24,6 +24,7 @@ setup(
         "console_scripts": [
             "arm_controller = arm_control.arm_controller:main",
             "keyboard_teleop = arm_control.keyboard_teleop:main",
+            "servo_jog = arm_control.servo_jog:main",
         ],
     },
 )

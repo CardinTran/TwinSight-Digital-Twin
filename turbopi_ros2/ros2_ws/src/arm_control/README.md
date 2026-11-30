@@ -171,38 +171,14 @@ ros2 topic pub --once /arm/joint_commands sensor_msgs/msg/JointState \
 
 ### One-channel bench test
 
-Run this with the arm controller stopped, a scope or one unloaded servo attached, and a physical cutoff within reach. Use your measured bus, address, frequency, and oscillator settings in `PCA9685` and `PwmTiming`. The program holds its last pulse while you decide the next step. Press Enter to turn off the outputs.
+Stop the arm controller before using the bench jog. With power off, support the arm and unplug all servo leads. Scope the PWM with the servo leads disconnected first. Then connect only one unloaded servo to a separate regulated servo supply with common ground and keep a physical cutoff within reach. Opening the board resets PWM on all 16 outputs.
+
+From the Pi's ROS workspace, run the command directly from the package source. This example tests the DS3218 on output 0. Check the model label and physical connector before applying PWM. For another servo, supply its documented neutral pulse and actual channel.
 
 ```bash
-python3 -c '
-from arm_control.pca9685_driver import PCA9685, PwmTiming
-
-channel = int(input("Channel (0–15): "))
-low = float(input("Safe minimum pulse in µs: "))
-high = float(input("Safe maximum pulse in µs: "))
-pulse = float(input("Safe starting pulse in µs: "))
-timing = PwmTiming(50, 25_000_000)
-timing.pulse_to_count(pulse, low, high)
-if input("Ready to apply the first pulse? Type APPLY: ") != "APPLY":
-    raise SystemExit("No hardware opened")
-
-driver = PCA9685(1, 0x40, timing)
-try:
-    driver.set_pulse_us(channel, pulse, low, high)
-    while True:
-        entry = input(f"{pulse:g} µs. Next pulse (within 5 µs), or Enter to turn off: ")
-        if not entry:
-            break
-        target = float(entry)
-        if not low <= target <= high or not 0 < abs(target - pulse) <= 5:
-            print("Outside the allowed range or step. Try again.")
-            continue
-        driver.set_pulse_us(channel, target, low, high)
-        pulse = target
-finally:
-    try:
-        driver.disable_all()
-    finally:
-        driver.close()
-'
+PYTHONPATH=src/arm_control python3 -m arm_control.servo_jog --channel 0 --center-us 1500
 ```
+
+After rebuilding and sourcing the package, you can also run `ros2 run arm_control servo_jog --channel 0 --center-us 1500`. The board defaults are bus 1, address `0x40`, 50 Hz, and a 25 MHz oscillator estimate. Use `--help` for timing and bus overrides.
+
+Type `APPLY` to apply the neutral pulse. Enter `+` or `-` for a 5 µs step within 50 µs of neutral. Press Enter on a blank prompt or Ctrl+C to turn PWM off. The tool works directly in pulse widths. It does not need the calibration YAML, register a ROS starting angle, or determine mechanical travel for the assembled arm.
