@@ -1,0 +1,6914 @@
+[
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.0,
+    "printed_mass_scale": 0.75,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": null,
+    "known_mass_kg": 0.0,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "CAD_REST",
+    "scenario_basis": "exported assembly configuration"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.0,
+    "printed_mass_scale": 1.0,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": null,
+    "known_mass_kg": 0.0,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "CAD_REST",
+    "scenario_basis": "exported assembly configuration"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.0,
+    "printed_mass_scale": 1.25,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": null,
+    "known_mass_kg": 0.0,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "CAD_REST",
+    "scenario_basis": "exported assembly configuration"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.1,
+    "printed_mass_scale": 0.75,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.32234202030959996,
+      -0.2604685233546381,
+      -0.16765986236224453,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.3366973842337597,
+      -0.016,
+      0.16144005495835664
+    ],
+    "known_mass_kg": 0.1,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "CAD_REST",
+    "scenario_basis": "exported assembly configuration"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.1,
+    "printed_mass_scale": 1.0,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.32234202030959996,
+      -0.2604685233546381,
+      -0.16765986236224453,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.3366973842337597,
+      -0.016,
+      0.16144005495835664
+    ],
+    "known_mass_kg": 0.1,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "CAD_REST",
+    "scenario_basis": "exported assembly configuration"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.1,
+    "printed_mass_scale": 1.25,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.32234202030959996,
+      -0.2604685233546381,
+      -0.16765986236224453,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.3366973842337597,
+      -0.016,
+      0.16144005495835664
+    ],
+    "known_mass_kg": 0.1,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "CAD_REST",
+    "scenario_basis": "exported assembly configuration"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.25,
+    "printed_mass_scale": 0.75,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.8058550507739999,
+      -0.6511713083865953,
+      -0.4191496559056113,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.3366973842337597,
+      -0.016,
+      0.16144005495835664
+    ],
+    "known_mass_kg": 0.25,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "CAD_REST",
+    "scenario_basis": "exported assembly configuration"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.25,
+    "printed_mass_scale": 1.0,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.8058550507739999,
+      -0.6511713083865953,
+      -0.4191496559056113,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.3366973842337597,
+      -0.016,
+      0.16144005495835664
+    ],
+    "known_mass_kg": 0.25,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "CAD_REST",
+    "scenario_basis": "exported assembly configuration"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.25,
+    "printed_mass_scale": 1.25,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.8058550507739999,
+      -0.6511713083865953,
+      -0.4191496559056113,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.3366973842337597,
+      -0.016,
+      0.16144005495835664
+    ],
+    "known_mass_kg": 0.25,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "CAD_REST",
+    "scenario_basis": "exported assembly configuration"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0.0,
+      0.6108652381980153,
+      1.0471975511965976,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.0,
+    "printed_mass_scale": 0.75,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Outside provisional command limits: shoulder_joint, elbow_joint; analysis only, never a motion command",
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": null,
+    "known_mass_kg": 0.0,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "COMPACT_UPRIGHT_ENVELOPE",
+    "scenario_basis": "geometry-derived upper/forearm vertical envelope; outside provisional command limits"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0.0,
+      0.6108652381980153,
+      1.0471975511965976,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.0,
+    "printed_mass_scale": 1.0,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Outside provisional command limits: shoulder_joint, elbow_joint; analysis only, never a motion command",
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": null,
+    "known_mass_kg": 0.0,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "COMPACT_UPRIGHT_ENVELOPE",
+    "scenario_basis": "geometry-derived upper/forearm vertical envelope; outside provisional command limits"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0.0,
+      0.6108652381980153,
+      1.0471975511965976,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.0,
+    "printed_mass_scale": 1.25,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Outside provisional command limits: shoulder_joint, elbow_joint; analysis only, never a motion command",
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": null,
+    "known_mass_kg": 0.0,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "COMPACT_UPRIGHT_ENVELOPE",
+    "scenario_basis": "geometry-derived upper/forearm vertical envelope; outside provisional command limits"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0.0,
+      0.6108652381980153,
+      1.0471975511965976,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.1,
+    "printed_mass_scale": 0.75,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      0.018142302499999634,
+      0.018142302499999725,
+      0.018142302499999208,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Outside provisional command limits: shoulder_joint, elbow_joint; analysis only, never a motion command",
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      -0.010499999999999626,
+      -0.016,
+      0.45100000000000035
+    ],
+    "known_mass_kg": 0.1,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "COMPACT_UPRIGHT_ENVELOPE",
+    "scenario_basis": "geometry-derived upper/forearm vertical envelope; outside provisional command limits"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0.0,
+      0.6108652381980153,
+      1.0471975511965976,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.1,
+    "printed_mass_scale": 1.0,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      0.018142302499999634,
+      0.018142302499999725,
+      0.018142302499999208,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Outside provisional command limits: shoulder_joint, elbow_joint; analysis only, never a motion command",
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      -0.010499999999999626,
+      -0.016,
+      0.45100000000000035
+    ],
+    "known_mass_kg": 0.1,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "COMPACT_UPRIGHT_ENVELOPE",
+    "scenario_basis": "geometry-derived upper/forearm vertical envelope; outside provisional command limits"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0.0,
+      0.6108652381980153,
+      1.0471975511965976,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.1,
+    "printed_mass_scale": 1.25,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      0.018142302499999634,
+      0.018142302499999725,
+      0.018142302499999208,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Outside provisional command limits: shoulder_joint, elbow_joint; analysis only, never a motion command",
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      -0.010499999999999626,
+      -0.016,
+      0.45100000000000035
+    ],
+    "known_mass_kg": 0.1,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "COMPACT_UPRIGHT_ENVELOPE",
+    "scenario_basis": "geometry-derived upper/forearm vertical envelope; outside provisional command limits"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0.0,
+      0.6108652381980153,
+      1.0471975511965976,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.25,
+    "printed_mass_scale": 0.75,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      0.04535575624999909,
+      0.0453557562499993,
+      0.04535575624999801,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Outside provisional command limits: shoulder_joint, elbow_joint; analysis only, never a motion command",
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      -0.010499999999999626,
+      -0.016,
+      0.45100000000000035
+    ],
+    "known_mass_kg": 0.25,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "COMPACT_UPRIGHT_ENVELOPE",
+    "scenario_basis": "geometry-derived upper/forearm vertical envelope; outside provisional command limits"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0.0,
+      0.6108652381980153,
+      1.0471975511965976,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.25,
+    "printed_mass_scale": 1.0,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      0.04535575624999909,
+      0.0453557562499993,
+      0.04535575624999801,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Outside provisional command limits: shoulder_joint, elbow_joint; analysis only, never a motion command",
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      -0.010499999999999626,
+      -0.016,
+      0.45100000000000035
+    ],
+    "known_mass_kg": 0.25,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "COMPACT_UPRIGHT_ENVELOPE",
+    "scenario_basis": "geometry-derived upper/forearm vertical envelope; outside provisional command limits"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0.0,
+      0.6108652381980153,
+      1.0471975511965976,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.25,
+    "printed_mass_scale": 1.25,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      0.04535575624999909,
+      0.0453557562499993,
+      0.04535575624999801,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Outside provisional command limits: shoulder_joint, elbow_joint; analysis only, never a motion command",
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      -0.010499999999999626,
+      -0.016,
+      0.45100000000000035
+    ],
+    "known_mass_kg": 0.25,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "COMPACT_UPRIGHT_ENVELOPE",
+    "scenario_basis": "geometry-derived upper/forearm vertical envelope; outside provisional command limits"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0.0,
+      -0.9599310885968813,
+      1.0471975511965976,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.0,
+    "printed_mass_scale": 0.75,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Outside provisional command limits: shoulder_joint, elbow_joint; analysis only, never a motion command",
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": null,
+    "known_mass_kg": 0.0,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "EXTENDED_HORIZONTAL_ENVELOPE",
+    "scenario_basis": "geometry-derived upper/forearm horizontal envelope; outside provisional command limits"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0.0,
+      -0.9599310885968813,
+      1.0471975511965976,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.0,
+    "printed_mass_scale": 1.0,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Outside provisional command limits: shoulder_joint, elbow_joint; analysis only, never a motion command",
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": null,
+    "known_mass_kg": 0.0,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "EXTENDED_HORIZONTAL_ENVELOPE",
+    "scenario_basis": "geometry-derived upper/forearm horizontal envelope; outside provisional command limits"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0.0,
+      -0.9599310885968813,
+      1.0471975511965976,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.0,
+    "printed_mass_scale": 1.25,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Outside provisional command limits: shoulder_joint, elbow_joint; analysis only, never a motion command",
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": null,
+    "known_mass_kg": 0.0,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "EXTENDED_HORIZONTAL_ENVELOPE",
+    "scenario_basis": "geometry-derived upper/forearm horizontal envelope; outside provisional command limits"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0.0,
+      -0.9599310885968813,
+      1.0471975511965976,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.1,
+    "printed_mass_scale": 0.75,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.36774937500000027,
+      -0.25987622500000035,
+      -0.16671305000000028,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Outside provisional command limits: shoulder_joint, elbow_joint; analysis only, never a motion command",
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.3830000000000003,
+      -0.016,
+      0.09449999999999961
+    ],
+    "known_mass_kg": 0.1,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "EXTENDED_HORIZONTAL_ENVELOPE",
+    "scenario_basis": "geometry-derived upper/forearm horizontal envelope; outside provisional command limits"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0.0,
+      -0.9599310885968813,
+      1.0471975511965976,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.1,
+    "printed_mass_scale": 1.0,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.36774937500000027,
+      -0.25987622500000035,
+      -0.16671305000000028,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Outside provisional command limits: shoulder_joint, elbow_joint; analysis only, never a motion command",
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.3830000000000003,
+      -0.016,
+      0.09449999999999961
+    ],
+    "known_mass_kg": 0.1,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "EXTENDED_HORIZONTAL_ENVELOPE",
+    "scenario_basis": "geometry-derived upper/forearm horizontal envelope; outside provisional command limits"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0.0,
+      -0.9599310885968813,
+      1.0471975511965976,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.1,
+    "printed_mass_scale": 1.25,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.36774937500000027,
+      -0.25987622500000035,
+      -0.16671305000000028,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Outside provisional command limits: shoulder_joint, elbow_joint; analysis only, never a motion command",
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.3830000000000003,
+      -0.016,
+      0.09449999999999961
+    ],
+    "known_mass_kg": 0.1,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "EXTENDED_HORIZONTAL_ENVELOPE",
+    "scenario_basis": "geometry-derived upper/forearm horizontal envelope; outside provisional command limits"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0.0,
+      -0.9599310885968813,
+      1.0471975511965976,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.25,
+    "printed_mass_scale": 0.75,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.9193734375000007,
+      -0.6496905625000008,
+      -0.4167826250000007,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Outside provisional command limits: shoulder_joint, elbow_joint; analysis only, never a motion command",
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.3830000000000003,
+      -0.016,
+      0.09449999999999961
+    ],
+    "known_mass_kg": 0.25,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "EXTENDED_HORIZONTAL_ENVELOPE",
+    "scenario_basis": "geometry-derived upper/forearm horizontal envelope; outside provisional command limits"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0.0,
+      -0.9599310885968813,
+      1.0471975511965976,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.25,
+    "printed_mass_scale": 1.0,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.9193734375000007,
+      -0.6496905625000008,
+      -0.4167826250000007,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Outside provisional command limits: shoulder_joint, elbow_joint; analysis only, never a motion command",
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.3830000000000003,
+      -0.016,
+      0.09449999999999961
+    ],
+    "known_mass_kg": 0.25,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "EXTENDED_HORIZONTAL_ENVELOPE",
+    "scenario_basis": "geometry-derived upper/forearm horizontal envelope; outside provisional command limits"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0.0,
+      -0.9599310885968813,
+      1.0471975511965976,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.25,
+    "printed_mass_scale": 1.25,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.9193734375000007,
+      -0.6496905625000008,
+      -0.4167826250000007,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Outside provisional command limits: shoulder_joint, elbow_joint; analysis only, never a motion command",
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.3830000000000003,
+      -0.016,
+      0.09449999999999961
+    ],
+    "known_mass_kg": 0.25,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "EXTENDED_HORIZONTAL_ENVELOPE",
+    "scenario_basis": "geometry-derived upper/forearm horizontal envelope; outside provisional command limits"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "payload_kg": 0.0,
+    "printed_mass_scale": 0.75,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": null,
+    "known_mass_kg": 0.0,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "PARK",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "payload_kg": 0.0,
+    "printed_mass_scale": 1.0,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": null,
+    "known_mass_kg": 0.0,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "PARK",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "payload_kg": 0.0,
+    "printed_mass_scale": 1.25,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": null,
+    "known_mass_kg": 0.0,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "PARK",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "payload_kg": 0.1,
+    "printed_mass_scale": 0.75,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.32234202030959996,
+      -0.2604685233546381,
+      -0.16765986236224453,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.3366973842337597,
+      -0.016,
+      0.16144005495835664
+    ],
+    "known_mass_kg": 0.1,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "PARK",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "payload_kg": 0.1,
+    "printed_mass_scale": 1.0,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.32234202030959996,
+      -0.2604685233546381,
+      -0.16765986236224453,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.3366973842337597,
+      -0.016,
+      0.16144005495835664
+    ],
+    "known_mass_kg": 0.1,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "PARK",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "payload_kg": 0.1,
+    "printed_mass_scale": 1.25,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.32234202030959996,
+      -0.2604685233546381,
+      -0.16765986236224453,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.3366973842337597,
+      -0.016,
+      0.16144005495835664
+    ],
+    "known_mass_kg": 0.1,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "PARK",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "payload_kg": 0.25,
+    "printed_mass_scale": 0.75,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.8058550507739999,
+      -0.6511713083865953,
+      -0.4191496559056113,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.3366973842337597,
+      -0.016,
+      0.16144005495835664
+    ],
+    "known_mass_kg": 0.25,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "PARK",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "payload_kg": 0.25,
+    "printed_mass_scale": 1.0,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.8058550507739999,
+      -0.6511713083865953,
+      -0.4191496559056113,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.3366973842337597,
+      -0.016,
+      0.16144005495835664
+    ],
+    "known_mass_kg": 0.25,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "PARK",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "payload_kg": 0.25,
+    "printed_mass_scale": 1.25,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.8058550507739999,
+      -0.6511713083865953,
+      -0.4191496559056113,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.3366973842337597,
+      -0.016,
+      0.16144005495835664
+    ],
+    "known_mass_kg": 0.25,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "PARK",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0,
+      0.1,
+      -0.1,
+      0.1,
+      0,
+      -0.1
+    ],
+    "payload_kg": 0.0,
+    "printed_mass_scale": 0.75,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": null,
+    "known_mass_kg": 0.0,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "HOME",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0,
+      0.1,
+      -0.1,
+      0.1,
+      0,
+      -0.1
+    ],
+    "payload_kg": 0.0,
+    "printed_mass_scale": 1.0,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": null,
+    "known_mass_kg": 0.0,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "HOME",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0,
+      0.1,
+      -0.1,
+      0.1,
+      0,
+      -0.1
+    ],
+    "payload_kg": 0.0,
+    "printed_mass_scale": 1.25,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": null,
+    "known_mass_kg": 0.0,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "HOME",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0,
+      0.1,
+      -0.1,
+      0.1,
+      0,
+      -0.1
+    ],
+    "payload_kg": 0.1,
+    "printed_mass_scale": 0.75,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.3120198421680227,
+      -0.25927718605555616,
+      -0.16646852506316262,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.32617169182954703,
+      -0.016,
+      0.18433874455210952
+    ],
+    "known_mass_kg": 0.1,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "HOME",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0,
+      0.1,
+      -0.1,
+      0.1,
+      0,
+      -0.1
+    ],
+    "payload_kg": 0.1,
+    "printed_mass_scale": 1.0,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.3120198421680227,
+      -0.25927718605555616,
+      -0.16646852506316262,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.32617169182954703,
+      -0.016,
+      0.18433874455210952
+    ],
+    "known_mass_kg": 0.1,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "HOME",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0,
+      0.1,
+      -0.1,
+      0.1,
+      0,
+      -0.1
+    ],
+    "payload_kg": 0.1,
+    "printed_mass_scale": 1.25,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.3120198421680227,
+      -0.25927718605555616,
+      -0.16646852506316262,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.32617169182954703,
+      -0.016,
+      0.18433874455210952
+    ],
+    "known_mass_kg": 0.1,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "HOME",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0,
+      0.1,
+      -0.1,
+      0.1,
+      0,
+      -0.1
+    ],
+    "payload_kg": 0.25,
+    "printed_mass_scale": 0.75,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.7800496054200566,
+      -0.6481929651388905,
+      -0.4161713126579065,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.326171691829547,
+      -0.016,
+      0.1843387445521095
+    ],
+    "known_mass_kg": 0.25,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "HOME",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0,
+      0.1,
+      -0.1,
+      0.1,
+      0,
+      -0.1
+    ],
+    "payload_kg": 0.25,
+    "printed_mass_scale": 1.0,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.7800496054200566,
+      -0.6481929651388905,
+      -0.4161713126579065,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.326171691829547,
+      -0.016,
+      0.1843387445521095
+    ],
+    "known_mass_kg": 0.25,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "HOME",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0,
+      0.1,
+      -0.1,
+      0.1,
+      0,
+      -0.1
+    ],
+    "payload_kg": 0.25,
+    "printed_mass_scale": 1.25,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.7800496054200566,
+      -0.6481929651388905,
+      -0.4161713126579065,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.326171691829547,
+      -0.016,
+      0.1843387445521095
+    ],
+    "known_mass_kg": 0.25,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "HOME",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0,
+      0.05,
+      -0.05,
+      0,
+      0,
+      -0.05
+    ],
+    "payload_kg": 0.0,
+    "printed_mass_scale": 0.75,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": null,
+    "known_mass_kg": 0.0,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "TEST",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0,
+      0.05,
+      -0.05,
+      0,
+      0,
+      -0.05
+    ],
+    "payload_kg": 0.0,
+    "printed_mass_scale": 1.0,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": null,
+    "known_mass_kg": 0.0,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "TEST",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0,
+      0.05,
+      -0.05,
+      0,
+      0,
+      -0.05
+    ],
+    "payload_kg": 0.0,
+    "printed_mass_scale": 1.25,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": null,
+    "known_mass_kg": 0.0,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "TEST",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0,
+      0.05,
+      -0.05,
+      0,
+      0,
+      -0.05
+    ],
+    "payload_kg": 0.1,
+    "printed_mass_scale": 0.75,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.3178483096798512,
+      -0.26046852335463805,
+      -0.16765986236224453,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.33211507464817375,
+      -0.016,
+      0.16448080113383123
+    ],
+    "known_mass_kg": 0.1,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "TEST",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0,
+      0.05,
+      -0.05,
+      0,
+      0,
+      -0.05
+    ],
+    "payload_kg": 0.1,
+    "printed_mass_scale": 1.0,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.3178483096798512,
+      -0.26046852335463805,
+      -0.16765986236224453,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.33211507464817375,
+      -0.016,
+      0.16448080113383123
+    ],
+    "known_mass_kg": 0.1,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "TEST",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0,
+      0.05,
+      -0.05,
+      0,
+      0,
+      -0.05
+    ],
+    "payload_kg": 0.1,
+    "printed_mass_scale": 1.25,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.3178483096798512,
+      -0.26046852335463805,
+      -0.16765986236224453,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.33211507464817375,
+      -0.016,
+      0.16448080113383123
+    ],
+    "known_mass_kg": 0.1,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "TEST",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0,
+      0.05,
+      -0.05,
+      0,
+      0,
+      -0.05
+    ],
+    "payload_kg": 0.25,
+    "printed_mass_scale": 0.75,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.7946207741996281,
+      -0.6511713083865951,
+      -0.4191496559056113,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.3321150746481737,
+      -0.016,
+      0.1644808011338312
+    ],
+    "known_mass_kg": 0.25,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "TEST",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0,
+      0.05,
+      -0.05,
+      0,
+      0,
+      -0.05
+    ],
+    "payload_kg": 0.25,
+    "printed_mass_scale": 1.0,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.7946207741996281,
+      -0.6511713083865951,
+      -0.4191496559056113,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.3321150746481737,
+      -0.016,
+      0.1644808011338312
+    ],
+    "known_mass_kg": 0.25,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "TEST",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": false,
+    "angles_rad": [
+      0,
+      0.05,
+      -0.05,
+      0,
+      0,
+      -0.05
+    ],
+    "payload_kg": 0.25,
+    "printed_mass_scale": 1.25,
+    "servo_supply_voltage_v": null,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "joint_torques_kgf_cm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "holding_torques_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.7946207741996281,
+      -0.6511713083865951,
+      -0.4191496559056113,
+      0.0,
+      0.0
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "provisional_warning_ratio": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [
+      "Base_Rotating_Platform: mass unknown",
+      "Shoulder_Bracket: mass unknown",
+      "Upper_Arm_Link: mass unknown",
+      "Forearm_Link: mass unknown",
+      "Wrist_Roll_Bracket: mass unknown",
+      "Gripper_Housing: mass unknown",
+      "Gripper_Driven_Finger: mass unknown",
+      "Gripper_Follower_Finger: mass unknown",
+      "REF J2 DS3235: mass unknown",
+      "REF J3 DS3218: mass unknown",
+      "REF J4 MG996R: mass unknown",
+      "REF J5 MG996R: mass unknown",
+      "REF J6 MG996R: mass unknown",
+      "unallocated moving hardware and wiring: mass unknown"
+    ],
+    "warnings": [
+      "Actual arm torque cannot be determined until the missing moving masses are provided",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.3321150746481737,
+      -0.016,
+      0.1644808011338312
+    ],
+    "known_mass_kg": 0.25,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "TEST",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  }
+]

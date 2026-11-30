@@ -1,0 +1,860 @@
+{
+  "schema_version": 1,
+  "model_id": "TwinSightRoboticArm-CAD-v1-ASSUMED-DEMO",
+  "simulation_only": true,
+  "geometry_verified": false,
+  "units": {
+    "length": "m",
+    "mass": "kg",
+    "angle": "rad",
+    "torque": "N m",
+    "voltage": "V"
+  },
+  "coordinates": "right-handed source CAD XYZ, local +Z joint axes; q=0 is exported CAD rest, not physical zero",
+  "gravity_m_s2": [
+    0.0,
+    0.0,
+    -9.80665
+  ],
+  "design_margin": 2.0,
+  "design_margin_source": "configurable study assumption, not a safety standard",
+  "servo_supply_voltage_v": 6.0,
+  "groups": [
+    {
+      "name": "00 Stationary base",
+      "parent": -1,
+      "joint_index": -1,
+      "coupling_ratio": 1.0,
+      "rest_position_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rest_rotation": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "frame_source": "STEP assembly placement; physical axis/zero unverified"
+    },
+    {
+      "name": "01 Base yaw",
+      "parent": 0,
+      "joint_index": 0,
+      "coupling_ratio": 1.0,
+      "rest_position_m": [
+        0.0,
+        0.0,
+        0.051
+      ],
+      "rest_rotation": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "frame_source": "STEP assembly placement; physical axis/zero unverified"
+    },
+    {
+      "name": "02 Shoulder output",
+      "parent": 1,
+      "joint_index": 1,
+      "coupling_ratio": 1.0,
+      "rest_position_m": [
+        0.008,
+        0.0,
+        0.025
+      ],
+      "rest_rotation": [
+        0.573576436351046,
+        -0.8191520442889919,
+        0.0,
+        0.0,
+        0.0,
+        -1.0,
+        0.8191520442889919,
+        0.573576436351046,
+        0.0
+      ],
+      "frame_source": "STEP assembly placement; physical axis/zero unverified"
+    },
+    {
+      "name": "03 Elbow output",
+      "parent": 2,
+      "joint_index": 2,
+      "coupling_ratio": 1.0,
+      "rest_position_m": [
+        0.10999999999999993,
+        -9.71445146547012e-17,
+        0.0
+      ],
+      "rest_rotation": [
+        0.5,
+        0.8660254037844388,
+        0.0,
+        -0.8660254037844388,
+        0.5,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "frame_source": "STEP assembly placement; physical axis/zero unverified"
+    },
+    {
+      "name": "04 Wrist pitch output",
+      "parent": 3,
+      "joint_index": 3,
+      "coupling_ratio": 1.0,
+      "rest_position_m": [
+        0.09500000000000003,
+        5.48172618408671e-16,
+        0.0
+      ],
+      "rest_rotation": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "frame_source": "STEP assembly placement; physical axis/zero unverified"
+    },
+    {
+      "name": "05 Wrist roll output",
+      "parent": 4,
+      "joint_index": 4,
+      "coupling_ratio": 1.0,
+      "rest_position_m": [
+        0.060999999999999575,
+        -8.89913143176102e-16,
+        0.016
+      ],
+      "rest_rotation": [
+        0.0,
+        0.0,
+        1.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0
+      ],
+      "frame_source": "STEP assembly placement; physical axis/zero unverified"
+    },
+    {
+      "name": "06 Driven jaw",
+      "parent": 5,
+      "joint_index": 5,
+      "coupling_ratio": 1.0,
+      "rest_position_m": [
+        0.016000000000000084,
+        0.01804,
+        0.0440000000000007
+      ],
+      "rest_rotation": [
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        -1.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0
+      ],
+      "frame_source": "STEP assembly placement; physical axis/zero unverified"
+    },
+    {
+      "name": "07 Follower jaw",
+      "parent": 5,
+      "joint_index": 5,
+      "coupling_ratio": -1.0,
+      "rest_position_m": [
+        0.016000000000000084,
+        -0.01804,
+        0.0440000000000007
+      ],
+      "rest_rotation": [
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        -1.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0
+      ],
+      "frame_source": "STEP assembly placement; physical axis/zero unverified"
+    }
+  ],
+  "bodies": [
+    {
+      "name": "Base_Plate",
+      "kind": "printed_link",
+      "group": 0,
+      "mass_kg": 0.04052670462255137,
+      "mass_verified": false,
+      "mass_source": "DEMO: assumed PETG-like 1270 kg/m3 times 0.45 effective solid fraction; not slicer/measured mass",
+      "com_local_m": [
+        4.858461854086717e-05,
+        -8.958525012044713e-18,
+        0.002500000000000004
+      ],
+      "com_verified": false,
+      "com_source": "uniform solid STL centroid proxy",
+      "solid_volume_m3": 7.09128689808423e-05,
+      "solid_com_local_m": [
+        4.858461854086717e-05,
+        -8.958525012044713e-18,
+        0.002500000000000004
+      ],
+      "closed_edge_check": true,
+      "boundary_or_nonmanifold_edges": 0,
+      "note": "Solid STL volume/centroid only; not printed infill mass or verified physical COM",
+      "mass_known": true
+    },
+    {
+      "name": "Base_Support_Ring",
+      "kind": "printed_link",
+      "group": 0,
+      "mass_kg": 0.015460873264892374,
+      "mass_verified": false,
+      "mass_source": "DEMO: assumed PETG-like 1270 kg/m3 times 0.45 effective solid fraction; not slicer/measured mass",
+      "com_local_m": [
+        -7.70446893401444e-18,
+        -6.674517561048385e-18,
+        0.04058691370482631
+      ],
+      "com_verified": false,
+      "com_source": "uniform solid STL centroid proxy",
+      "solid_volume_m3": 2.7053146570240374e-05,
+      "solid_com_local_m": [
+        -7.70446893401444e-18,
+        -6.674517561048385e-18,
+        -0.010413086295173683
+      ],
+      "closed_edge_check": true,
+      "boundary_or_nonmanifold_edges": 0,
+      "note": "Solid STL volume/centroid only; not printed infill mass or verified physical COM",
+      "mass_known": true
+    },
+    {
+      "name": "Base_Servo_Mount",
+      "kind": "printed_link",
+      "group": 0,
+      "mass_kg": 0.019389477563058415,
+      "mass_verified": false,
+      "mass_source": "DEMO: assumed PETG-like 1270 kg/m3 times 0.45 effective solid fraction; not slicer/measured mass",
+      "com_local_m": [
+        -0.011664356357971133,
+        4.394664722978114e-18,
+        0.026732830634015478
+      ],
+      "com_verified": false,
+      "com_source": "uniform solid STL centroid proxy",
+      "solid_volume_m3": 3.392734481725007e-05,
+      "solid_com_local_m": [
+        -0.011664356357971133,
+        4.394664722978114e-18,
+        -0.02426716936598452
+      ],
+      "closed_edge_check": true,
+      "boundary_or_nonmanifold_edges": 0,
+      "note": "Solid STL volume/centroid only; not printed infill mass or verified physical COM",
+      "mass_known": true
+    },
+    {
+      "name": "Base_Rotating_Platform",
+      "kind": "printed_link",
+      "group": 1,
+      "mass_kg": 0.025693636368379236,
+      "mass_verified": false,
+      "mass_source": "DEMO: assumed PETG-like 1270 kg/m3 times 0.45 effective solid fraction; not slicer/measured mass",
+      "com_local_m": [
+        1.3595088104310473e-05,
+        -1.8368678319717737e-18,
+        0.0024946696431724187
+      ],
+      "com_verified": false,
+      "com_source": "uniform solid STL centroid proxy",
+      "solid_volume_m3": 4.495824386418064e-05,
+      "solid_com_local_m": [
+        1.3595088104310473e-05,
+        -1.8368678319717737e-18,
+        0.0024946696431724187
+      ],
+      "closed_edge_check": true,
+      "boundary_or_nonmanifold_edges": 0,
+      "note": "Solid STL volume/centroid only; not printed infill mass or verified physical COM",
+      "mass_known": true
+    },
+    {
+      "name": "Shoulder_Bracket",
+      "kind": "printed_link",
+      "group": 1,
+      "mass_kg": 0.022518556754317725,
+      "mass_verified": false,
+      "mass_source": "DEMO: assumed PETG-like 1270 kg/m3 times 0.45 effective solid fraction; not slicer/measured mass",
+      "com_local_m": [
+        -0.014423944890929765,
+        -0.007416242825786691,
+        0.017269367368003684
+      ],
+      "com_verified": false,
+      "com_source": "uniform solid STL centroid proxy",
+      "solid_volume_m3": 3.940254900143084e-05,
+      "solid_com_local_m": [
+        -0.022423944890929765,
+        -0.007730632631996316,
+        0.007416242825786691
+      ],
+      "closed_edge_check": true,
+      "boundary_or_nonmanifold_edges": 0,
+      "note": "Solid STL volume/centroid only; not printed infill mass or verified physical COM",
+      "mass_known": true
+    },
+    {
+      "name": "Upper_Arm_Link",
+      "kind": "printed_link",
+      "group": 2,
+      "mass_kg": 0.02678090440123182,
+      "mass_verified": false,
+      "mass_source": "DEMO: assumed PETG-like 1270 kg/m3 times 0.45 effective solid fraction; not slicer/measured mass",
+      "com_local_m": [
+        0.05383121949465356,
+        -1.0988153979589214e-18,
+        0.012076330327753012
+      ],
+      "com_verified": false,
+      "com_source": "uniform solid STL centroid proxy",
+      "solid_volume_m3": 4.6860725111516745e-05,
+      "solid_com_local_m": [
+        0.05383121949465356,
+        -1.0988153979589214e-18,
+        0.012076330327753012
+      ],
+      "closed_edge_check": true,
+      "boundary_or_nonmanifold_edges": 0,
+      "note": "Solid STL volume/centroid only; not printed infill mass or verified physical COM",
+      "mass_known": true
+    },
+    {
+      "name": "Forearm_Link",
+      "kind": "printed_link",
+      "group": 3,
+      "mass_kg": 0.01949011629421265,
+      "mass_verified": false,
+      "mass_source": "DEMO: assumed PETG-like 1270 kg/m3 times 0.45 effective solid fraction; not slicer/measured mass",
+      "com_local_m": [
+        0.041173682837677486,
+        8.610542291947323e-19,
+        0.008488905559176496
+      ],
+      "com_verified": false,
+      "com_source": "uniform solid STL centroid proxy",
+      "solid_volume_m3": 3.4103440584799033e-05,
+      "solid_com_local_m": [
+        0.041173682837677486,
+        8.610542291947323e-19,
+        0.008488905559176496
+      ],
+      "closed_edge_check": true,
+      "boundary_or_nonmanifold_edges": 0,
+      "note": "Solid STL volume/centroid only; not printed infill mass or verified physical COM",
+      "mass_known": true
+    },
+    {
+      "name": "Wrist_Roll_Bracket",
+      "kind": "printed_link",
+      "group": 4,
+      "mass_kg": 0.005690779022557382,
+      "mass_verified": false,
+      "mass_source": "DEMO: assumed PETG-like 1270 kg/m3 times 0.45 effective solid fraction; not slicer/measured mass",
+      "com_local_m": [
+        0.03301593970120595,
+        -0.007023557200535744,
+        0.009075083006528432
+      ],
+      "com_verified": false,
+      "com_source": "uniform solid STL centroid proxy",
+      "solid_volume_m3": 9.957618587152025e-06,
+      "solid_com_local_m": [
+        0.03301593970120595,
+        -0.007023557200535744,
+        0.009075083006528432
+      ],
+      "closed_edge_check": true,
+      "boundary_or_nonmanifold_edges": 0,
+      "note": "Solid STL volume/centroid only; not printed infill mass or verified physical COM",
+      "mass_known": true
+    },
+    {
+      "name": "Gripper_Housing",
+      "kind": "printed_link",
+      "group": 5,
+      "mass_kg": 0.008880292839700814,
+      "mass_verified": false,
+      "mass_source": "DEMO: assumed PETG-like 1270 kg/m3 times 0.45 effective solid fraction; not slicer/measured mass",
+      "com_local_m": [
+        0.00441640765860464,
+        -0.0019157555528993252,
+        0.02890832730979524
+      ],
+      "com_verified": false,
+      "com_source": "uniform solid STL centroid proxy",
+      "solid_volume_m3": 1.5538570148207898e-05,
+      "solid_com_local_m": [
+        -0.015091672690204765,
+        0.019955755552899326,
+        -0.01158359234139536
+      ],
+      "closed_edge_check": true,
+      "boundary_or_nonmanifold_edges": 0,
+      "note": "Solid STL volume/centroid only; not printed infill mass or verified physical COM",
+      "mass_known": true
+    },
+    {
+      "name": "Gripper_Driven_Finger",
+      "kind": "printed_link",
+      "group": 6,
+      "mass_kg": 0.0038160392986824527,
+      "mass_verified": false,
+      "mass_source": "DEMO: assumed PETG-like 1270 kg/m3 times 0.45 effective solid fraction; not slicer/measured mass",
+      "com_local_m": [
+        0.012640111905628039,
+        0.0013390632054186124,
+        0.00249999999999999
+      ],
+      "com_verified": false,
+      "com_source": "uniform solid STL centroid proxy",
+      "solid_volume_m3": 6.677234118429488e-06,
+      "solid_com_local_m": [
+        0.012640111905628039,
+        0.0013390632054186124,
+        0.00249999999999999
+      ],
+      "closed_edge_check": true,
+      "boundary_or_nonmanifold_edges": 0,
+      "note": "Solid STL volume/centroid only; not printed infill mass or verified physical COM",
+      "mass_known": true
+    },
+    {
+      "name": "Gripper_Follower_Finger",
+      "kind": "printed_link",
+      "group": 7,
+      "mass_kg": 0.004003505696472062,
+      "mass_verified": false,
+      "mass_source": "DEMO: assumed PETG-like 1270 kg/m3 times 0.45 effective solid fraction; not slicer/measured mass",
+      "com_local_m": [
+        0.012025752595045725,
+        -0.001282680676395161,
+        0.0025000000000000005
+      ],
+      "com_verified": false,
+      "com_source": "uniform solid STL centroid proxy",
+      "solid_volume_m3": 7.005259311412183e-06,
+      "solid_com_local_m": [
+        0.012025752595045725,
+        -0.001282680676395161,
+        0.0025000000000000005
+      ],
+      "closed_edge_check": true,
+      "boundary_or_nonmanifold_edges": 0,
+      "note": "Solid STL volume/centroid only; not printed infill mass or verified physical COM",
+      "mass_known": true
+    },
+    {
+      "name": "REF J1 DS3218",
+      "kind": "servo",
+      "servo_model": "DS3218",
+      "group": 0,
+      "mass_kg": 0.06,
+      "mass_verified": false,
+      "mass_source": "DEMO: nominal manufacturer mass, or explicit 70 g DS3235 assumption; actual units unmeasured",
+      "com_local_m": [
+        0.0,
+        0.0,
+        0.051
+      ],
+      "com_verified": false,
+      "com_source": "STEP reference origin proxy, not a measured servo COM",
+      "mass_known": true
+    },
+    {
+      "name": "REF J2 DS3235",
+      "kind": "servo",
+      "servo_model": "DS3235",
+      "group": 1,
+      "mass_kg": 0.07,
+      "mass_verified": false,
+      "mass_source": "DEMO: nominal manufacturer mass, or explicit 70 g DS3235 assumption; actual units unmeasured",
+      "com_local_m": [
+        0.008,
+        0.0,
+        0.025
+      ],
+      "com_verified": false,
+      "com_source": "STEP reference origin proxy, not a measured servo COM",
+      "mass_known": true
+    },
+    {
+      "name": "REF J3 DS3218",
+      "kind": "servo",
+      "servo_model": "DS3218",
+      "group": 2,
+      "mass_kg": 0.06,
+      "mass_verified": false,
+      "mass_source": "DEMO: nominal manufacturer mass, or explicit 70 g DS3235 assumption; actual units unmeasured",
+      "com_local_m": [
+        0.11,
+        0.0,
+        0.0
+      ],
+      "com_verified": false,
+      "com_source": "STEP reference origin proxy, not a measured servo COM",
+      "mass_known": true
+    },
+    {
+      "name": "REF J4 MG996R",
+      "kind": "servo",
+      "servo_model": "MG996R",
+      "group": 3,
+      "mass_kg": 0.055,
+      "mass_verified": false,
+      "mass_source": "DEMO: nominal manufacturer mass, or explicit 70 g DS3235 assumption; actual units unmeasured",
+      "com_local_m": [
+        0.095,
+        0.0,
+        0.0
+      ],
+      "com_verified": false,
+      "com_source": "STEP reference origin proxy, not a measured servo COM",
+      "mass_known": true
+    },
+    {
+      "name": "REF J5 MG996R",
+      "kind": "servo",
+      "servo_model": "MG996R",
+      "group": 4,
+      "mass_kg": 0.055,
+      "mass_verified": false,
+      "mass_source": "DEMO: nominal manufacturer mass, or explicit 70 g DS3235 assumption; actual units unmeasured",
+      "com_local_m": [
+        0.061,
+        0.0,
+        0.016
+      ],
+      "com_verified": false,
+      "com_source": "STEP reference origin proxy, not a measured servo COM",
+      "mass_known": true
+    },
+    {
+      "name": "REF J6 MG996R",
+      "kind": "servo",
+      "servo_model": "MG996R",
+      "group": 5,
+      "mass_kg": 0.055,
+      "mass_verified": false,
+      "mass_source": "DEMO: nominal manufacturer mass, or explicit 70 g DS3235 assumption; actual units unmeasured",
+      "com_local_m": [
+        0.016,
+        0.01804,
+        0.044000000000000004
+      ],
+      "com_verified": false,
+      "com_source": "STEP reference origin proxy, not a measured servo COM",
+      "mass_known": true
+    },
+    {
+      "name": "unallocated moving hardware and wiring",
+      "kind": "accessories",
+      "group": 5,
+      "mass_kg": 0.02,
+      "mass_verified": false,
+      "mass_source": "DEMO: assumed aggregate 20 g hardware/wiring at wrist; allocation not measured",
+      "com_local_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "com_verified": false,
+      "com_source": "unknown; placeholder frame origin",
+      "mass_known": true
+    }
+  ],
+  "joints": [
+    {
+      "name": "base_joint",
+      "servo_model": "DS3218",
+      "minimum_rad": -0.5,
+      "maximum_rad": 0.5,
+      "limits_source": "existing arm_calibration.yaml examples; not measured",
+      "warning_budget_nm": 0.25,
+      "warning_budget_source": "DEMO ONLY arbitrary simulation warning threshold; not a continuous servo rating or a recommended hardware limit",
+      "continuous_torque_nm": null,
+      "continuous_torque_voltage_v": null,
+      "continuous_torque_verified": false,
+      "continuous_torque_source": null,
+      "gear_ratio": 1.0,
+      "transmission_efficiency": 1.0,
+      "transmission_verified": false,
+      "transmission_source": "direct-drive ideal assumption; actual gearing/losses unverified",
+      "warning_budget_known": true
+    },
+    {
+      "name": "shoulder_joint",
+      "servo_model": "DS3235",
+      "minimum_rad": -0.35,
+      "maximum_rad": 0.35,
+      "limits_source": "existing arm_calibration.yaml examples; not measured",
+      "warning_budget_nm": 0.6,
+      "warning_budget_source": "DEMO ONLY arbitrary simulation warning threshold; not a continuous servo rating or a recommended hardware limit",
+      "continuous_torque_nm": null,
+      "continuous_torque_voltage_v": null,
+      "continuous_torque_verified": false,
+      "continuous_torque_source": null,
+      "gear_ratio": 1.0,
+      "transmission_efficiency": 1.0,
+      "transmission_verified": false,
+      "transmission_source": "direct-drive ideal assumption; actual gearing/losses unverified",
+      "warning_budget_known": true
+    },
+    {
+      "name": "elbow_joint",
+      "servo_model": "DS3218",
+      "minimum_rad": -0.4,
+      "maximum_rad": 0.4,
+      "limits_source": "existing arm_calibration.yaml examples; not measured",
+      "warning_budget_nm": 0.4,
+      "warning_budget_source": "DEMO ONLY arbitrary simulation warning threshold; not a continuous servo rating or a recommended hardware limit",
+      "continuous_torque_nm": null,
+      "continuous_torque_voltage_v": null,
+      "continuous_torque_verified": false,
+      "continuous_torque_source": null,
+      "gear_ratio": 1.0,
+      "transmission_efficiency": 1.0,
+      "transmission_verified": false,
+      "transmission_source": "direct-drive ideal assumption; actual gearing/losses unverified",
+      "warning_budget_known": true
+    },
+    {
+      "name": "wrist_pitch_joint",
+      "servo_model": "MG996R",
+      "minimum_rad": -0.35,
+      "maximum_rad": 0.35,
+      "limits_source": "existing arm_calibration.yaml examples; not measured",
+      "warning_budget_nm": 0.15,
+      "warning_budget_source": "DEMO ONLY arbitrary simulation warning threshold; not a continuous servo rating or a recommended hardware limit",
+      "continuous_torque_nm": null,
+      "continuous_torque_voltage_v": null,
+      "continuous_torque_verified": false,
+      "continuous_torque_source": null,
+      "gear_ratio": 1.0,
+      "transmission_efficiency": 1.0,
+      "transmission_verified": false,
+      "transmission_source": "direct-drive ideal assumption; actual gearing/losses unverified",
+      "warning_budget_known": true
+    },
+    {
+      "name": "wrist_roll_joint",
+      "servo_model": "MG996R",
+      "minimum_rad": -0.5,
+      "maximum_rad": 0.5,
+      "limits_source": "existing arm_calibration.yaml examples; not measured",
+      "warning_budget_nm": 0.15,
+      "warning_budget_source": "DEMO ONLY arbitrary simulation warning threshold; not a continuous servo rating or a recommended hardware limit",
+      "continuous_torque_nm": null,
+      "continuous_torque_voltage_v": null,
+      "continuous_torque_verified": false,
+      "continuous_torque_source": null,
+      "gear_ratio": 1.0,
+      "transmission_efficiency": 1.0,
+      "transmission_verified": false,
+      "transmission_source": "direct-drive ideal assumption; actual gearing/losses unverified",
+      "warning_budget_known": true
+    },
+    {
+      "name": "gripper_joint",
+      "servo_model": "MG996R",
+      "minimum_rad": -0.15,
+      "maximum_rad": 0.3,
+      "limits_source": "existing arm_calibration.yaml examples; not measured",
+      "warning_budget_nm": 0.1,
+      "warning_budget_source": "DEMO ONLY arbitrary simulation warning threshold; not a continuous servo rating or a recommended hardware limit",
+      "continuous_torque_nm": null,
+      "continuous_torque_voltage_v": null,
+      "continuous_torque_verified": false,
+      "continuous_torque_source": null,
+      "gear_ratio": 1.0,
+      "transmission_efficiency": 1.0,
+      "transmission_verified": false,
+      "transmission_source": "direct-drive ideal assumption; actual gearing/losses unverified",
+      "warning_budget_known": true
+    }
+  ],
+  "payload": {
+    "mass_kg": 0.0,
+    "mass_verified": false,
+    "mass_source": "study assumes no payload unless overridden",
+    "group": 5,
+    "com_local_m": [
+      0.018500000000000114,
+      0.0,
+      0.10900000000000068
+    ],
+    "com_verified": false,
+    "com_source": "unverified CAD finger-tip midpoint"
+  },
+  "servo_specs": {
+    "DS3218": {
+      "voltage_range_v": [
+        4.8,
+        6.8
+      ],
+      "manufacturer_nominal_mass_kg": 0.06,
+      "stall_points": [
+        {
+          "voltage_v": 5.0,
+          "torque_kgf_cm": 18.0
+        },
+        {
+          "voltage_v": 6.8,
+          "torque_kgf_cm": 21.5
+        }
+      ],
+      "source": "https://www.dsservo.com/d_file/DS3218%20datasheet.pdf",
+      "status": "manufacturer specification; actual owned variant unverified",
+      "continuous_torque_nm": null
+    },
+    "DS3235": {
+      "voltage_range_v": null,
+      "manufacturer_nominal_mass_kg": null,
+      "stall_points": [],
+      "source": null,
+      "status": "manufacturer datasheet and owned variant unverified",
+      "continuous_torque_nm": null
+    },
+    "MG996R": {
+      "voltage_range_v": [
+        4.8,
+        6.6
+      ],
+      "manufacturer_nominal_mass_kg": 0.055,
+      "stall_points": [
+        {
+          "voltage_v": 4.8,
+          "torque_kgf_cm": 9.4
+        },
+        {
+          "voltage_v": 6.0,
+          "torque_kgf_cm": 11.0
+        }
+      ],
+      "source": "https://towerpro.com.tw/product/mg996R/",
+      "status": "TowerPro manufacturer specification; actual unit authenticity/variant unverified",
+      "continuous_torque_nm": null
+    }
+  },
+  "scenarios": [
+    {
+      "name": "CAD_REST",
+      "angles_rad": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "basis": "exported assembly configuration"
+    },
+    {
+      "name": "COMPACT_UPRIGHT_ENVELOPE",
+      "angles_rad": [
+        0.0,
+        0.6108652381980153,
+        1.0471975511965976,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "basis": "geometry-derived upper/forearm vertical envelope; outside provisional command limits"
+    },
+    {
+      "name": "EXTENDED_HORIZONTAL_ENVELOPE",
+      "angles_rad": [
+        0.0,
+        -0.9599310885968813,
+        1.0471975511965976,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "basis": "geometry-derived upper/forearm horizontal envelope; outside provisional command limits"
+    },
+    {
+      "name": "PARK",
+      "angles_rad": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+    },
+    {
+      "name": "HOME",
+      "angles_rad": [
+        0,
+        0.1,
+        -0.1,
+        0.1,
+        0,
+        -0.1
+      ],
+      "basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+    },
+    {
+      "name": "TEST",
+      "angles_rad": [
+        0,
+        0.05,
+        -0.05,
+        0,
+        0,
+        -0.05
+      ],
+      "basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+    }
+  ],
+  "provenance": {
+    "cad_source_sha256": {
+      "TwinSight_RoboticArm_Print_Parts.zip": "ff7ea6961f75ad850b5d5e077a54add9e4cd08ce6d6085b86df6bc46079548e1",
+      "Complete_Robotic_Arm_Assembly.step": "453373eb85b2807ce1a8fe1bf08d6069161fe805ce4c941501e243a8293e5ec8"
+    },
+    "printed_mass_warning": "STEP assigns density 7850 to parts; not accepted as actual PETG print density/mass. Infill percentage is not total material fraction.",
+    "payload_warning": "Payload acts at roll-frame TCP for upstream load; gripper clamp/contact capacity not modeled",
+    "continuous_rating_warning": "No verified continuous ratings available for any supplied servo",
+    "lifecycle_profiles": "turbopi_ros2\\ros2_ws\\src\\arm_control\\config\\arm_lifecycle.simulation.json"
+  }
+}

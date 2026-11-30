@@ -1,0 +1,6437 @@
+[
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.0,
+    "printed_mass_scale": 0.75,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      -0.48617342149197235,
+      -0.3090667404446065,
+      -0.11590562421438369,
+      0.009543887828479036,
+      -6.5674341428892935e-06
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      -4.957589202143161,
+      -3.1516036612360647,
+      -1.181908441867342,
+      0.09732057153542786,
+      -6.696919073169017e-05
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      0.48617342149197235,
+      0.3090667404446065,
+      0.11590562421438369,
+      -0.009543887828479036,
+      6.5674341428892935e-06
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.48617342149197235,
+      -0.3090667404446065,
+      -0.11590562421438369,
+      0.009543887828479036,
+      -6.5674341428892935e-06
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      0.9723468429839447,
+      0.618133480889213,
+      0.23181124842876738,
+      0.019087775656958073,
+      1.3134868285778587e-05
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      1.6205780716399079,
+      1.5453337022230325,
+      1.5454083228584492,
+      0.12725183771305382,
+      0.00013134868285778585
+    ],
+    "potential_warning_budget_exceedances": [
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint"
+    ],
+    "missing_data": [],
+    "warnings": [
+      "shoulder_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "elbow_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "wrist_pitch_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.10034198574341723,
+      -0.007295920153016452,
+      0.11182745720448582
+    ],
+    "known_mass_kg": 0.5191881645945422,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "CAD_REST",
+    "scenario_basis": "exported assembly configuration"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.0,
+    "printed_mass_scale": 1.0,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      -0.5065142868711381,
+      -0.32090206798786913,
+      -0.12058592062621468,
+      0.00949413979107195,
+      -8.756578857185725e-06
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      -5.1650083042745285,
+      -3.2722904150537557,
+      -1.2296341831942068,
+      0.09681328273234947,
+      -8.929225430892022e-05
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      0.5065142868711381,
+      0.32090206798786913,
+      0.12058592062621468,
+      -0.00949413979107195,
+      8.756578857185725e-06
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.5065142868711381,
+      -0.32090206798786913,
+      -0.12058592062621468,
+      0.00949413979107195,
+      -8.756578857185725e-06
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      1.0130285737422762,
+      0.6418041359757383,
+      0.24117184125242935,
+      0.0189882795821439,
+      1.751315771437145e-05
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      1.688380956237127,
+      1.6045103399393457,
+      1.6078122750161958,
+      0.126588530547626,
+      0.0001751315771437145
+    ],
+    "potential_warning_budget_exceedances": [
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint"
+    ],
+    "missing_data": [],
+    "warnings": [
+      "shoulder_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "elbow_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "wrist_pitch_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.09549693716181723,
+      -0.007098341532549203,
+      0.10854632329086528
+    ],
+    "known_mass_kg": 0.5672508861260563,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "CAD_REST",
+    "scenario_basis": "exported assembly configuration"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.0,
+    "printed_mass_scale": 1.25,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      -0.5268551522503037,
+      -0.33273739553113174,
+      -0.12526621703804566,
+      0.009444391753664865,
+      -1.0945723571482158e-05
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      -5.372427406405895,
+      -3.3929771688714467,
+      -1.2773599245210716,
+      0.0963059939292711,
+      -0.00011161531788615029
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      0.5268551522503037,
+      0.33273739553113174,
+      0.12526621703804566,
+      -0.009444391753664865,
+      1.0945723571482158e-05
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.5268551522503037,
+      -0.33273739553113174,
+      -0.12526621703804566,
+      0.009444391753664865,
+      -1.0945723571482158e-05
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      1.0537103045006073,
+      0.6654747910622635,
+      0.2505324340760913,
+      0.01888878350732973,
+      2.1891447142964315e-05
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      1.7561838408343455,
+      1.6636869776556586,
+      1.6702162271739422,
+      0.1259252233821982,
+      0.00021891447142964314
+    ],
+    "potential_warning_budget_exceedances": [
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint"
+    ],
+    "missing_data": [],
+    "warnings": [
+      "shoulder_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "elbow_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "wrist_pitch_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.09140879113490182,
+      -0.006931629013848334,
+      0.10577777425635475
+    ],
+    "known_mass_kg": 0.6153136076575705,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "CAD_REST",
+    "scenario_basis": "exported assembly configuration"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.1,
+    "printed_mass_scale": 0.75,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      -0.8085154418015723,
+      -0.5695352637992446,
+      -0.2835654865766282,
+      0.009543887828479036,
+      -6.5674341428892935e-06
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      -8.244563044480758,
+      -5.8076434235875105,
+      -2.8915632410316285,
+      0.09732057153542786,
+      -6.696919073169017e-05
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      0.8085154418015723,
+      0.5695352637992446,
+      0.2835654865766282,
+      -0.009543887828479036,
+      6.5674341428892935e-06
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.8085154418015723,
+      -0.5695352637992446,
+      -0.2835654865766282,
+      0.009543887828479036,
+      -6.5674341428892935e-06
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      1.6170308836031446,
+      1.1390705275984891,
+      0.5671309731532564,
+      0.019087775656958073,
+      1.3134868285778587e-05
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      2.6950514726719077,
+      2.8476763189962226,
+      3.780873154355043,
+      0.12725183771305382,
+      0.00013134868285778585
+    ],
+    "potential_warning_budget_exceedances": [
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint"
+    ],
+    "missing_data": [],
+    "warnings": [
+      "shoulder_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "elbow_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "wrist_pitch_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.13851380684809114,
+      -0.008701644671779366,
+      0.1198399807943639
+    ],
+    "known_mass_kg": 0.6191881645945422,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "CAD_REST",
+    "scenario_basis": "exported assembly configuration"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.1,
+    "printed_mass_scale": 1.0,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      -0.828856307180738,
+      -0.5813705913425072,
+      -0.2882457829884592,
+      0.00949413979107195,
+      -8.756578857185725e-06
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      -8.451982146612126,
+      -5.9283301774052015,
+      -2.9392889823584936,
+      0.09681328273234947,
+      -8.929225430892022e-05
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      0.828856307180738,
+      0.5813705913425072,
+      0.2882457829884592,
+      -0.00949413979107195,
+      8.756578857185725e-06
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.828856307180738,
+      -0.5813705913425072,
+      -0.2882457829884592,
+      0.00949413979107195,
+      -8.756578857185725e-06
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      1.657712614361476,
+      1.1627411826850145,
+      0.5764915659769184,
+      0.0189882795821439,
+      1.751315771437145e-05
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      2.7628543572691266,
+      2.906852956712536,
+      3.8432771065127898,
+      0.126588530547626,
+      0.0001751315771437145
+    ],
+    "potential_warning_budget_exceedances": [
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint"
+    ],
+    "missing_data": [],
+    "warnings": [
+      "shoulder_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "elbow_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "wrist_pitch_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.1316453263340386,
+      -0.008432421209705167,
+      0.116473436280491
+    ],
+    "known_mass_kg": 0.6672508861260563,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "CAD_REST",
+    "scenario_basis": "exported assembly configuration"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.1,
+    "printed_mass_scale": 1.25,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      -0.8491971725599037,
+      -0.5932059188857699,
+      -0.2929260794002902,
+      0.009444391753664865,
+      -1.0945723571482158e-05
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      -8.659401248743492,
+      -6.049016931222893,
+      -2.987014723685358,
+      0.0963059939292711,
+      -0.00011161531788615029
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      0.8491971725599037,
+      0.5932059188857699,
+      0.2929260794002902,
+      -0.009444391753664865,
+      1.0945723571482158e-05
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.8491971725599037,
+      -0.5932059188857699,
+      -0.2929260794002902,
+      0.009444391753664865,
+      -1.0945723571482158e-05
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      1.6983943451198074,
+      1.1864118377715398,
+      0.5858521588005804,
+      0.01888878350732973,
+      2.1891447142964315e-05
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      2.8306572418663456,
+      2.9660295944288495,
+      3.905681058670536,
+      0.1259252233821982,
+      0.00021891447142964314
+    ],
+    "potential_warning_budget_exceedances": [
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint"
+    ],
+    "missing_data": [],
+    "warnings": [
+      "shoulder_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "elbow_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "wrist_pitch_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.12569984759922687,
+      -0.008199376598833857,
+      0.11355929555080889
+    ],
+    "known_mass_kg": 0.7153136076575705,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "CAD_REST",
+    "scenario_basis": "exported assembly configuration"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.25,
+    "printed_mass_scale": 0.75,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      -1.2920284722659723,
+      -0.9602380488312019,
+      -0.535055280119995,
+      0.009543887828479036,
+      -6.5674341428892935e-06
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      -13.175023807987154,
+      -9.791703067114682,
+      -5.456045439778059,
+      0.09732057153542786,
+      -6.696919073169017e-05
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      1.2920284722659723,
+      0.9602380488312019,
+      0.535055280119995,
+      -0.009543887828479036,
+      6.5674341428892935e-06
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -1.2920284722659723,
+      -0.9602380488312019,
+      -0.535055280119995,
+      0.009543887828479036,
+      -6.5674341428892935e-06
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      2.5840569445319446,
+      1.9204760976624038,
+      1.07011056023999,
+      0.019087775656958073,
+      1.3134868285778587e-05
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      4.306761574219908,
+      4.801190244156009,
+      7.134070401599934,
+      0.12725183771305382,
+      0.00013134868285778585
+    ],
+    "potential_warning_budget_exceedances": [
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint"
+    ],
+    "missing_data": [],
+    "warnings": [
+      "shoulder_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "elbow_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "wrist_pitch_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.17716174499404583,
+      -0.010124902789395054,
+      0.12795244457348115
+    ],
+    "known_mass_kg": 0.7691881645945422,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "CAD_REST",
+    "scenario_basis": "exported assembly configuration"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.25,
+    "printed_mass_scale": 1.0,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      -1.312369337645138,
+      -0.9720733763744644,
+      -0.539735576531826,
+      0.00949413979107195,
+      -8.756578857185725e-06
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      -13.382442910118522,
+      -9.912389820932372,
+      -5.5037711811049235,
+      0.09681328273234947,
+      -8.929225430892022e-05
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      1.312369337645138,
+      0.9720733763744644,
+      0.539735576531826,
+      -0.00949413979107195,
+      8.756578857185725e-06
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -1.312369337645138,
+      -0.9720733763744644,
+      -0.539735576531826,
+      0.00949413979107195,
+      -8.756578857185725e-06
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      2.624738675290276,
+      1.944146752748929,
+      1.079471153063652,
+      0.0189882795821439,
+      1.751315771437145e-05
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      4.374564458817127,
+      4.860366881872322,
+      7.19647435375768,
+      0.126588530547626,
+      0.0001751315771437145
+    ],
+    "potential_warning_budget_exceedances": [
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint"
+    ],
+    "missing_data": [],
+    "warnings": [
+      "shoulder_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "elbow_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "wrist_pitch_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.16928102573444762,
+      -0.009821391032576838,
+      0.12472670699109561
+    ],
+    "known_mass_kg": 0.8172508861260563,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "CAD_REST",
+    "scenario_basis": "exported assembly configuration"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.25,
+    "printed_mass_scale": 1.25,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      -1.3327102030243037,
+      -0.983908703917727,
+      -0.544415872943657,
+      0.009444391753664865,
+      -1.0945723571482158e-05
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      -13.589862012249888,
+      -10.033076574750062,
+      -5.551496922431789,
+      0.0963059939292711,
+      -0.00011161531788615029
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      1.3327102030243037,
+      0.983908703917727,
+      0.544415872943657,
+      -0.009444391753664865,
+      1.0945723571482158e-05
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -1.3327102030243037,
+      -0.983908703917727,
+      -0.544415872943657,
+      0.009444391753664865,
+      -1.0945723571482158e-05
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      2.6654204060486073,
+      1.967817407835454,
+      1.088831745887314,
+      0.01888878350732973,
+      2.1891447142964315e-05
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      4.442367343414346,
+      4.919543519588634,
+      7.258878305915427,
+      0.1259252233821982,
+      0.00021891447142964314
+    ],
+    "potential_warning_budget_exceedances": [
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint"
+    ],
+    "missing_data": [],
+    "warnings": [
+      "shoulder_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "elbow_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "wrist_pitch_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.16227575512581296,
+      -0.00955159560916746,
+      0.1218593082254903
+    ],
+    "known_mass_kg": 0.8653136076575705,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "CAD_REST",
+    "scenario_basis": "exported assembly configuration"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0.0,
+      0.6108652381980153,
+      1.0471975511965976,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.0,
+    "printed_mass_scale": 0.75,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      0.009688316074902443,
+      0.00968831607490263,
+      0.009688316074901884,
+      2.127263682875248e-18,
+      7.535285611533335e-05
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      0.09879332978032705,
+      0.09879332978032895,
+      0.09879332978032135,
+      2.1692052667070282e-17,
+      0.0007683852907499844
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      -0.009688316074902443,
+      -0.00968831607490263,
+      -0.009688316074901884,
+      -2.127263682875248e-18,
+      -7.535285611533335e-05
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      0.009688316074902443,
+      0.00968831607490263,
+      0.009688316074901884,
+      2.127263682875248e-18,
+      7.535285611533335e-05
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      0.019376632149804885,
+      0.01937663214980526,
+      0.019376632149803768,
+      4.254527365750496e-18,
+      0.0001507057122306667
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      0.032294386916341476,
+      0.04844158037451315,
+      0.12917754766535847,
+      2.8363515771669976e-17,
+      0.001507057122306667
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [],
+    "warnings": [
+      "Outside provisional command limits: shoulder_joint, elbow_joint; analysis only, never a motion command",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.002951812454851429,
+      -0.007295920153016452,
+      0.18696366381846297
+    ],
+    "known_mass_kg": 0.5191881645945422,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "COMPACT_UPRIGHT_ENVELOPE",
+    "scenario_basis": "geometry-derived upper/forearm vertical envelope; outside provisional command limits"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0.0,
+      0.6108652381980153,
+      1.0471975511965976,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.0,
+    "printed_mass_scale": 1.0,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      0.010041137433203316,
+      0.010041137433203512,
+      0.010041137433202736,
+      2.1161752045556866e-18,
+      0.00010047047482044446
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      0.10239110637377,
+      0.102391106373772,
+      0.10239110637376408,
+      2.1578981655873175e-17,
+      0.0010245137209999792
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      -0.010041137433203316,
+      -0.010041137433203512,
+      -0.010041137433202736,
+      -2.1161752045556866e-18,
+      -0.00010047047482044446
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      0.010041137433203316,
+      0.010041137433203512,
+      0.010041137433202736,
+      2.1161752045556866e-18,
+      0.00010047047482044446
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      0.02008227486640663,
+      0.020082274866407023,
+      0.020082274866405472,
+      4.232350409111373e-18,
+      0.0002009409496408889
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      0.03347045811067772,
+      0.05020568716601755,
+      0.13388183244270316,
+      2.8215669394075824e-17,
+      0.002009409496408889
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [],
+    "warnings": [
+      "Outside provisional command limits: shoulder_joint, elbow_joint; analysis only, never a motion command",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.002638564623677909,
+      -0.007098341532549203,
+      0.18005101055468753
+    ],
+    "known_mass_kg": 0.5672508861260563,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "COMPACT_UPRIGHT_ENVELOPE",
+    "scenario_basis": "geometry-derived upper/forearm vertical envelope; outside provisional command limits"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0.0,
+      0.6108652381980153,
+      1.0471975511965976,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.0,
+    "printed_mass_scale": 1.25,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      0.010393958791504189,
+      0.010393958791504393,
+      0.01039395879150359,
+      2.1050867262361257e-18,
+      0.00012558809352555556
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      0.10598888296721294,
+      0.10598888296721504,
+      0.10598888296720685,
+      2.1465910644676068e-17,
+      0.001280642151249974
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      -0.010393958791504189,
+      -0.010393958791504393,
+      -0.01039395879150359,
+      -2.1050867262361257e-18,
+      -0.00012558809352555556
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      0.010393958791504189,
+      0.010393958791504393,
+      0.01039395879150359,
+      2.1050867262361257e-18,
+      0.00012558809352555556
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      0.020787917583008377,
+      0.020787917583008787,
+      0.02078791758300718,
+      4.210173452472251e-18,
+      0.0002511761870511111
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      0.03464652930501396,
+      0.051969793957521965,
+      0.13858611722004788,
+      2.806782301648168e-17,
+      0.002511761870511111
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [],
+    "warnings": [
+      "Outside provisional command limits: shoulder_joint, elbow_joint; analysis only, never a motion command",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.0023742529547887197,
+      -0.006931629013848334,
+      0.17421826491761172
+    ],
+    "known_mass_kg": 0.6153136076575705,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "COMPACT_UPRIGHT_ENVELOPE",
+    "scenario_basis": "geometry-derived upper/forearm vertical envelope; outside provisional command limits"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0.0,
+      0.6108652381980153,
+      1.0471975511965976,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.1,
+    "printed_mass_scale": 0.75,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      0.02783061857490208,
+      0.027830618574902356,
+      0.027830618574901093,
+      2.127263682875248e-18,
+      7.535285611533335e-05
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      0.28379332978032334,
+      0.2837933297803262,
+      0.2837933297803133,
+      2.1692052667070282e-17,
+      0.0007683852907499844
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      -0.02783061857490208,
+      -0.027830618574902356,
+      -0.027830618574901093,
+      -2.127263682875248e-18,
+      -7.535285611533335e-05
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      0.02783061857490208,
+      0.027830618574902356,
+      0.027830618574901093,
+      2.127263682875248e-18,
+      7.535285611533335e-05
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      0.05566123714980416,
+      0.05566123714980471,
+      0.05566123714980219,
+      4.254527365750496e-18,
+      0.0001507057122306667
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      0.09276872858300693,
+      0.13915309287451177,
+      0.3710749143320146,
+      2.8363515771669976e-17,
+      0.001507057122306667
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [],
+    "warnings": [
+      "Outside provisional command limits: shoulder_joint, elbow_joint; analysis only, never a motion command",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.0007793205979278407,
+      -0.008701644671779366,
+      0.2296060060464405
+    ],
+    "known_mass_kg": 0.6191881645945422,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "COMPACT_UPRIGHT_ENVELOPE",
+    "scenario_basis": "geometry-derived upper/forearm vertical envelope; outside provisional command limits"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0.0,
+      0.6108652381980153,
+      1.0471975511965976,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.1,
+    "printed_mass_scale": 1.0,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      0.02818343993320295,
+      0.028183439933203235,
+      0.028183439933201944,
+      2.1161752045556866e-18,
+      0.00010047047482044446
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      0.28739110637376625,
+      0.2873911063737692,
+      0.28739110637375603,
+      2.1578981655873175e-17,
+      0.0010245137209999792
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      -0.02818343993320295,
+      -0.028183439933203235,
+      -0.028183439933201944,
+      -2.1161752045556866e-18,
+      -0.00010047047482044446
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      0.02818343993320295,
+      0.028183439933203235,
+      0.028183439933201944,
+      2.1161752045556866e-18,
+      0.00010047047482044446
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      0.0563668798664059,
+      0.05636687986640647,
+      0.05636687986640389,
+      4.232350409111373e-18,
+      0.0002009409496408889
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      0.09394479977734317,
+      0.14091719966601615,
+      0.37577919910935925,
+      2.8215669394075824e-17,
+      0.002009409496408889
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [],
+    "warnings": [
+      "Outside provisional command limits: shoulder_joint, elbow_joint; analysis only, never a motion command",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.0006695054741340581,
+      -0.008432421209705167,
+      0.22065777407933354
+    ],
+    "known_mass_kg": 0.6672508861260563,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "COMPACT_UPRIGHT_ENVELOPE",
+    "scenario_basis": "geometry-derived upper/forearm vertical envelope; outside provisional command limits"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0.0,
+      0.6108652381980153,
+      1.0471975511965976,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.1,
+    "printed_mass_scale": 1.25,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      0.02853626129150382,
+      0.02853626129150412,
+      0.028536261291502798,
+      2.1050867262361257e-18,
+      0.00012558809352555556
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      0.2909888829672092,
+      0.29098888296721226,
+      0.29098888296719877,
+      2.1465910644676068e-17,
+      0.001280642151249974
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      -0.02853626129150382,
+      -0.02853626129150412,
+      -0.028536261291502798,
+      -2.1050867262361257e-18,
+      -0.00012558809352555556
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      0.02853626129150382,
+      0.02853626129150412,
+      0.028536261291502798,
+      2.1050867262361257e-18,
+      0.00012558809352555556
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      0.05707252258300764,
+      0.05707252258300824,
+      0.057072522583005596,
+      4.210173452472251e-18,
+      0.0002511761870511111
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      0.09512087097167941,
+      0.14268130645752058,
+      0.380483483886704,
+      2.806782301648168e-17,
+      0.002511761870511111
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [],
+    "warnings": [
+      "Outside provisional command limits: shoulder_joint, elbow_joint; analysis only, never a motion command",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.0005744475523796255,
+      -0.008199376598833857,
+      0.21291202554503255
+    ],
+    "known_mass_kg": 0.7153136076575705,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "COMPACT_UPRIGHT_ENVELOPE",
+    "scenario_basis": "geometry-derived upper/forearm vertical envelope; outside provisional command limits"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0.0,
+      0.6108652381980153,
+      1.0471975511965976,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.25,
+    "printed_mass_scale": 0.75,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      0.05504407232490153,
+      0.05504407232490193,
+      0.0550440723248999,
+      2.127263682875248e-18,
+      7.535285611533335e-05
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      0.5612933297803178,
+      0.5612933297803219,
+      0.5612933297803011,
+      2.1692052667070282e-17,
+      0.0007683852907499844
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      -0.05504407232490153,
+      -0.05504407232490193,
+      -0.0550440723248999,
+      -2.127263682875248e-18,
+      -7.535285611533335e-05
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      0.05504407232490153,
+      0.05504407232490193,
+      0.0550440723248999,
+      2.127263682875248e-18,
+      7.535285611533335e-05
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      0.11008814464980306,
+      0.11008814464980386,
+      0.1100881446497998,
+      4.254527365750496e-18,
+      0.0001507057122306667
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      0.1834802410830051,
+      0.27522036162450964,
+      0.7339209643319987,
+      2.8363515771669976e-17,
+      0.001507057122306667
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [],
+    "warnings": [
+      "Outside provisional command limits: shoulder_joint, elbow_joint; analysis only, never a motion command",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      -0.001420268745182971,
+      -0.010124902789395054,
+      0.27278022611590724
+    ],
+    "known_mass_kg": 0.7691881645945422,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "COMPACT_UPRIGHT_ENVELOPE",
+    "scenario_basis": "geometry-derived upper/forearm vertical envelope; outside provisional command limits"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0.0,
+      0.6108652381980153,
+      1.0471975511965976,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.25,
+    "printed_mass_scale": 1.0,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      0.0553968936832024,
+      0.055396893683202816,
+      0.05539689368320075,
+      2.1161752045556866e-18,
+      0.00010047047482044446
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      0.5648911063737606,
+      0.5648911063737649,
+      0.5648911063737438,
+      2.1578981655873175e-17,
+      0.0010245137209999792
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      -0.0553968936832024,
+      -0.055396893683202816,
+      -0.05539689368320075,
+      -2.1161752045556866e-18,
+      -0.00010047047482044446
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      0.0553968936832024,
+      0.055396893683202816,
+      0.05539689368320075,
+      2.1161752045556866e-18,
+      0.00010047047482044446
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      0.1107937873664048,
+      0.11079378736640563,
+      0.1107937873664015,
+      4.232350409111373e-18,
+      0.0002009409496408889
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      0.18465631227734133,
+      0.27698446841601404,
+      0.7386252491093434,
+      2.8215669394075824e-17,
+      0.002009409496408889
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [],
+    "warnings": [
+      "Outside provisional command limits: shoulder_joint, elbow_joint; analysis only, never a motion command",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      -0.001380569783736788,
+      -0.009821391032576838,
+      0.2629352857647362
+    ],
+    "known_mass_kg": 0.8172508861260563,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "COMPACT_UPRIGHT_ENVELOPE",
+    "scenario_basis": "geometry-derived upper/forearm vertical envelope; outside provisional command limits"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0.0,
+      0.6108652381980153,
+      1.0471975511965976,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.25,
+    "printed_mass_scale": 1.25,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      0.05574971504150328,
+      0.055749715041503695,
+      0.0557497150415016,
+      2.1050867262361257e-18,
+      0.00012558809352555556
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      0.5684888829672037,
+      0.5684888829672079,
+      0.5684888829671866,
+      2.1465910644676068e-17,
+      0.001280642151249974
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      -0.05574971504150328,
+      -0.055749715041503695,
+      -0.0557497150415016,
+      -2.1050867262361257e-18,
+      -0.00012558809352555556
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      0.05574971504150328,
+      0.055749715041503695,
+      0.0557497150415016,
+      2.1050867262361257e-18,
+      0.00012558809352555556
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      0.11149943008300656,
+      0.11149943008300739,
+      0.1114994300830032,
+      4.210173452472251e-18,
+      0.0002511761870511111
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      0.1858323834716776,
+      0.27874857520751845,
+      0.743329533886688,
+      2.806782301648168e-17,
+      0.002511761870511111
+    ],
+    "potential_warning_budget_exceedances": [],
+    "missing_data": [],
+    "warnings": [
+      "Outside provisional command limits: shoulder_joint, elbow_joint; analysis only, never a motion command",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      -0.0013452808768932207,
+      -0.00955159560916746,
+      0.2541839942881589
+    ],
+    "known_mass_kg": 0.8653136076575705,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "COMPACT_UPRIGHT_ENVELOPE",
+    "scenario_basis": "geometry-derived upper/forearm vertical envelope; outside provisional command limits"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0.0,
+      -0.9599310885968813,
+      1.0471975511965976,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.0,
+    "printed_mass_scale": 0.75,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      -0.6181757829130644,
+      -0.3093997073579469,
+      -0.11550074704403299,
+      0.009580343929515758,
+      -1.6731695166101917e-20
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      -6.303638683067759,
+      -3.154998978835249,
+      -1.1777798437186295,
+      0.09769232030831893,
+      -1.7061580831478553e-19
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      0.6181757829130644,
+      0.3093997073579469,
+      0.11550074704403299,
+      -0.009580343929515758,
+      1.6731695166101917e-20
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.6181757829130644,
+      -0.3093997073579469,
+      -0.11550074704403299,
+      0.009580343929515758,
+      -1.6731695166101917e-20
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      1.2363515658261288,
+      0.6187994147158938,
+      0.23100149408806597,
+      0.019160687859031515,
+      3.3463390332203834e-20
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      2.0605859430435483,
+      1.5469985367897345,
+      1.5400099605871065,
+      0.12773791906021012,
+      3.346339033220383e-19
+    ],
+    "potential_warning_budget_exceedances": [
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint"
+    ],
+    "missing_data": [],
+    "warnings": [
+      "Outside provisional command limits: shoulder_joint, elbow_joint; analysis only, never a motion command",
+      "shoulder_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "elbow_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "wrist_pitch_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.12626802899164474,
+      -0.007295920153016452,
+      0.06745313225360955
+    ],
+    "known_mass_kg": 0.5191881645945422,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "EXTENDED_HORIZONTAL_ENVELOPE",
+    "scenario_basis": "geometry-derived upper/forearm horizontal envelope; outside provisional command limits"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0.0,
+      -0.9599310885968813,
+      1.0471975511965976,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.0,
+    "printed_mass_scale": 1.0,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      -0.6448544043007527,
+      -0.32124937606059595,
+      -0.12016805355871074,
+      0.009530405862687675,
+      -2.230892688813589e-20
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      -6.575684910757014,
+      -3.2758319717803324,
+      -1.2253731249581736,
+      0.09718309374442521,
+      -2.2748774441971405e-19
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      0.6448544043007527,
+      0.32124937606059595,
+      0.12016805355871074,
+      -0.009530405862687675,
+      2.230892688813589e-20
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.6448544043007527,
+      -0.32124937606059595,
+      -0.12016805355871074,
+      0.009530405862687675,
+      -2.230892688813589e-20
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      1.2897088086015054,
+      0.6424987521211919,
+      0.24033610711742148,
+      0.01906081172537535,
+      4.461785377627178e-20
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      2.149514681002509,
+      1.6062468803029797,
+      1.6022407141161432,
+      0.12707207816916902,
+      4.461785377627178e-19
+    ],
+    "potential_warning_budget_exceedances": [
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint"
+    ],
+    "missing_data": [],
+    "warnings": [
+      "Outside provisional command limits: shoulder_joint, elbow_joint; analysis only, never a motion command",
+      "shoulder_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "elbow_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "wrist_pitch_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.12036559124390181,
+      -0.007098341532549203,
+      0.06593406578283345
+    ],
+    "known_mass_kg": 0.5672508861260563,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "EXTENDED_HORIZONTAL_ENVELOPE",
+    "scenario_basis": "geometry-derived upper/forearm horizontal envelope; outside provisional command limits"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0.0,
+      -0.9599310885968813,
+      1.0471975511965976,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.0,
+    "printed_mass_scale": 1.25,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      -0.6715330256884409,
+      -0.333099044763245,
+      -0.1248353600733885,
+      0.009480467795859595,
+      -2.788615861016987e-20
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      -6.847731138446267,
+      -3.3966649647254155,
+      -1.2729664061977177,
+      0.09667386718053152,
+      -2.8435968052464265e-19
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      0.6715330256884409,
+      0.333099044763245,
+      0.1248353600733885,
+      -0.009480467795859595,
+      2.788615861016987e-20
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.6715330256884409,
+      -0.333099044763245,
+      -0.1248353600733885,
+      0.009480467795859595,
+      -2.788615861016987e-20
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      1.3430660513768817,
+      0.66619808952649,
+      0.249670720146777,
+      0.01896093559171919,
+      5.577231722033973e-20
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      2.2384434189614697,
+      1.6654952238162248,
+      1.66447146764518,
+      0.12640623727812794,
+      5.577231722033973e-19
+    ],
+    "potential_warning_budget_exceedances": [
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint"
+    ],
+    "missing_data": [],
+    "warnings": [
+      "Outside provisional command limits: shoulder_joint, elbow_joint; analysis only, never a motion command",
+      "shoulder_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "elbow_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "wrist_pitch_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.11538524336479293,
+      -0.006931629013848334,
+      0.06465231071835212
+    ],
+    "known_mass_kg": 0.6153136076575705,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "EXTENDED_HORIZONTAL_ENVELOPE",
+    "scenario_basis": "geometry-derived upper/forearm horizontal envelope; outside provisional command limits"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0.0,
+      -0.9599310885968813,
+      1.0471975511965976,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.1,
+    "printed_mass_scale": 0.75,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      -0.9859251579130647,
+      -0.5692759323579473,
+      -0.28221379704403327,
+      0.009580343929515758,
+      -1.6731695166101917e-20
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      -10.053638683067762,
+      -5.804998978835252,
+      -2.8777798437186326,
+      0.09769232030831893,
+      -1.7061580831478553e-19
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      0.9859251579130647,
+      0.5692759323579473,
+      0.28221379704403327,
+      -0.009580343929515758,
+      1.6731695166101917e-20
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.9859251579130647,
+      -0.5692759323579473,
+      -0.28221379704403327,
+      0.009580343929515758,
+      -1.6731695166101917e-20
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      1.9718503158261294,
+      1.1385518647158945,
+      0.5644275940880665,
+      0.019160687859031515,
+      3.3463390332203834e-20
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      3.286417193043549,
+      2.846379661789736,
+      3.762850627253777,
+      0.12773791906021012,
+      3.346339033220383e-19
+    ],
+    "potential_warning_budget_exceedances": [
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint"
+    ],
+    "missing_data": [],
+    "warnings": [
+      "Outside provisional command limits: shoulder_joint, elbow_joint; analysis only, never a motion command",
+      "shoulder_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "elbow_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "wrist_pitch_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.16773070313311017,
+      -0.008701644671779366,
+      0.071821249942697
+    ],
+    "known_mass_kg": 0.6191881645945422,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "EXTENDED_HORIZONTAL_ENVELOPE",
+    "scenario_basis": "geometry-derived upper/forearm horizontal envelope; outside provisional command limits"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0.0,
+      -0.9599310885968813,
+      1.0471975511965976,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.1,
+    "printed_mass_scale": 1.0,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      -1.012603779300753,
+      -0.5811256010605963,
+      -0.286881103558711,
+      0.009530405862687675,
+      -2.230892688813589e-20
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      -10.325684910757017,
+      -5.925831971780336,
+      -2.9253731249581763,
+      0.09718309374442521,
+      -2.2748774441971405e-19
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      1.012603779300753,
+      0.5811256010605963,
+      0.286881103558711,
+      -0.009530405862687675,
+      2.230892688813589e-20
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -1.012603779300753,
+      -0.5811256010605963,
+      -0.286881103558711,
+      0.009530405862687675,
+      -2.230892688813589e-20
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      2.025207558601506,
+      1.1622512021211926,
+      0.573762207117422,
+      0.01906081172537535,
+      4.461785377627178e-20
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      3.37534593100251,
+      2.9056280053029813,
+      3.8250813807828132,
+      0.12707207816916902,
+      4.461785377627178e-19
+    ],
+    "potential_warning_budget_exceedances": [
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint"
+    ],
+    "missing_data": [],
+    "warnings": [
+      "Outside provisional command limits: shoulder_joint, elbow_joint; analysis only, never a motion command",
+      "shoulder_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "elbow_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "wrist_pitch_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.15972625965468634,
+      -0.008432421209705167,
+      0.07021520422882564
+    ],
+    "known_mass_kg": 0.6672508861260563,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "EXTENDED_HORIZONTAL_ENVELOPE",
+    "scenario_basis": "geometry-derived upper/forearm horizontal envelope; outside provisional command limits"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0.0,
+      -0.9599310885968813,
+      1.0471975511965976,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.1,
+    "printed_mass_scale": 1.25,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      -1.0392824006884411,
+      -0.5929752697632453,
+      -0.2915484100733888,
+      0.009480467795859595,
+      -2.788615861016987e-20
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      -10.59773113844627,
+      -6.046664964725419,
+      -2.972966406197721,
+      0.09667386718053152,
+      -2.8435968052464265e-19
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      1.0392824006884411,
+      0.5929752697632453,
+      0.2915484100733888,
+      -0.009480467795859595,
+      2.788615861016987e-20
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -1.0392824006884411,
+      -0.5929752697632453,
+      -0.2915484100733888,
+      0.009480467795859595,
+      -2.788615861016987e-20
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      2.0785648013768823,
+      1.1859505395264907,
+      0.5830968201467776,
+      0.01896093559171919,
+      5.577231722033973e-20
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      3.4642746689614707,
+      2.9648763488162264,
+      3.8873121343118506,
+      0.12640623727812794,
+      5.577231722033973e-19
+    ],
+    "potential_warning_budget_exceedances": [
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint"
+    ],
+    "missing_data": [],
+    "warnings": [
+      "Outside provisional command limits: shoulder_joint, elbow_joint; analysis only, never a motion command",
+      "shoulder_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "elbow_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "wrist_pitch_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.15279747120029608,
+      -0.008199376598833857,
+      0.06882498253140337
+    ],
+    "known_mass_kg": 0.7153136076575705,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "EXTENDED_HORIZONTAL_ENVELOPE",
+    "scenario_basis": "geometry-derived upper/forearm horizontal envelope; outside provisional command limits"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0.0,
+      -0.9599310885968813,
+      1.0471975511965976,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.25,
+    "printed_mass_scale": 0.75,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      -1.537549220413065,
+      -0.9590902698579478,
+      -0.5322833720440336,
+      0.009580343929515758,
+      -1.6731695166101917e-20
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      -15.678638683067765,
+      -9.779998978835257,
+      -5.427779843718636,
+      0.09769232030831893,
+      -1.7061580831478553e-19
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      1.537549220413065,
+      0.9590902698579478,
+      0.5322833720440336,
+      -0.009580343929515758,
+      1.6731695166101917e-20
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -1.537549220413065,
+      -0.9590902698579478,
+      -0.5322833720440336,
+      0.009580343929515758,
+      -1.6731695166101917e-20
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      3.07509844082613,
+      1.9181805397158955,
+      1.0645667440880673,
+      0.019160687859031515,
+      3.3463390332203834e-20
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      5.12516406804355,
+      4.795451349289738,
+      7.097111627253782,
+      0.12773791906021012,
+      3.346339033220383e-19
+    ],
+    "potential_warning_budget_exceedances": [
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint"
+    ],
+    "missing_data": [],
+    "warnings": [
+      "Outside provisional command limits: shoulder_joint, elbow_joint; analysis only, never a motion command",
+      "shoulder_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "elbow_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "wrist_pitch_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.20971054111859785,
+      -0.010124902789395054,
+      0.07624385115418153
+    ],
+    "known_mass_kg": 0.7691881645945422,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "EXTENDED_HORIZONTAL_ENVELOPE",
+    "scenario_basis": "geometry-derived upper/forearm horizontal envelope; outside provisional command limits"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0.0,
+      -0.9599310885968813,
+      1.0471975511965976,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.25,
+    "printed_mass_scale": 1.0,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      -1.5642278418007534,
+      -0.9709399385605968,
+      -0.5369506785587115,
+      0.009530405862687675,
+      -2.230892688813589e-20
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      -15.95068491075702,
+      -9.90083197178034,
+      -5.475373124958181,
+      0.09718309374442521,
+      -2.2748774441971405e-19
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      1.5642278418007534,
+      0.9709399385605968,
+      0.5369506785587115,
+      -0.009530405862687675,
+      2.230892688813589e-20
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -1.5642278418007534,
+      -0.9709399385605968,
+      -0.5369506785587115,
+      0.009530405862687675,
+      -2.230892688813589e-20
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      3.1284556836015067,
+      1.9418798771211936,
+      1.073901357117423,
+      0.01906081172537535,
+      4.461785377627178e-20
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      5.214092806002512,
+      4.854699692802984,
+      7.15934238078282,
+      0.12707207816916902,
+      4.461785377627178e-19
+    ],
+    "potential_warning_budget_exceedances": [
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint"
+    ],
+    "missing_data": [],
+    "warnings": [
+      "Outside provisional command limits: shoulder_joint, elbow_joint; analysis only, never a motion command",
+      "shoulder_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "elbow_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "wrist_pitch_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.20070640616826413,
+      -0.009821391032576838,
+      0.0746724883107596
+    ],
+    "known_mass_kg": 0.8172508861260563,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "EXTENDED_HORIZONTAL_ENVELOPE",
+    "scenario_basis": "geometry-derived upper/forearm horizontal envelope; outside provisional command limits"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0.0,
+      -0.9599310885968813,
+      1.0471975511965976,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "payload_kg": 0.25,
+    "printed_mass_scale": 1.25,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      -1.5909064631884415,
+      -0.9827896072632458,
+      -0.5416179850733892,
+      0.009480467795859595,
+      -2.788615861016987e-20
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      -16.222731138446274,
+      -10.021664964725424,
+      -5.522966406197725,
+      0.09667386718053152,
+      -2.8435968052464265e-19
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      1.5909064631884415,
+      0.9827896072632458,
+      0.5416179850733892,
+      -0.009480467795859595,
+      2.788615861016987e-20
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -1.5909064631884415,
+      -0.9827896072632458,
+      -0.5416179850733892,
+      0.009480467795859595,
+      -2.788615861016987e-20
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      3.181812926376883,
+      1.9655792145264916,
+      1.0832359701467784,
+      0.01896093559171919,
+      5.577231722033973e-20
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      5.303021543961472,
+      4.913948036316229,
+      7.221573134311856,
+      0.12640623727812794,
+      5.577231722033973e-19
+    ],
+    "potential_warning_budget_exceedances": [
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint"
+    ],
+    "missing_data": [],
+    "warnings": [
+      "Outside provisional command limits: shoulder_joint, elbow_joint; analysis only, never a motion command",
+      "shoulder_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "elbow_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "wrist_pitch_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.1927025172025546,
+      -0.00955159560916746,
+      0.07327568408770373
+    ],
+    "known_mass_kg": 0.8653136076575705,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "EXTENDED_HORIZONTAL_ENVELOPE",
+    "scenario_basis": "geometry-derived upper/forearm horizontal envelope; outside provisional command limits"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "payload_kg": 0.0,
+    "printed_mass_scale": 0.75,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      -0.48617342149197235,
+      -0.3090667404446065,
+      -0.11590562421438369,
+      0.009543887828479036,
+      -6.5674341428892935e-06
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      -4.957589202143161,
+      -3.1516036612360647,
+      -1.181908441867342,
+      0.09732057153542786,
+      -6.696919073169017e-05
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      0.48617342149197235,
+      0.3090667404446065,
+      0.11590562421438369,
+      -0.009543887828479036,
+      6.5674341428892935e-06
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.48617342149197235,
+      -0.3090667404446065,
+      -0.11590562421438369,
+      0.009543887828479036,
+      -6.5674341428892935e-06
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      0.9723468429839447,
+      0.618133480889213,
+      0.23181124842876738,
+      0.019087775656958073,
+      1.3134868285778587e-05
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      1.6205780716399079,
+      1.5453337022230325,
+      1.5454083228584492,
+      0.12725183771305382,
+      0.00013134868285778585
+    ],
+    "potential_warning_budget_exceedances": [
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint"
+    ],
+    "missing_data": [],
+    "warnings": [
+      "shoulder_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "elbow_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "wrist_pitch_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.10034198574341723,
+      -0.007295920153016452,
+      0.11182745720448582
+    ],
+    "known_mass_kg": 0.5191881645945422,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "PARK",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "payload_kg": 0.0,
+    "printed_mass_scale": 1.0,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      -0.5065142868711381,
+      -0.32090206798786913,
+      -0.12058592062621468,
+      0.00949413979107195,
+      -8.756578857185725e-06
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      -5.1650083042745285,
+      -3.2722904150537557,
+      -1.2296341831942068,
+      0.09681328273234947,
+      -8.929225430892022e-05
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      0.5065142868711381,
+      0.32090206798786913,
+      0.12058592062621468,
+      -0.00949413979107195,
+      8.756578857185725e-06
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.5065142868711381,
+      -0.32090206798786913,
+      -0.12058592062621468,
+      0.00949413979107195,
+      -8.756578857185725e-06
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      1.0130285737422762,
+      0.6418041359757383,
+      0.24117184125242935,
+      0.0189882795821439,
+      1.751315771437145e-05
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      1.688380956237127,
+      1.6045103399393457,
+      1.6078122750161958,
+      0.126588530547626,
+      0.0001751315771437145
+    ],
+    "potential_warning_budget_exceedances": [
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint"
+    ],
+    "missing_data": [],
+    "warnings": [
+      "shoulder_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "elbow_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "wrist_pitch_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.09549693716181723,
+      -0.007098341532549203,
+      0.10854632329086528
+    ],
+    "known_mass_kg": 0.5672508861260563,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "PARK",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "payload_kg": 0.0,
+    "printed_mass_scale": 1.25,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      -0.5268551522503037,
+      -0.33273739553113174,
+      -0.12526621703804566,
+      0.009444391753664865,
+      -1.0945723571482158e-05
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      -5.372427406405895,
+      -3.3929771688714467,
+      -1.2773599245210716,
+      0.0963059939292711,
+      -0.00011161531788615029
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      0.5268551522503037,
+      0.33273739553113174,
+      0.12526621703804566,
+      -0.009444391753664865,
+      1.0945723571482158e-05
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.5268551522503037,
+      -0.33273739553113174,
+      -0.12526621703804566,
+      0.009444391753664865,
+      -1.0945723571482158e-05
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      1.0537103045006073,
+      0.6654747910622635,
+      0.2505324340760913,
+      0.01888878350732973,
+      2.1891447142964315e-05
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      1.7561838408343455,
+      1.6636869776556586,
+      1.6702162271739422,
+      0.1259252233821982,
+      0.00021891447142964314
+    ],
+    "potential_warning_budget_exceedances": [
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint"
+    ],
+    "missing_data": [],
+    "warnings": [
+      "shoulder_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "elbow_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "wrist_pitch_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.09140879113490182,
+      -0.006931629013848334,
+      0.10577777425635475
+    ],
+    "known_mass_kg": 0.6153136076575705,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "PARK",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "payload_kg": 0.1,
+    "printed_mass_scale": 0.75,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      -0.8085154418015723,
+      -0.5695352637992446,
+      -0.2835654865766282,
+      0.009543887828479036,
+      -6.5674341428892935e-06
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      -8.244563044480758,
+      -5.8076434235875105,
+      -2.8915632410316285,
+      0.09732057153542786,
+      -6.696919073169017e-05
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      0.8085154418015723,
+      0.5695352637992446,
+      0.2835654865766282,
+      -0.009543887828479036,
+      6.5674341428892935e-06
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.8085154418015723,
+      -0.5695352637992446,
+      -0.2835654865766282,
+      0.009543887828479036,
+      -6.5674341428892935e-06
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      1.6170308836031446,
+      1.1390705275984891,
+      0.5671309731532564,
+      0.019087775656958073,
+      1.3134868285778587e-05
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      2.6950514726719077,
+      2.8476763189962226,
+      3.780873154355043,
+      0.12725183771305382,
+      0.00013134868285778585
+    ],
+    "potential_warning_budget_exceedances": [
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint"
+    ],
+    "missing_data": [],
+    "warnings": [
+      "shoulder_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "elbow_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "wrist_pitch_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.13851380684809114,
+      -0.008701644671779366,
+      0.1198399807943639
+    ],
+    "known_mass_kg": 0.6191881645945422,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "PARK",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "payload_kg": 0.1,
+    "printed_mass_scale": 1.0,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      -0.828856307180738,
+      -0.5813705913425072,
+      -0.2882457829884592,
+      0.00949413979107195,
+      -8.756578857185725e-06
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      -8.451982146612126,
+      -5.9283301774052015,
+      -2.9392889823584936,
+      0.09681328273234947,
+      -8.929225430892022e-05
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      0.828856307180738,
+      0.5813705913425072,
+      0.2882457829884592,
+      -0.00949413979107195,
+      8.756578857185725e-06
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.828856307180738,
+      -0.5813705913425072,
+      -0.2882457829884592,
+      0.00949413979107195,
+      -8.756578857185725e-06
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      1.657712614361476,
+      1.1627411826850145,
+      0.5764915659769184,
+      0.0189882795821439,
+      1.751315771437145e-05
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      2.7628543572691266,
+      2.906852956712536,
+      3.8432771065127898,
+      0.126588530547626,
+      0.0001751315771437145
+    ],
+    "potential_warning_budget_exceedances": [
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint"
+    ],
+    "missing_data": [],
+    "warnings": [
+      "shoulder_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "elbow_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "wrist_pitch_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.1316453263340386,
+      -0.008432421209705167,
+      0.116473436280491
+    ],
+    "known_mass_kg": 0.6672508861260563,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "PARK",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "payload_kg": 0.1,
+    "printed_mass_scale": 1.25,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      -0.8491971725599037,
+      -0.5932059188857699,
+      -0.2929260794002902,
+      0.009444391753664865,
+      -1.0945723571482158e-05
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      -8.659401248743492,
+      -6.049016931222893,
+      -2.987014723685358,
+      0.0963059939292711,
+      -0.00011161531788615029
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      0.8491971725599037,
+      0.5932059188857699,
+      0.2929260794002902,
+      -0.009444391753664865,
+      1.0945723571482158e-05
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.8491971725599037,
+      -0.5932059188857699,
+      -0.2929260794002902,
+      0.009444391753664865,
+      -1.0945723571482158e-05
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      1.6983943451198074,
+      1.1864118377715398,
+      0.5858521588005804,
+      0.01888878350732973,
+      2.1891447142964315e-05
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      2.8306572418663456,
+      2.9660295944288495,
+      3.905681058670536,
+      0.1259252233821982,
+      0.00021891447142964314
+    ],
+    "potential_warning_budget_exceedances": [
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint"
+    ],
+    "missing_data": [],
+    "warnings": [
+      "shoulder_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "elbow_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "wrist_pitch_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.12569984759922687,
+      -0.008199376598833857,
+      0.11355929555080889
+    ],
+    "known_mass_kg": 0.7153136076575705,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "PARK",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "payload_kg": 0.25,
+    "printed_mass_scale": 0.75,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      -1.2920284722659723,
+      -0.9602380488312019,
+      -0.535055280119995,
+      0.009543887828479036,
+      -6.5674341428892935e-06
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      -13.175023807987154,
+      -9.791703067114682,
+      -5.456045439778059,
+      0.09732057153542786,
+      -6.696919073169017e-05
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      1.2920284722659723,
+      0.9602380488312019,
+      0.535055280119995,
+      -0.009543887828479036,
+      6.5674341428892935e-06
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -1.2920284722659723,
+      -0.9602380488312019,
+      -0.535055280119995,
+      0.009543887828479036,
+      -6.5674341428892935e-06
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      2.5840569445319446,
+      1.9204760976624038,
+      1.07011056023999,
+      0.019087775656958073,
+      1.3134868285778587e-05
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      4.306761574219908,
+      4.801190244156009,
+      7.134070401599934,
+      0.12725183771305382,
+      0.00013134868285778585
+    ],
+    "potential_warning_budget_exceedances": [
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint"
+    ],
+    "missing_data": [],
+    "warnings": [
+      "shoulder_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "elbow_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "wrist_pitch_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.17716174499404583,
+      -0.010124902789395054,
+      0.12795244457348115
+    ],
+    "known_mass_kg": 0.7691881645945422,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "PARK",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "payload_kg": 0.25,
+    "printed_mass_scale": 1.0,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      -1.312369337645138,
+      -0.9720733763744644,
+      -0.539735576531826,
+      0.00949413979107195,
+      -8.756578857185725e-06
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      -13.382442910118522,
+      -9.912389820932372,
+      -5.5037711811049235,
+      0.09681328273234947,
+      -8.929225430892022e-05
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      1.312369337645138,
+      0.9720733763744644,
+      0.539735576531826,
+      -0.00949413979107195,
+      8.756578857185725e-06
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -1.312369337645138,
+      -0.9720733763744644,
+      -0.539735576531826,
+      0.00949413979107195,
+      -8.756578857185725e-06
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      2.624738675290276,
+      1.944146752748929,
+      1.079471153063652,
+      0.0189882795821439,
+      1.751315771437145e-05
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      4.374564458817127,
+      4.860366881872322,
+      7.19647435375768,
+      0.126588530547626,
+      0.0001751315771437145
+    ],
+    "potential_warning_budget_exceedances": [
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint"
+    ],
+    "missing_data": [],
+    "warnings": [
+      "shoulder_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "elbow_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "wrist_pitch_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.16928102573444762,
+      -0.009821391032576838,
+      0.12472670699109561
+    ],
+    "known_mass_kg": 0.8172508861260563,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "PARK",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "payload_kg": 0.25,
+    "printed_mass_scale": 1.25,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      -1.3327102030243037,
+      -0.983908703917727,
+      -0.544415872943657,
+      0.009444391753664865,
+      -1.0945723571482158e-05
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      -13.589862012249888,
+      -10.033076574750062,
+      -5.551496922431789,
+      0.0963059939292711,
+      -0.00011161531788615029
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      1.3327102030243037,
+      0.983908703917727,
+      0.544415872943657,
+      -0.009444391753664865,
+      1.0945723571482158e-05
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -1.3327102030243037,
+      -0.983908703917727,
+      -0.544415872943657,
+      0.009444391753664865,
+      -1.0945723571482158e-05
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      2.6654204060486073,
+      1.967817407835454,
+      1.088831745887314,
+      0.01888878350732973,
+      2.1891447142964315e-05
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      4.442367343414346,
+      4.919543519588634,
+      7.258878305915427,
+      0.1259252233821982,
+      0.00021891447142964314
+    ],
+    "potential_warning_budget_exceedances": [
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint"
+    ],
+    "missing_data": [],
+    "warnings": [
+      "shoulder_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "elbow_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "wrist_pitch_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.16227575512581296,
+      -0.00955159560916746,
+      0.1218593082254903
+    ],
+    "known_mass_kg": 0.8653136076575705,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "PARK",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0,
+      0.1,
+      -0.1,
+      0.1,
+      0,
+      -0.1
+    ],
+    "payload_kg": 0.0,
+    "printed_mass_scale": 0.75,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      -0.4595036820393166,
+      -0.3085331173644133,
+      -0.11537200113419045,
+      0.0095796323930729,
+      5.356699549354896e-08
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      -4.68563354498546,
+      -3.146162220171142,
+      -1.1764670008024194,
+      0.09768506465584986,
+      5.46231337852875e-07
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      0.4595036820393166,
+      0.3085331173644133,
+      0.11537200113419045,
+      -0.0095796323930729,
+      -5.356699549354896e-08
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.4595036820393166,
+      -0.3085331173644133,
+      -0.11537200113419045,
+      0.0095796323930729,
+      5.356699549354896e-08
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      0.9190073640786331,
+      0.6170662347288266,
+      0.2307440022683809,
+      0.0191592647861458,
+      1.0713399098709792e-07
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      1.5316789401310553,
+      1.5426655868220664,
+      1.5382933484558727,
+      0.12772843190763866,
+      1.071339909870979e-06
+    ],
+    "potential_warning_budget_exceedances": [
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint"
+    ],
+    "missing_data": [],
+    "warnings": [
+      "shoulder_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "elbow_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "wrist_pitch_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.09510389143188597,
+      -0.007295932949072536,
+      0.11732504012291611
+    ],
+    "known_mass_kg": 0.5191881645945422,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "HOME",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0,
+      0.1,
+      -0.1,
+      0.1,
+      0,
+      -0.1
+    ],
+    "payload_kg": 0.0,
+    "printed_mass_scale": 1.0,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      -0.47857282815637936,
+      -0.3203519110816893,
+      -0.12003576372003481,
+      0.00952972009000827,
+      7.142266065806527e-08
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      -4.8800847196176,
+      -3.266680375884622,
+      -1.224024144025073,
+      0.09717610080922914,
+      7.283084504704998e-07
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      0.47857282815637936,
+      0.3203519110816893,
+      0.12003576372003481,
+      -0.00952972009000827,
+      -7.142266065806527e-08
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.47857282815637936,
+      -0.3203519110816893,
+      -0.12003576372003481,
+      0.00952972009000827,
+      7.142266065806527e-08
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      0.9571456563127587,
+      0.6407038221633786,
+      0.24007152744006963,
+      0.01905944018001654,
+      1.4284532131613054e-07
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      1.5952427605212647,
+      1.6017595554084465,
+      1.6004768496004642,
+      0.1270629345334436,
+      1.4284532131613053e-06
+    ],
+    "potential_warning_budget_exceedances": [
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint"
+    ],
+    "missing_data": [],
+    "warnings": [
+      "shoulder_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "elbow_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "wrist_pitch_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.09047405237440391,
+      -0.007098357148357621,
+      0.1138038837240503
+    ],
+    "known_mass_kg": 0.5672508861260563,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "HOME",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0,
+      0.1,
+      -0.1,
+      0.1,
+      0,
+      -0.1
+    ],
+    "payload_kg": 0.0,
+    "printed_mass_scale": 1.25,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      -0.49764197427344214,
+      -0.33217070479896527,
+      -0.12469952630587917,
+      0.009479807786943639,
+      8.92783258225816e-08
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      -5.07453589424974,
+      -3.387198531598102,
+      -1.2715812872477266,
+      0.09666713696260842,
+      9.103855630881248e-07
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      0.49764197427344214,
+      0.33217070479896527,
+      0.12469952630587917,
+      -0.009479807786943639,
+      -8.92783258225816e-08
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.49764197427344214,
+      -0.33217070479896527,
+      -0.12469952630587917,
+      0.009479807786943639,
+      8.92783258225816e-08
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      0.9952839485468843,
+      0.6643414095979305,
+      0.24939905261175835,
+      0.018959615573887277,
+      1.785566516451632e-07
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      1.6588065809114738,
+      1.6608535239948263,
+      1.6626603507450557,
+      0.12639743715924853,
+      1.7855665164516318e-06
+    ],
+    "potential_warning_budget_exceedances": [
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint"
+    ],
+    "missing_data": [],
+    "warnings": [
+      "shoulder_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "elbow_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "wrist_pitch_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.08656749543708367,
+      -0.0069316470089020995,
+      0.11083280896603062
+    ],
+    "known_mass_kg": 0.6153136076575705,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "HOME",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0,
+      0.1,
+      -0.1,
+      0.1,
+      0,
+      -0.1
+    ],
+    "payload_kg": 0.1,
+    "printed_mass_scale": 0.75,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      -0.7715235242073393,
+      -0.5678103034199695,
+      -0.28184052619735306,
+      0.0095796323930729,
+      5.356699549354896e-08
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      -7.867350463280929,
+      -5.790053722932597,
+      -2.8739735403767144,
+      0.09768506465584986,
+      5.46231337852875e-07
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      0.7715235242073393,
+      0.5678103034199695,
+      0.28184052619735306,
+      -0.0095796323930729,
+      -5.356699549354896e-08
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.7715235242073393,
+      -0.5678103034199695,
+      -0.28184052619735306,
+      0.0095796323930729,
+      5.356699549354896e-08
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      1.5430470484146785,
+      1.135620606839939,
+      0.5636810523947061,
+      0.0191592647861458,
+      1.0713399098709792e-07
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      2.571745080691131,
+      2.8390515170998474,
+      3.757873682631374,
+      0.12772843190763866,
+      1.071339909870979e-06
+    ],
+    "potential_warning_budget_exceedances": [
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint"
+    ],
+    "missing_data": [],
+    "warnings": [
+      "shoulder_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "elbow_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "wrist_pitch_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.13242175595356484,
+      -0.008701655401249423,
+      0.12814787367514907
+    ],
+    "known_mass_kg": 0.6191881645945422,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "HOME",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0,
+      0.1,
+      -0.1,
+      0.1,
+      0,
+      -0.1
+    ],
+    "payload_kg": 0.1,
+    "printed_mass_scale": 1.0,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      -0.7905926703244021,
+      -0.5796290971372455,
+      -0.28650428878319745,
+      0.00952972009000827,
+      7.142266065806527e-08
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      -8.061801637913069,
+      -5.910571878646077,
+      -2.9215306835993684,
+      0.09717610080922914,
+      7.283084504704998e-07
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      0.7905926703244021,
+      0.5796290971372455,
+      0.28650428878319745,
+      -0.00952972009000827,
+      -7.142266065806527e-08
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.7905926703244021,
+      -0.5796290971372455,
+      -0.28650428878319745,
+      0.00952972009000827,
+      7.142266065806527e-08
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      1.5811853406488041,
+      1.159258194274491,
+      0.5730085775663949,
+      0.01905944018001654,
+      1.4284532131613054e-07
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      2.6353089010813404,
+      2.8981454856862277,
+      3.8200571837759663,
+      0.1270629345334436,
+      1.4284532131613053e-06
+    ],
+    "potential_warning_budget_exceedances": [
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint"
+    ],
+    "missing_data": [],
+    "warnings": [
+      "shoulder_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "elbow_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "wrist_pitch_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.12579774311141634,
+      -0.008432434485193213,
+      0.1243748492026535
+    ],
+    "known_mass_kg": 0.6672508861260563,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "HOME",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0,
+      0.1,
+      -0.1,
+      0.1,
+      0,
+      -0.1
+    ],
+    "payload_kg": 0.1,
+    "printed_mass_scale": 1.25,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      -0.8096618164414648,
+      -0.5914478908545214,
+      -0.2911680513690418,
+      0.009479807786943639,
+      8.92783258225816e-08
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      -8.25625281254521,
+      -6.031090034359556,
+      -2.9690878268220215,
+      0.09666713696260842,
+      9.103855630881248e-07
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      0.8096618164414648,
+      0.5914478908545214,
+      0.2911680513690418,
+      -0.009479807786943639,
+      -8.92783258225816e-08
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.8096618164414648,
+      -0.5914478908545214,
+      -0.2911680513690418,
+      0.009479807786943639,
+      8.92783258225816e-08
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      1.6193236328829297,
+      1.1828957817090429,
+      0.5823361027380836,
+      0.018959615573887277,
+      1.785566516451632e-07
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      2.6988727214715498,
+      2.957239454272607,
+      3.882240684920557,
+      0.12639743715924853,
+      1.7855665164516318e-06
+    ],
+    "potential_warning_budget_exceedances": [
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint"
+    ],
+    "missing_data": [],
+    "warnings": [
+      "shoulder_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "elbow_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "wrist_pitch_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.12006387993577826,
+      -0.008199392078200297,
+      0.12110885220065998
+    ],
+    "known_mass_kg": 0.7153136076575705,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "HOME",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0,
+      0.1,
+      -0.1,
+      0.1,
+      0,
+      -0.1
+    ],
+    "payload_kg": 0.25,
+    "printed_mass_scale": 0.75,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      -1.239553287459373,
+      -0.9567260825033037,
+      -0.531543313792097,
+      0.0095796323930729,
+      5.356699549354896e-08
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      -12.639925840724132,
+      -9.755890977074777,
+      -5.420233349738157,
+      0.09768506465584986,
+      5.46231337852875e-07
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      1.239553287459373,
+      0.9567260825033037,
+      0.531543313792097,
+      -0.0095796323930729,
+      -5.356699549354896e-08
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -1.239553287459373,
+      -0.9567260825033037,
+      -0.531543313792097,
+      0.0095796323930729,
+      5.356699549354896e-08
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      2.479106574918746,
+      1.9134521650066074,
+      1.063086627584194,
+      0.0191592647861458,
+      1.0713399098709792e-07
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      4.131844291531244,
+      4.783630412516518,
+      7.087244183894627,
+      0.12772843190763866,
+      1.071339909870979e-06
+    ],
+    "potential_warning_budget_exceedances": [
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint"
+    ],
+    "missing_data": [],
+    "warnings": [
+      "shoulder_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "elbow_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "wrist_pitch_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.17020508611792956,
+      -0.010124911426502564,
+      0.13910570040664458
+    ],
+    "known_mass_kg": 0.7691881645945422,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "HOME",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0,
+      0.1,
+      -0.1,
+      0.1,
+      0,
+      -0.1
+    ],
+    "payload_kg": 0.25,
+    "printed_mass_scale": 1.0,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      -1.258622433576436,
+      -0.9685448762205797,
+      -0.5362070763779413,
+      0.00952972009000827,
+      7.142266065806527e-08
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      -12.834377015356273,
+      -9.876409132788257,
+      -5.46779049296081,
+      0.09717610080922914,
+      7.283084504704998e-07
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      1.258622433576436,
+      0.9685448762205797,
+      0.5362070763779413,
+      -0.00952972009000827,
+      -7.142266065806527e-08
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -1.258622433576436,
+      -0.9685448762205797,
+      -0.5362070763779413,
+      0.00952972009000827,
+      7.142266065806527e-08
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      2.517244867152872,
+      1.9370897524411594,
+      1.0724141527558826,
+      0.01905944018001654,
+      1.4284532131613054e-07
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      4.195408111921454,
+      4.842724381102898,
+      7.1494276850392176,
+      0.1270629345334436,
+      1.4284532131613053e-06
+    ],
+    "potential_warning_budget_exceedances": [
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint"
+    ],
+    "missing_data": [],
+    "warnings": [
+      "shoulder_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "elbow_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "wrist_pitch_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.16257481220728712,
+      -0.009821401871453018,
+      0.13538075259794333
+    ],
+    "known_mass_kg": 0.8172508861260563,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "HOME",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0,
+      0.1,
+      -0.1,
+      0.1,
+      0,
+      -0.1
+    ],
+    "payload_kg": 0.25,
+    "printed_mass_scale": 1.25,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      -1.277691579693499,
+      -0.9803636699378557,
+      -0.5408708389637857,
+      0.009479807786943639,
+      8.92783258225816e-08
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      -13.028828189988415,
+      -9.996927288501738,
+      -5.515347636183464,
+      0.09666713696260842,
+      9.103855630881248e-07
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      1.277691579693499,
+      0.9803636699378557,
+      0.5408708389637857,
+      -0.009479807786943639,
+      -8.92783258225816e-08
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -1.277691579693499,
+      -0.9803636699378557,
+      -0.5408708389637857,
+      0.009479807786943639,
+      8.92783258225816e-08
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      2.555383159386998,
+      1.9607273398757115,
+      1.0817416779275715,
+      0.018959615573887277,
+      1.785566516451632e-07
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      4.258971932311663,
+      4.901818349689278,
+      7.21161118618381,
+      0.12639743715924853,
+      1.7855665164516318e-06
+    ],
+    "potential_warning_budget_exceedances": [
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint"
+    ],
+    "missing_data": [],
+    "warnings": [
+      "shoulder_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "elbow_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "wrist_pitch_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.15579216562373394,
+      -0.009551608405223544,
+      0.13206959957454237
+    ],
+    "known_mass_kg": 0.8653136076575705,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "HOME",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0,
+      0.05,
+      -0.05,
+      0,
+      0,
+      -0.05
+    ],
+    "payload_kg": 0.0,
+    "printed_mass_scale": 0.75,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      -0.47331349459631833,
+      -0.30906960964727836,
+      -0.11590849341705554,
+      0.00954392055263662,
+      -3.4713821999059054e-06
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      -4.826454442611068,
+      -3.1516329189608925,
+      -1.18193769959217,
+      0.0973209052289683,
+      -3.5398247106870396e-05
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      0.47331349459631833,
+      0.30906960964727836,
+      0.11590849341705554,
+      -0.00954392055263662,
+      3.4713821999059054e-06
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.47331349459631833,
+      -0.30906960964727836,
+      -0.11590849341705554,
+      0.00954392055263662,
+      -3.4713821999059054e-06
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      0.9466269891926367,
+      0.6181392192945567,
+      0.2318169868341111,
+      0.01908784110527324,
+      6.942764399811811e-06
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      1.5777116486543945,
+      1.5453480482363917,
+      1.5454465788940739,
+      0.12725227403515493,
+      6.942764399811811e-05
+    ],
+    "potential_warning_budget_exceedances": [
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint"
+    ],
+    "missing_data": [],
+    "warnings": [
+      "shoulder_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "elbow_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "wrist_pitch_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.09781622016410162,
+      -0.007295926604785162,
+      0.11350383884349269
+    ],
+    "known_mass_kg": 0.5191881645945422,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "TEST",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0,
+      0.05,
+      -0.05,
+      0,
+      0,
+      -0.05
+    ],
+    "payload_kg": 0.0,
+    "printed_mass_scale": 1.0,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      -0.4930375813578941,
+      -0.3209058935914316,
+      -0.12058974622977717,
+      0.009494183423282062,
+      -4.628509599874541e-06
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      -5.0275841531806895,
+      -3.2723294253535267,
+      -1.2296731934939777,
+      0.09681372765707007,
+      -4.7197662809160525e-05
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      0.4930375813578941,
+      0.3209058935914316,
+      0.12058974622977717,
+      -0.009494183423282062,
+      4.628509599874541e-06
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.4930375813578941,
+      -0.3209058935914316,
+      -0.12058974622977717,
+      0.009494183423282062,
+      -4.628509599874541e-06
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      0.9860751627157882,
+      0.6418117871828632,
+      0.24117949245955433,
+      0.018988366846564124,
+      9.257019199749082e-06
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      1.6434586045263138,
+      1.604529467957158,
+      1.6078632830636956,
+      0.1265891123104275,
+      9.257019199749081e-05
+    ],
+    "potential_warning_budget_exceedances": [
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint"
+    ],
+    "missing_data": [],
+    "warnings": [
+      "shoulder_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "elbow_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "wrist_pitch_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.09307430276044408,
+      -0.007098349406036431,
+      0.1101543402954519
+    ],
+    "known_mass_kg": 0.5672508861260563,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "TEST",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0,
+      0.05,
+      -0.05,
+      0,
+      0,
+      -0.05
+    ],
+    "payload_kg": 0.0,
+    "printed_mass_scale": 1.25,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      -0.5127616681194699,
+      -0.33274217753558477,
+      -0.12527099904249878,
+      0.009444446293927504,
+      -5.785636999843176e-06
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      -5.228713863750311,
+      -3.3930259317461595,
+      -1.2774086873957853,
+      0.09630655008517185,
+      -5.8997078511450655e-05
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      0.5127616681194699,
+      0.33274217753558477,
+      0.12527099904249878,
+      -0.009444446293927504,
+      5.785636999843176e-06
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.5127616681194699,
+      -0.33274217753558477,
+      -0.12527099904249878,
+      0.009444446293927504,
+      -5.785636999843176e-06
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      1.0255233362389398,
+      0.6654843550711695,
+      0.25054199808499755,
+      0.01888889258785501,
+      1.1571273999686352e-05
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      1.709205560398233,
+      1.6637108876779239,
+      1.6702799872333172,
+      0.12592595058570005,
+      0.00011571273999686352
+    ],
+    "potential_warning_budget_exceedances": [
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint"
+    ],
+    "missing_data": [],
+    "warnings": [
+      "shoulder_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "elbow_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "wrist_pitch_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.08907317656589064,
+      -0.006931638086950552,
+      0.10732810667762306
+    ],
+    "known_mass_kg": 0.6153136076575705,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "TEST",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0,
+      0.05,
+      -0.05,
+      0,
+      0,
+      -0.05
+    ],
+    "payload_kg": 0.1,
+    "printed_mass_scale": 0.75,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      -0.7911618042761696,
+      -0.5695381330019165,
+      -0.28356835577930006,
+      0.00954392055263662,
+      -3.4713821999059054e-06
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      -8.067605189092804,
+      -5.807672681312338,
+      -2.8915924987564567,
+      0.0973209052289683,
+      -3.5398247106870396e-05
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      0.7911618042761696,
+      0.5695381330019165,
+      0.28356835577930006,
+      -0.00954392055263662,
+      3.4713821999059054e-06
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.7911618042761696,
+      -0.5695381330019165,
+      -0.28356835577930006,
+      0.00954392055263662,
+      -3.4713821999059054e-06
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      1.5823236085523391,
+      1.139076266003833,
+      0.5671367115586001,
+      0.01908784110527324,
+      6.942764399811811e-06
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      2.6372060142538984,
+      2.847690665009582,
+      3.780911410390668,
+      0.12725227403515493,
+      6.942764399811811e-05
+    ],
+    "potential_warning_budget_exceedances": [
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint"
+    ],
+    "missing_data": [],
+    "warnings": [
+      "shoulder_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "elbow_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "wrist_pitch_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.13565590572034866,
+      -0.00870165008157585,
+      0.12173670975499007
+    ],
+    "known_mass_kg": 0.6191881645945422,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "TEST",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0,
+      0.05,
+      -0.05,
+      0,
+      0,
+      -0.05
+    ],
+    "payload_kg": 0.1,
+    "printed_mass_scale": 1.0,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      -0.8108858910377453,
+      -0.5813744169460697,
+      -0.2882496085920217,
+      0.009494183423282062,
+      -4.628509599874541e-06
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      -8.268734899662427,
+      -5.9283691877049725,
+      -2.9393279926582645,
+      0.09681372765707007,
+      -4.7197662809160525e-05
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      0.8108858910377453,
+      0.5813744169460697,
+      0.2882496085920217,
+      -0.009494183423282062,
+      4.628509599874541e-06
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.8108858910377453,
+      -0.5813744169460697,
+      -0.2882496085920217,
+      0.009494183423282062,
+      -4.628509599874541e-06
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      1.6217717820754907,
+      1.1627488338921395,
+      0.5764992171840434,
+      0.018988366846564124,
+      9.257019199749082e-06
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      2.7029529701258177,
+      2.9068720847303484,
+      3.8433281145602893,
+      0.1265891123104275,
+      9.257019199749081e-05
+    ],
+    "potential_warning_budget_exceedances": [
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint"
+    ],
+    "missing_data": [],
+    "warnings": [
+      "shoulder_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "elbow_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "wrist_pitch_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.12889902429443248,
+      -0.00843242790320337,
+      0.11829617449424772
+    ],
+    "known_mass_kg": 0.6672508861260563,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "TEST",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0,
+      0.05,
+      -0.05,
+      0,
+      0,
+      -0.05
+    ],
+    "payload_kg": 0.1,
+    "printed_mass_scale": 1.25,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      -0.8306099777993211,
+      -0.5932107008902228,
+      -0.29293086140474334,
+      0.009444446293927504,
+      -5.785636999843176e-06
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      -8.469864610232047,
+      -6.049065694097605,
+      -2.9870634865600723,
+      0.09630655008517185,
+      -5.8997078511450655e-05
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      0.8306099777993211,
+      0.5932107008902228,
+      0.29293086140474334,
+      -0.009444446293927504,
+      5.785636999843176e-06
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -0.8306099777993211,
+      -0.5932107008902228,
+      -0.29293086140474334,
+      0.009444446293927504,
+      -5.785636999843176e-06
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      1.6612199555986422,
+      1.1864214017804455,
+      0.5858617228094867,
+      0.01888889258785501,
+      1.1571273999686352e-05
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      2.768699925997737,
+      2.966053504451114,
+      3.9057448187299113,
+      0.12592595058570005,
+      0.00011571273999686352
+    ],
+    "potential_warning_budget_exceedances": [
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint"
+    ],
+    "missing_data": [],
+    "warnings": [
+      "shoulder_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "elbow_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "wrist_pitch_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.12305014771259785,
+      -0.00819938440352707,
+      0.11531798605980978
+    ],
+    "known_mass_kg": 0.7153136076575705,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "TEST",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0,
+      0.05,
+      -0.05,
+      0,
+      0,
+      -0.05
+    ],
+    "payload_kg": 0.25,
+    "printed_mass_scale": 0.75,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      -1.2679342687959463,
+      -0.9602409180338735,
+      -0.5350581493226668,
+      0.00954392055263662,
+      -3.4713821999059054e-06
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      -12.929331308815408,
+      -9.791732324839506,
+      -5.456074697502887,
+      0.0973209052289683,
+      -3.5398247106870396e-05
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      1.2679342687959463,
+      0.9602409180338735,
+      0.5350581493226668,
+      -0.00954392055263662,
+      3.4713821999059054e-06
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -1.2679342687959463,
+      -0.9602409180338735,
+      -0.5350581493226668,
+      0.00954392055263662,
+      -3.4713821999059054e-06
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      2.5358685375918926,
+      1.920481836067747,
+      1.0701162986453336,
+      0.01908784110527324,
+      6.942764399811811e-06
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      4.226447562653155,
+      4.801204590169367,
+      7.134108657635558,
+      0.12725227403515493,
+      6.942764399811811e-05
+    ],
+    "potential_warning_budget_exceedances": [
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint"
+    ],
+    "missing_data": [],
+    "warnings": [
+      "shoulder_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "elbow_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "wrist_pitch_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.17396756559190626,
+      -0.010124907144222794,
+      0.130072269247388
+    ],
+    "known_mass_kg": 0.7691881645945422,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "TEST",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0,
+      0.05,
+      -0.05,
+      0,
+      0,
+      -0.05
+    ],
+    "payload_kg": 0.25,
+    "printed_mass_scale": 1.0,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      -1.287658355557522,
+      -0.9720772019780267,
+      -0.5397394021353885,
+      0.009494183423282062,
+      -4.628509599874541e-06
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      -13.13046101938503,
+      -9.912428831232141,
+      -5.503810191404695,
+      0.09681372765707007,
+      -4.7197662809160525e-05
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      1.287658355557522,
+      0.9720772019780267,
+      0.5397394021353885,
+      -0.009494183423282062,
+      4.628509599874541e-06
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -1.287658355557522,
+      -0.9720772019780267,
+      -0.5397394021353885,
+      0.009494183423282062,
+      -4.628509599874541e-06
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      2.575316711115044,
+      1.9441544039560534,
+      1.079478804270777,
+      0.018988366846564124,
+      9.257019199749082e-06
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      4.292194518525074,
+      4.860386009890133,
+      7.196525361805181,
+      0.1265891123104275,
+      9.257019199749081e-05
+    ],
+    "potential_warning_budget_exceedances": [
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint"
+    ],
+    "missing_data": [],
+    "warnings": [
+      "shoulder_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "elbow_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "wrist_pitch_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.16619773888812878,
+      -0.009821396497535863,
+      0.12677300102762262
+    ],
+    "known_mass_kg": 0.8172508861260563,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "TEST",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  },
+  {
+    "status": "unverified",
+    "simulation_only": true,
+    "angles_rad": [
+      0,
+      0.05,
+      -0.05,
+      0,
+      0,
+      -0.05
+    ],
+    "payload_kg": 0.25,
+    "printed_mass_scale": 1.25,
+    "servo_supply_voltage_v": 6.0,
+    "joint_names": [
+      "base_joint",
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint",
+      "wrist_roll_joint",
+      "gripper_joint"
+    ],
+    "joint_torques_nm": [
+      0.0,
+      -1.3073824423190978,
+      -0.9839134859221799,
+      -0.5444206549481101,
+      0.009444446293927504,
+      -5.785636999843176e-06
+    ],
+    "joint_torques_kgf_cm": [
+      0.0,
+      -13.331590729954652,
+      -10.033125337624774,
+      -5.551545685306502,
+      0.09630655008517185,
+      -5.8997078511450655e-05
+    ],
+    "holding_torques_nm": [
+      -0.0,
+      1.3073824423190978,
+      0.9839134859221799,
+      0.5444206549481101,
+      -0.009444446293927504,
+      5.785636999843176e-06
+    ],
+    "known_mass_torque_nm": [
+      0.0,
+      -1.3073824423190978,
+      -0.9839134859221799,
+      -0.5444206549481101,
+      0.009444446293927504,
+      -5.785636999843176e-06
+    ],
+    "design_margin": 2.0,
+    "design_load_nm": [
+      0.0,
+      2.6147648846381957,
+      1.9678269718443597,
+      1.0888413098962202,
+      0.01888889258785501,
+      1.1571273999686352e-05
+    ],
+    "configured_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "remaining_continuous_capacity_nm": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "stall_torque_reference_nm_not_continuous": [
+      null,
+      null,
+      null,
+      1.0787315,
+      1.0787315,
+      1.0787315
+    ],
+    "provisional_warning_ratio": [
+      0.0,
+      4.357941474396993,
+      4.919567429610899,
+      7.258942065974802,
+      0.12592595058570005,
+      0.00011571273999686352
+    ],
+    "potential_warning_budget_exceedances": [
+      "shoulder_joint",
+      "elbow_joint",
+      "wrist_pitch_joint"
+    ],
+    "missing_data": [],
+    "warnings": [
+      "shoulder_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "elbow_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "wrist_pitch_joint: exceeds SIMULATION warning budget; this is not a continuous servo rating",
+      "Advertised stall torque is not a safe continuous holding rating; no active torque control is implemented",
+      "Gripper contact/friction/clamping capacity and payload sharing are not evaluated"
+    ],
+    "known_mass_com_m": [
+      0.15929104206907063,
+      -0.009551602060936172,
+      0.12384023995232162
+    ],
+    "known_mass_kg": 0.8653136076575705,
+    "voltage_compatible_with_available_specs": true,
+    "commandable": false,
+    "position_basis": "CAD exported rest + configured radians; physical mapping unverified",
+    "scenario": "TEST",
+    "scenario_basis": "canonical lifecycle profile; simulation_only=true; no physical support/contact inferred"
+  }
+]

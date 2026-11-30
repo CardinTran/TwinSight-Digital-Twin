@@ -41,3 +41,7 @@ TwinSight_dev_v1_unity/Assets/Resources/PerformanceTestRunSettings.json*
 TwinSight_dev_v1_unity/Assets/XR/Temp/
 TwinSight_dev_v1_unity/Assets/XR/Temp.meta
 TwinSight_dev_v1_unity/.utmp/
+
+# Local gravity studies; curated example reports remain versioned.
+tools/gravity/results/
+tools/gravity/results_demo/
