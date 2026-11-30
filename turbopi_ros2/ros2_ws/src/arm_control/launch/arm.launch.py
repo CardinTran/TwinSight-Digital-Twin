@@ -28,6 +28,9 @@ def generate_launch_description():
         name: ParameterValue(LaunchConfiguration(name), value_type=type(default))
         for name, default in DEFAULTS.items()
     }
+    arguments.append(DeclareLaunchArgument("lifecycle_path", default_value="",
+        description="Lifecycle JSON; default is simulation-only and cannot activate real servos"))
+    parameters["lifecycle_path"] = ParameterValue(LaunchConfiguration("lifecycle_path"), value_type=str)
     return LaunchDescription([
         *arguments,
         Node(package="arm_control", executable="arm_controller",

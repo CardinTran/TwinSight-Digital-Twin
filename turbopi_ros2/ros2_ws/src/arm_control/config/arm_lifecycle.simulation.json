@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "model_id": "TwinSightRoboticArm-CAD-v1",
+  "units": "rad",
+  "simulation_only": true,
+  "physically_verified": false,
+  "hardware_commissioned": false,
+  "activation_validated": false,
+  "joint_names": ["base_joint", "shoulder_joint", "elbow_joint", "wrist_pitch_joint", "wrist_roll_joint", "gripper_joint"],
+  "profiles": {
+    "PARK": [0, 0, 0, 0, 0, 0],
+    "HOME": [0, 0.1, -0.1, 0.1, 0, -0.1],
+    "TEST": [0, 0.05, -0.05, 0, 0, -0.05]
+  },
+  "max_velocity_rad_s": [0.15, 0.15, 0.15, 0.15, 0.15, 0.15],
+  "max_acceleration_rad_s2": [0.3, 0.3, 0.3, 0.3, 0.3, 0.3],
+  "min_trajectory_duration_sec": 1,
+  "trajectory_timeout_scale": 2,
+  "command_timeout_sec": 0.5,
+  "feedback_timeout_sec": 0.5,
+  "operator_timeout_sec": 1.0,
+  "power": {
+    "require_voltage": false,
+    "require_current": false,
+    "voltage_min_v": null,
+    "current_max_a": null
+  },
+  "notes": "Illustrative simulation poses only. No physical cradle, servo zero, activation procedure, limits or supply have been validated."
+}

@@ -1,7 +1,10 @@
-"""Receive ROS commands and control the arm's servo outputs."""
+"""ROS adapter for the authoritative robot-side arm lifecycle."""
 
+import json
+import math
 from pathlib import Path
 import time
+import uuid
 
 from ament_index_python.packages import get_package_share_directory
 import rclpy
@@ -16,9 +19,10 @@ from std_msgs.msg import String
 from std_srvs.srv import SetBool, Trigger
 
 from .calibration import load_calibration
-from .mock_driver import MockDriver
-from .motion import ArmMotion, DEFAULTS, command_age
-from .pca9685_driver import HardwareError, PCA9685, PwmTiming
+from .hardware import ServoHardware
+from .lifecycle import ArmLifecycle, State, load_lifecycle_config
+from .motion import DEFAULTS, command_age
+from .pca9685_driver import HardwareError, PwmTiming
 
 STATUS_QOS = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
 
@@ -26,158 +30,209 @@ STATUS_QOS = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
 class ArmController(Node):
     def __init__(self):
         super().__init__("arm_controller", namespace="/arm")
-        self.driver = None
+        self.hardware = None
+        self.controller_epoch = str(uuid.uuid4())
         try:
             self._configure()
         except Exception:
-            try:
-                self.close()
-            finally:
-                self.destroy_node()
+            self.close()
+            self.destroy_node()
             raise
 
     def _configure(self):
-        settings = {
-            name: self.declare_parameter(
-                name, value, ParameterDescriptor(read_only=True)
-            ).value
-            for name, value in DEFAULTS.items()
-        }
+        settings = {name: self.declare_parameter(name, value, ParameterDescriptor(read_only=True)).value
+                    for name, value in DEFAULTS.items()}
         self.mode = settings["hardware"]
         if self.mode not in ("mock", "real"):
             raise ValueError("hardware must be mock or real")
+        self.frequency = settings["control_frequency_hz"]
+        if not math.isfinite(self.frequency) or not 1 <= self.frequency <= 100:
+            raise ValueError("control_frequency_hz must be in [1,100]")
         self.wall_clock = Clock(clock_type=ClockType.SYSTEM_TIME)
+        self.steady_clock = Clock(clock_type=ClockType.STEADY_TIME)
         timing = PwmTiming(settings["pwm_frequency_hz"], settings["oscillator_hz"])
-        path = settings["calibration_path"] or (
-            Path(get_package_share_directory("arm_control")) / "config" / "arm_calibration.yaml"
-        )
-        joints = load_calibration(path, timing)
-        # Check the settings before touching the board.
-        self.motion = ArmMotion(joints, None, mock=self.mode == "mock",
-                                frequency_hz=settings["control_frequency_hz"],
-                                timeout_sec=settings["watchdog_timeout_sec"])
-        self.driver = (MockDriver(timing) if self.mode == "mock"
-                       else PCA9685(settings["i2c_bus"], settings["i2c_address"], timing))
-        self.motion.driver = self.driver
+        share = Path(get_package_share_directory("arm_control"))
+        joints = load_calibration(settings["calibration_path"] or share/"config"/"arm_calibration.yaml", timing)
+        lifecycle_path = self.declare_parameter("lifecycle_path", "", ParameterDescriptor(read_only=True)).value
+        config = load_lifecycle_config(lifecycle_path or share/"config"/"arm_lifecycle.simulation.json", joints)
+        self.hardware = ServoHardware(joints, timing, mock=self.mode == "mock",
+                                      bus_id=settings["i2c_bus"], address=settings["i2c_address"])
+        self.base_stop = self.create_client(Trigger, "/base/stop")
+        self.lifecycle = ArmLifecycle(joints, self.hardware, config, stop_base=self._stop_base)
         self.status = self.create_publisher(String, "status", STATUS_QOS)
         self.states = self.create_publisher(JointState, "joint_states", 1)
+        self.details = {topic: self.create_publisher(String, topic, STATUS_QOS) for topic in
+                        ("lifecycle", "feedback_status", "hardware_capabilities", "power", "fault", "trajectory_progress")}
         self.create_subscription(JointState, "joint_commands", self._command, 1)
         self.create_subscription(JointState, "joint_references", self._reference, 1)
+        self.create_subscription(String, "heartbeat", self._heartbeat, 1)
+        self.create_subscription(String, "mock_fault", self._mock_fault, 1)
         self.create_service(SetBool, "enable", self._enable)
         self.create_service(Trigger, "stop", self._stop)
-        self.create_service(Trigger, "home", self._home)
         self.create_service(Trigger, "release_outputs", self._release)
+        self.create_service(Trigger, "home", lambda request, response: self._request("home", response))
+        for action in ("initialize", "park", "shutdown", "reset_fault", "cancel"):
+            self.create_service(Trigger, action, lambda request, response, action=action: self._request(action, response))
+        for action in ("confirm_parked", "confirm_support"):
+            self.create_service(SetBool, action, lambda request, response, action=action:
+                                self._confirmation(action, request, response))
         self.cutoff_ns = self.wall_clock.now().nanoseconds
-        self.last_status = None
+        self.last_heartbeat_stamp = 0
         self.last_status_at = float("-inf")
-        self.last_rejection = float("-inf")
-        self.steady_clock = Clock(clock_type=ClockType.STEADY_TIME)
-        self.create_timer(self.motion.period, self._tick, clock=self.steady_clock)
-        self.get_logger().info(
-            f"Arm mode {self.mode}, disabled, estimated PWM frequency {timing.actual_hz:.2f} Hz"
-        )
+        self.last_rejection_at = float("-inf")
+        self.create_timer(1/self.frequency, self._tick, clock=self.steady_clock)
+        self.get_logger().info(f"Arm lifecycle {self.mode} UNKNOWN. Hardware opening deferred; motion disabled.")
         self._publish_status()
 
-    def _publish_status(self):
-        status = f"{self.mode} {self.motion.state}"
-        now = time.monotonic()
-        # Volatile ROS-TCP subscribers also need state after joining/reconnecting.
-        if status != self.last_status or now - self.last_status_at >= 0.2:
-            self.status.publish(String(data=status))
-            self.last_status = status
-            self.last_status_at = now
+    def _stop_base(self, reason):
+        if self.base_stop.service_is_ready():
+            self.base_stop.call_async(Trigger.Request())
+        else:
+            self.get_logger().warning("Base stop service unavailable: " + reason)
 
     def _fresh(self, stamp):
-        source_ns = stamp.sec * 1_000_000_000 + stamp.nanosec
-        received_ns = self.wall_clock.now().nanoseconds
-        return command_age(source_ns, received_ns, self.cutoff_ns, self.motion.timeout_sec)
+        value = stamp.sec*1_000_000_000+stamp.nanosec
+        return command_age(value, self.wall_clock.now().nanoseconds, self.cutoff_ns,
+                           self.lifecycle.config["command_timeout_sec"])
 
-    def _warn_rejection(self, exc, now):
-        if now - self.last_rejection >= 1.0:
-            self.get_logger().warning(f"Joint command or reference rejected: {exc}")
-            self.last_rejection = now
+    def _heartbeat(self, message):
+        try:
+            stamp = float(message.data)
+            now = time.time()
+            if not math.isfinite(stamp) or not self.last_heartbeat_stamp < stamp <= now or now-stamp > self.lifecycle.config["operator_timeout_sec"]:
+                raise ValueError("stale/future/replayed operator heartbeat")
+            self.last_heartbeat_stamp = stamp
+            self.lifecycle.heartbeat(time.monotonic())
+        except ValueError as exc:
+            self._warn(exc)
 
     def _command(self, message):
-        now = time.monotonic()
-        self._watchdog(now)
         try:
             age = self._fresh(message.header.stamp)
-            self.motion.command(message.name, message.position, now, age=age)
-        except ValueError as exc:
-            self._warn_rejection(exc, now)
+            self.lifecycle.command(list(message.name), list(message.position), time.monotonic(), age)
+        except (ValueError, HardwareError) as exc:
+            self._warn(exc)
         self._publish_status()
 
     def _reference(self, message):
+        # References never assert physical support or allow direct servo writes.
         try:
             self._fresh(message.header.stamp)
-            self.motion.reference(message.name, message.position)
-            self.get_logger().info(f"Accepted joint references: {', '.join(message.name)}")
-        except ValueError as exc:
-            self._warn_rejection(exc, time.monotonic())
+            if self.lifecycle.state not in (State.UNKNOWN, State.PARKED) or self.hardware.outputs_enabled:
+                raise ValueError("reference updates require an inactive supported-start procedure")
+            if list(message.name) != self.lifecycle.names:
+                raise ValueError("all ordered joints required")
+            values = list(message.position)
+            self.hardware.validate_angles(values)
+            park = self.lifecycle.config["profiles"]["PARK"]
+            if any(abs(a-b) > 1e-6 for a, b in zip(values, park)):
+                raise ValueError("reference must match configured PARK; do not infer support from references")
+            self.lifecycle.reference = values
+            self.get_logger().info("PARK reference registered; confirm actual mechanical support explicitly.")
+        except (ValueError, HardwareError) as exc:
+            self._warn(exc)
 
-    def _service(self, response, operation, message, *, boundary=False):
+    def _request(self, action, response):
         try:
-            operation()
-            if boundary:
-                self.cutoff_ns = self.wall_clock.now().nanoseconds
+            operation_id = self.lifecycle.request(action, time.monotonic())
+            self.cutoff_ns = self.wall_clock.now().nanoseconds
             response.success = True
-            response.message = message
+            response.message = f"{action} accepted; operation_id={operation_id}; observe /arm/lifecycle for completion"
         except (ValueError, HardwareError) as exc:
             response.success = False
             response.message = str(exc)
-            if isinstance(exc, HardwareError):
-                self._log_fault(exc)
         self._publish_status()
         return response
 
     def _enable(self, request, response):
-        message = "Command execution enabled" if request.data else "Disabled. Existing PWM held."
-        return self._service(response, lambda: self.motion.enable(request.data), message, boundary=True)
+        return self._request("enable" if request.data else "disable", response)
+
+    def _confirmation(self, action, request, response):
+        if not request.data:
+            response.success, response.message = False, "Explicit data=true operator confirmation required"
+            return response
+        return self._request(action, response)
 
     def _stop(self, request, response):
-        return self._service(response, self.motion.stop, "Targets cleared. Existing PWM held.",
-                             boundary=True)
-
-    def _home(self, request, response):
-        now = time.monotonic()
-        self._watchdog(now)
-        return self._service(response, lambda: self.motion.home(now), "Home requested",
-                             boundary=True)
+        self.lifecycle.stop()
+        self.cutoff_ns = self.wall_clock.now().nanoseconds
+        response.success = True
+        response.message = "Motion stopped; prior PWM held. Lifecycle recovery/enable is explicit."
+        self._publish_status()
+        return response
 
     def _release(self, request, response):
-        return self._service(response, self.motion.release_outputs, "PWM released. References cleared.",
-                             boundary=True)
+        try:
+            self.lifecycle.release_outputs()
+            response.success, response.message = True, "PWM released after support confirmation; supply is separate."
+        except (ValueError, HardwareError) as exc:
+            response.success, response.message = False, str(exc)
+        self._publish_status()
+        return response
 
-    def _watchdog(self, now):
-        if self.motion.expire(now):
-            self.cutoff_ns = self.wall_clock.now().nanoseconds
-            self.get_logger().warning("Command watchdog expired. Holding the last PWM outputs.")
-            self._publish_status()
+    def _mock_fault(self, message):
+        if self.mode != "mock":
+            self.get_logger().warning("Mock injection rejected in real mode")
+            return
+        try:
+            values = json.loads(message.data)
+            if not isinstance(values, dict) or any(type(value) is not bool for value in values.values()):
+                raise ValueError("mock fault values must be booleans")
+            allowed = {"voltage_drop", "overcurrent", "power_loss", "init_failure", "write_failure",
+                       "missing_feedback", "communication_loss", "restart"}
+            if set(values)-allowed: raise ValueError("unknown mock injection")
+            power = self.hardware.power
+            if "voltage_drop" in values: power.undervoltage = values["voltage_drop"]
+            if "overcurrent" in values: power.overcurrent = values["overcurrent"]
+            if "power_loss" in values: power.supply_enabled = not values["power_loss"]
+            if "init_failure" in values: self.hardware.fail_initialize = values["init_failure"]
+            if "write_failure" in values: self.hardware.fail_write = values["write_failure"]
+            if "missing_feedback" in values: self.hardware.missing_feedback = values["missing_feedback"]
+            if "communication_loss" in values: self.lifecycle.injected_communication_loss = values["communication_loss"]
+            if values.get("restart"): self.lifecycle.restart()
+        except (ValueError, TypeError, json.JSONDecodeError) as exc:
+            self._warn(exc)
 
-    def _log_fault(self, exc):
-        self.get_logger().error(f"Arm hardware fault: {exc}. PWM may persist. Safely reinitialize.")
+    def _warn(self, exception):
+        now = time.monotonic()
+        if now-self.last_rejection_at >= 1:
+            self.last_rejection_at = now
+            self.get_logger().warning("Arm request rejected: "+str(exception))
+
+    def _publish_status(self):
+        now = time.monotonic()
+        if now-self.last_status_at < 0.2: return
+        self.last_status_at = now
+        snapshot = self.lifecycle.snapshot()
+        snapshot.update(stamp_sec=time.time(), controller_epoch=self.controller_epoch)
+        low_state = "enabled" if snapshot["motion_enabled"] else "faulted" if self.lifecycle.state == State.FAULT else "disabled"
+        self.status.publish(String(data=self.mode+" "+low_state))
+        encoded = json.dumps(snapshot, allow_nan=False)
+        self.details["lifecycle"].publish(String(data=encoded))
+        self.details["feedback_status"].publish(String(data=json.dumps({key: snapshot[key] for key in
+            ("joint_names","requested","commanded","estimated","measured","position_source","position_valid",
+             "requested_valid","commanded_valid","estimated_valid","measured_valid","measured_available","feedback_age_sec","feedback_fresh")}, allow_nan=False)))
+        self.details["hardware_capabilities"].publish(String(data=json.dumps(snapshot["capabilities"], allow_nan=False)))
+        self.details["power"].publish(String(data=json.dumps(snapshot["power"], allow_nan=False)))
+        self.details["fault"].publish(String(data=json.dumps({key: snapshot[key] for key in ("fault_code","fault_reason","state")})))
+        self.details["trajectory_progress"].publish(String(data=json.dumps({key: snapshot[key] for key in
+            ("operation","operation_id","progress","command_complete","physical_arrival_verified","state")})))
 
     def _tick(self):
-        now = time.monotonic()
-        self._watchdog(now)
-        try:
-            self.motion.tick(now)
-        except HardwareError as exc:
-            self._log_fault(exc)
-            self._publish_status()
-        states = JointState()
-        states.header.stamp = self.wall_clock.now().to_msg()
-        states.name = list(self.motion.positions)
-        states.position = [float(position) for position in self.motion.positions.values()]
-        self.states.publish(states)
+        self.lifecycle.tick(time.monotonic())
+        snapshot = self.lifecycle.snapshot()
+        message = JointState()
+        message.header.stamp = self.wall_clock.now().to_msg()
+        if snapshot["position_valid"] and len(snapshot["estimated"]) == len(self.lifecycle.names):
+            message.name = self.lifecycle.names
+            message.position = snapshot["measured"] if snapshot["measured_valid"] else snapshot["estimated"]
+        self.states.publish(message)
         self._publish_status()
 
     def close(self):
-        if self.driver is not None:
-            try:
-                self.driver.close()
-            except HardwareError as exc:
-                self._log_fault(exc)
+        if self.hardware:
+            # Preserve last PWM on an unexpected process exit; never guess a parking move.
+            self.hardware.close()
 
 
 def main(args=None):

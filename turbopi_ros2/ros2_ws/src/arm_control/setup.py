@@ -10,7 +10,7 @@ setup(
     data_files=[
         ("share/ament_index/resource_index/packages", ["resource/arm_control"]),
         ("share/arm_control", ["package.xml", "README.md"]),
-        ("share/arm_control/config", ["config/arm_calibration.yaml"]),
+        ("share/arm_control/config", ["config/arm_calibration.yaml", "config/arm_lifecycle.simulation.json"]),
         ("share/arm_control/launch", ["launch/arm.launch.py"]),
     ],
     install_requires=["setuptools", "PyYAML"],
@@ -24,6 +24,7 @@ setup(
         "console_scripts": [
             "arm_controller = arm_control.arm_controller:main",
             "keyboard_teleop = arm_control.keyboard_teleop:main",
+            "lifecycle_demo = arm_control.lifecycle_cli:main",
         ],
     },
 )
