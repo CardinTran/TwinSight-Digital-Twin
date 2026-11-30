@@ -2,6 +2,8 @@
 
 The new teleoperation workspace separates input and kinematics from a `RobotTransport`. The same motion coordinator can use `OfflineRobotTransport` without ROS, or `RosRobotTransport` through the project's existing ROS-TCP-Connector and ROS 2 Humble endpoint. No cloud service is involved.
 
+The lifecycle extension adds robot-side authority before this transport can enable motion. Follow [arm lifecycle interfaces](arm-lifecycle-ros.md) for supported-PARK confirmation, initialization, asynchronous progress/cancel, parking, fault recovery and heartbeat. An old client calling `/arm/enable` immediately after node startup is intentionally rejected. The original direct `ArmMotion` class remains for regression/bench compatibility, but ROS command routes now pass through the lifecycle controller.
+
 ## Start with the offline controller
 
 `OfflineRobotTransport` owns a deterministic `SimulatedRobot`. Joint targets and reported positions are separate arrays. The simulator integrates velocity and acceleration-limited movement rather than echoing the requested pose. The base supports forward, lateral and yaw commands. All limits in the default configuration are development examples, not measured robot capabilities.

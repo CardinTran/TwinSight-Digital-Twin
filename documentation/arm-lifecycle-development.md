@@ -13,10 +13,10 @@ The CAD supplies geometry and assembly frames, not trustworthy printed masses: t
 ## Dependency-ordered milestones and acceptance
 
 - [x] Audit existing code, preserve user changes and agree shared lifecycle/configuration schemas.
-- [ ] Robot authority: explicit transition table, supported startup, calibrated hardware gates, coordinated bounded trajectories, fault latching, position provenance and capability reporting. Acceptance: pure Python tests and mock CLI exercise startup through shutdown and rejection paths.
-- [ ] Gravity analysis: CAD-based frames, configurable mass/COM/payload and documented specification provenance. Acceptance: analytical reference tests, incomplete-input rejection, reproducible reports with unverified results clearly labeled.
-- [ ] ROS/Unity integration: existing transports expose asynchronous operation acceptance/progress/cancel; Unity requests backend transitions and gates teleoperation. Acceptance: compilation, Edit Mode and offline Play checks without ROS/hardware.
-- [ ] Commissioning and regression review: reproduce tests, document run procedures, remaining limitations and physical measurements. Commit only relevant files, never the user's bringup edit.
+- [x] Robot authority: explicit transition table, supported startup, calibrated hardware gates, coordinated bounded trajectories, fault latching, position provenance and capability reporting. Pure Python tests and the mock CLI exercise startup through shutdown and rejection paths.
+- [x] Gravity analysis: CAD-based frames, configurable mass/COM/payload and documented specification provenance. Analytical reference tests and reproducible reports preserve unverified results.
+- [x] ROS/Unity implementation: existing transports expose asynchronous operation acceptance/progress/cancel; Unity requests backend transitions and gates teleoperation. Compilation, Edit Mode and offline Play checks executed. Live ROS integration remains untested on this Windows host.
+- [x] Commissioning and regression review: available tests reproduced and physical measurements documented. Changes are committed locally; the user's bringup edit is excluded.
 
 ## Architectural decisions
 
@@ -28,4 +28,45 @@ Gravity analysis is an offline estimate and optional simulation warning. Hobby p
 
 ## Validation results
 
-Pending implementation and execution. Prior teleoperation results and the existing Quest APK predate this lifecycle milestone; they do not validate the new code. Results will be recorded here after execution.
+Executed on the development laptop, without robot or headset:
+
+| Check | Result |
+|---|---|
+| Arm Python regression and lifecycle suite | 49 passed, including partial activation failure and stale/invalid external feedback handling |
+| Gravity Python suite | 23 passed |
+| Existing base guard / CAD suites | 4 / 7 passed |
+| Unity Edit Mode NUnit | 38 passed, 0 failed (`Library/LifecycleEditFinal.xml`) |
+| Unity scene, IK and gravity checks | Passed; 1,140 kinematics assertions plus analytic and CAD/Python gravity parity checks |
+| Unity lifecycle config check | Passed supported startup, HOME, PARK/support, shutdown |
+| Unity offline Play harness | Passed startup lockout, explicit enable, arm/gripper/base input, UI gates, stop precedence, tracking/application/connection interruption, recovery, parking/support, shutdown, camera/views and optional simulation gravity restriction |
+| Hardware-free Python lifecycle CLI | Executed successfully through UNKNOWN → READY → teleoperation → PARKING → supported shutdown |
+| Live ROS / Pi / PCA / servo / Quest headset | Not executed; unavailable remotely |
+
+The first Play attempt exposed a graphics-object field initializer error in the new optional gravity overlay. It was corrected and the final combined run completed without that exception. OpenXR reports no headset on this machine; no claim of headset tracking, controller-ray usability or physical performance follows from these tests. Final combined log: `Library/LifecycleFinalValidation.log`; rendered panel review: `Library/LifecycleOperatorPanel.png`. Logs/images are intentionally ignored by Git. The prior Quest APK was not rebuilt for this milestone; rebuild instructions are in the Quest guide.
+
+## Files and responsibilities
+
+| Area | Created or changed |
+|---|---|
+| Robot authority | `arm_control/arm_control/lifecycle.py`, `hardware.py`, `trajectory.py`, `lifecycle_cli.py`; existing `arm_controller.py`, launch and setup wiring |
+| Editable profiles | `arm_control/config/arm_lifecycle.simulation.json`; exact packaged Unity copy `Assets/Resources/arm_lifecycle.simulation.json` refreshed by the scene builder |
+| Unity mock/backend | `Assets/Teleoperation/Lifecycle/*`; existing transport/model interfaces and ROS adapter |
+| Operator integration | `QuestArmTeleop.cs`, `TeleopWorkspaceView.cs`, new `ArmLifecyclePanel.cs` and `WorkspaceGravityWarnings.cs`; secondary workspace scene and builder |
+| Gravity | `tools/gravity/*`, `Assets/Teleoperation/Gravity/*`, example reports and conceptual support SVG |
+| Verification | Python lifecycle/gravity tests, Unity `LifecycleTests.cs`, `LifecycleChecks.cs`, `GravityChecks.cs`, extended Play/UI harness |
+| Documentation | Lifecycle/ROS guide, this progress record, servo evidence, gravity and mechanical notes, commissioning/Quest guides, README and ROS contract links |
+
+## Classification and remaining work
+
+| Classification | Functionality |
+|---|---|
+| Implemented and tested | Pure lifecycle/trajectory/hardware mock; offline Unity backend and controls; gravity arithmetic and warnings; available regression tests and CLI workflow |
+| Implemented but not integration tested | ROS node/service/topic wiring, ROS-TCP lifecycle bridge, real PCA adapter path behind commissioning gates; Quest deployment of this revision |
+| Simulation-only | Shipped PARK/HOME/TEST, assumed demo masses/budgets, fault injections, simplified gravity/holding behavior and candidate restriction |
+| Requires physical calibration | Servo pulse/angle/direction, limits, activation sequence, park/home/support contact, mass/COM, mount/tool transform, payload, voltage/current/temperature and chassis stability |
+| Requires additional hardware | Real supply switching/telemetry and measured joint feedback; a real mechanical cradle/support must exist before a physical support confirmation is meaningful |
+| Not implemented | Direct actuator torque compensation, detailed Unity rigid-body collapse physics, fabricated cradle/spring design and a validated continuous holding rating. No unsupported torque interface or physical safety certification is implied. |
+
+The robot-side Python controller is authoritative for ROS operation. The C# state machine is an offline robot simulator, not an alternative physical controller. Both consume the shared lifecycle schema and profiles. Normal offline disable/stop holds and returns READY; ROS operator stop conservatively latches FAULT and requires its advertised recovery actions. Always follow `allowed_actions` and backend status rather than inferring a transition from a button click.
+
+Follow [ROS and mock instructions](arm-lifecycle-ros.md), [Quest/editor steps](quest-build-and-test.md), [gravity commands](gravity-analysis.md), and the [physical commissioning checklist](physical-commissioning.md). When hardware is available, begin with unloaded, supported individual joint calibration at reduced speeds. Do not set commissioning flags merely to bypass startup checks. No evidence currently establishes that stronger servos are needed.

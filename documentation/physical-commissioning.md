@@ -35,3 +35,32 @@ Do not copy CAD-rest zero directly into a servo pulse table. Update the Unity co
 - [ ] Record limits, payload, procedure, software revision and results. Only then enable the hardware configuration gate for the measured setup.
 
 The preliminary collision model excludes detailed jaw, cable and servo geometry. A successful simulation check is not certification of physical collision avoidance or stability.
+
+## Lifecycle commissioning record
+
+Use the following sequence with the lifecycle implementation. Checkpoints are cumulative; stop at the first failed checkpoint. Record instrument readings, photographs, configuration revision and the person confirming each support declaration. A CAD-rest pose or an old command log is not a starting-position measurement.
+
+1. Inspect assembly, fasteners, horns, wiring polarity, insulation, grounds and cable strain relief. Check the installed servo model/variant labels against channels 0–5.
+2. Immobilize the TurboPi, remove payload and support the arm mechanically. Keep a person at a suitable electrical cutoff. Do not rely on the servos or a simulated cradle to support an unpowered arm.
+3. Verify a regulated servo supply matched to every installed servo and sized using measured loading, wiring/fusing and connector ratings. Keep Pi logic power behavior separate. Record idle and loaded voltage/current; do not infer supply capacity from a label alone.
+4. Verify Pi/I2C address and frequency with actuator leads disconnected. Measure PWM pulses and output-disable behavior. Opening the present PCA driver resets all board outputs, so reserve that board for this arm and never open it while it is supporting an unknown loaded pose.
+5. Test each unloaded servo off the assembled load at reduced speed with an instrumented supply. This individual testing does not establish that sequential activation of an assembled arm is safe.
+6. Measure reference pulse versus angle for each joint. Record zero offsets and units; do not interpret CAD zero as a servo zero.
+7. Verify rotation direction for each calibrated channel using small movements.
+8. Establish conservative pulse limits and travel without driving into stops. Record approved velocity/acceleration and thermal limits. Update the calibration file only for values actually established.
+9. Reassemble with mechanical support and verify small individual joint movements and cable/horn clearances. Keep other joints supported.
+10. Weigh links, fasteners, wiring, servos and gripper. Measure centers of mass, joint spacing, mounting transform, payload point and payload mass. Replace unknown gravity inputs with measured values and provenance.
+11. Define physical PARK/HOME/TEST configurations inside the measured travel. PARK must contact a real cradle; confirm load transfer and chassis stability before permitting PWM release.
+12. Validate the supported activation procedure as an assembled system. PWM writes are sequential in the current driver; do not assume atomic activation or safe unsupported staging. Provide a validated OE/power procedure and support arrangement if the mechanism requires coordinated activation. Keep commissioning flags false until this is resolved.
+13. Progressively test shoulder and elbow holding in compact, supported configurations, unloading support only in a controlled manner that prevents a fall. Confirm that powered operation works before considering stronger actuators or redesign.
+14. Measure current, voltage drop and servo case temperature over a defined duty cycle. Record duration, ambient temperature and allowed recovery interval. Stall torque is not a continuous holding rating.
+15. Validate compact configurations, low payload and slow movement while checking tipping margin and mount loads.
+16. Evaluate longer reaches only after lower-load tests pass. Increase reach/payload gradually with a catching support in place, never by deliberately allowing collapse.
+17. Validate supported startup and gradual HOME command trajectory. Without encoders, visually verify arrival; software command completion alone is insufficient.
+18. Validate parking, human support confirmation and controlled shutdown. PWM-off and supply-off are distinct. The current PCA backend cannot switch or observe the servo supply.
+19. Validate stop, cancellation, tracking loss, stale commands, client loss and restart at rest first, then low speed under support. Test voltage/current fault responses using controlled equipment, not unsafe brownouts. Ensure recovery never resumes motion automatically. A fault with uncertain holding capability needs physical support, not an automatic park attempt.
+20. Validate base axes with wheels lifted, then a supervised Quest session with a compact arm. Measure video/network latency, check clutch/recenter and power behavior, and record the approved operating envelope before opening the physical teleoperation gate.
+
+**Stop immediately** for unexpected motion, excessive current, heating beyond the servo/supply's established limit, buzzing/stalling, voltage drop, loose hardware, cable tension, loss of support or chassis instability. Request software stop if it can safely hold, secure the arm, then use the agreed electrical cutoff procedure. If electrical/thermal conditions make holding unsafe, prioritize people and mechanical support; software cannot guarantee holding torque. Do not restart until the cause is understood and an explicit recovery is performed.
+
+Additional hardware may be required for a real supply cutoff/switch, current/voltage telemetry, joint encoders and a mechanical parking cradle. A full electrical failure requires passive support/counterbalance or an appropriate mechanical brake; no ROS state machine can generate holding torque without power. Spring rates, attachment dimensions and continuous servo capacities remain undetermined.

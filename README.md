@@ -10,6 +10,8 @@ Open `TwinSight_dev_v1_unity/Assets/Scenes/ArmTeleopWorkspace.unity` in Unity **
 
 Start with the [workspace and Quest testing guide](documentation/quest-build-and-test.md), [CAD import notes](documentation/arm-cad-import.md), [ROS interface](documentation/teleop-ros-contract.md), [commissioning checklist](documentation/physical-commissioning.md), and [development results](documentation/remote-development-progress.md).
 
+The arm lifecycle extension starts in **UNKNOWN**. In the adjacent initialization panel, confirm the supported simulation PARK pose, request Initialize, wait for HOME command completion and READY, then explicitly enable teleoperation. Parking waits for support confirmation; software cannot infer that a real arm has reached a cradle. Physical startup remains blocked by unverified calibration and commissioning flags. See the [lifecycle development record](documentation/arm-lifecycle-development.md) and [servo/power evidence](documentation/servo-power-evidence.md). Unpowered collapse alone does not establish inadequate powered torque.
+
 **Base-control compatibility change:** the guarded base controller now requires explicit enable and fresh `/base/cmd_vel_stamped` commands. Legacy `/cmd_vel` input is off by default; old applications require the documented `accept_legacy_cmd_vel` option plus `/base/enable`. The new workspace uses the guarded path. See the ROS guide before deploying the updated base controller.
 
 ---

@@ -1,5 +1,7 @@
 # Remote teleoperation development
 
+The latest arm initialization, power/fault and gravity milestone is recorded in [arm lifecycle development](arm-lifecycle-development.md). It adds 49 passing arm Python tests, 23 gravity tests and 38 passing Unity Edit Mode tests, plus offline Play validation. The implementation below is the preceding teleoperation milestone; its APK predates lifecycle controls and must be rebuilt before deploying this revision.
+
 ## Scope and preservation
 
 Build a locally testable Quest 3 teleoperation workspace in the existing Unity project. Preserve `HighFaceCount.unity`, its original control scripts, the robot-specific bringup edit, and all supplied CAD source files. Use the existing ROS 2 Humble / ROS-TCP message types. No cloud service is required for core controls.
