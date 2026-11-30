@@ -1,5 +1,7 @@
 # Quest build and remote testing
 
+For the Windows demonstration, use [Windows PCVR with Meta Horizon Link](windows-pcvr-link.md): **TwinSight → Configure Windows PCVR**, start USB Link, open ArmTeleopWorkspace and press Play. This uses Windows OpenXR and does not require an Android APK. The Android instructions below remain available for standalone Quest deployment.
+
 Use the existing project with Unity **6000.5.9f1**. Do not create a second project or import another XR sample. The installed configuration already uses Android API 32 minimum, ARM64, IL2CPP, OpenXR and Meta Quest/Touch features. Native hand tracking is not enabled; controller input is the supported path.
 
 ## Open the workspace

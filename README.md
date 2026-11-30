@@ -6,6 +6,8 @@ A real-time VR digital twin of the HiWonder TurboPi mecanum robot, built with RO
 
 ## Remote arm and Quest workspace
 
+For Windows Play-in-Editor through USB Meta Horizon Link, follow the [PCVR setup guide](documentation/windows-pcvr-link.md). Use **TwinSight → Configure Windows PCVR**; no Android APK or ROS installation is needed for the offline demonstration.
+
 Open `TwinSight_dev_v1_unity/Assets/Scenes/ArmTeleopWorkspace.unity` in Unity **6000.5.9f1** for the separate CAD-arm teleoperation workspace. The original `HighFaceCount` scene is preserved. The new scene defaults to a local simulated robot and simulated camera, with motion disabled; no robot, ROS server or cloud API is needed for offline development.
 
 Start with the [workspace and Quest testing guide](documentation/quest-build-and-test.md), [CAD import notes](documentation/arm-cad-import.md), [ROS interface](documentation/teleop-ros-contract.md), [commissioning checklist](documentation/physical-commissioning.md), and [development results](documentation/remote-development-progress.md).

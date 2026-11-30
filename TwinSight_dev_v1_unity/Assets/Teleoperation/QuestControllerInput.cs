@@ -16,11 +16,14 @@ namespace TwinSight.Teleoperation
         public InputHelpers.Button viewButton = InputHelpers.Button.SecondaryButton;
         public override string SourceLabel => DesktopActive ? "DESKTOP SIMULATION INPUT" : "Quest controllers";
         bool previousEnable, previousStop, previousMode, previousView, previousRecenter;
-        bool DesktopActive => allowDesktopInput && Application.isEditor && !XRSettings.isDeviceActive;
+        bool xrObserved;
+        // Losing Link must expose lost tracking, not silently authorize keyboard poses.
+        bool DesktopActive => allowDesktopInput && Application.isEditor && !xrObserved && !XRSettings.isDeviceActive;
         public bool DesktopInputActive => DesktopActive;
 
         public override TeleopInputFrame Read()
         {
+            xrObserved |= XRSettings.isDeviceActive;
             if (DesktopActive) return ReadDesktop();
             var left = InputDevices.GetDeviceAtXRNode(XRNode.LeftHand);
             var right = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);

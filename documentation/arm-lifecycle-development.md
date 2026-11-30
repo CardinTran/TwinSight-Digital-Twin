@@ -70,3 +70,22 @@ The first Play attempt exposed a graphics-object field initializer error in the 
 The robot-side Python controller is authoritative for ROS operation. The C# state machine is an offline robot simulator, not an alternative physical controller. Both consume the shared lifecycle schema and profiles. Normal offline disable/stop holds and returns READY; ROS operator stop conservatively latches FAULT and requires its advertised recovery actions. Always follow `allowed_actions` and backend status rather than inferring a transition from a button click.
 
 Follow [ROS and mock instructions](arm-lifecycle-ros.md), [Quest/editor steps](quest-build-and-test.md), [gravity commands](gravity-analysis.md), and the [physical commissioning checklist](physical-commissioning.md). When hardware is available, begin with unloaded, supported individual joint calibration at reduced speeds. Do not set commissioning flags merely to bypass startup checks. No evidence currently establishes that stronger servos are needed.
+
+## Windows PCVR milestone — 2026-11-30
+
+The checkout was on the older `feature/quest-arm-remote-development` branch; it was switched to the requested `feature/arm-lifecycle-gravity` while preserving the two initial local editor-file changes (`ProjectAuditorSettings.asset` and `.slnx`). Unity 6000.5.9f1, Windows Mono support and the existing XR packages are installed. The registered system OpenXR runtime already points to Meta Horizon Link. Standalone OpenXR, automatic XR startup and Oculus Touch were already assigned. Windows is now the active x86-64 Player target, its renderer is explicitly D3D11, and Touch Plus is enabled alongside Touch. Android XR/features and graphics settings are preserved.
+
+The existing adapter uses platform-independent Unity XR devices; no Android-specific input rewrite was needed. The rig audit found an empty InputActionManager and empty controller pose/UI bindings. These are now references to the existing XRI Default Input Actions asset in the same secondary scene. Head tracking, rig objects, ray interactors and the panel design are retained. Input no longer falls back to desktop keyboard poses after VR has been observed during the current Play session, allowing tracking loss to reach the existing stop/re-enable policy.
+
+Changed files: the secondary scene; `QuestControllerInput.cs`; Standalone Touch Plus in `OpenXR Package Settings.asset`; Windows graphics in `ProjectSettings.asset`; new Editor-only `WindowsPcvrWorkspace.cs` and its meta; the PCVR setup guide, existing Quest guide, README and this report. No packages, networking layer, IK, lifecycle authority or ROS transport were replaced. The Editor menu also supports an optional Windows executable with an explicit scene list and offline defaults.
+
+| Category | Executed result |
+|---|---|
+| Configuration completed | Windows x86-64, D3D11, single OpenXR loader/startup, Touch/Touch Plus, controller pose/UI action references, action manager, existing VR UI and offline/ROS references checked successfully |
+| Compilation verified | Unity 6000.5.9f1 Windows compilation succeeded; retained old XRI samples produce existing deprecation warnings |
+| Automated tests passed | 38/38 Edit Mode tests; existing offline Play harness passed lifecycle startup/enable/park/shutdown, arm/gripper/base commands, UI/camera/view handling, tracking/disconnect recovery and gravity warning restriction; 1,140 kinematics assertions and gravity parity/lifecycle configuration checks also passed |
+| Headset runtime verified | **No** — installed/registered Meta runtime observed, but no worn-headset stereo/tracking/controller-ray demonstration was performed |
+| Windows standalone executable | Build helper compiled; optional executable build not executed |
+| Physical robot operation verified | **No** — robot, servos, real camera and ROS network deployment not exercised |
+
+Evidence is local and ignored: `Library/WindowsPcvrConfigure.log`, `Library/WindowsPcvrTests.xml`, `Library/WindowsPcvrTests.log`, `Library/WindowsPcvrPlay.log`. The scene file was snapshotted before the existing regeneration-based Play harness and restored afterwards to retain only the intended input-binding changes. Follow [the PCVR guide](windows-pcvr-link.md) for exact Link/runtime, Unity, demonstration and later ROS steps. Actual headset verification remains the operator's next step; the lifecycle gates still apply before pressing X.
