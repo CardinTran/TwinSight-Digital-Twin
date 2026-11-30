@@ -23,7 +23,17 @@ namespace TwinSight.Teleoperation
         public double commandDelay, movementDelay, feedbackDelay, watchdogSeconds = .5;
         public bool staleFeedback;
         public RobotFeedback Feedback { get; private set; }
+        public double FeedbackAgeSeconds => now-lastFeedbackTime;
         public double[] CommandedJoints => (double[])target.Clone();
+        public double[] SimulatedActualJoints => (double[])actual.Clone();
+        // Simulation-only manual placement: never a physical servo command or encoder reading.
+        public void ConfirmSupportedReference(double[] values)
+        {
+            if(enabled||!config.ValidJoints(values))throw new ArgumentException("Supported reference requires disabled valid simulation joints");
+            Array.Copy(values,actual,actual.Length);target=(double[])actual.Clone();Array.Clear(velocity,0,velocity.Length);
+            commands.Clear();reports.Clear();lastFeedbackTime=now;
+            Feedback.joints=(double[])actual.Clone();Feedback.receivedAt=now;Feedback.sourceUtc=utcOrigin+now;
+        }
         struct Pending { public double due; public RobotCommand command; }
         struct Snapshot { public double due, sampled; public double[] joints; public Vector3 position, speed; public Quaternion rotation; }
 

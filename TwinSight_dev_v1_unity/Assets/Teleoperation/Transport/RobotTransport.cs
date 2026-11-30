@@ -65,11 +65,14 @@ namespace TwinSight.Teleoperation
         public long connectionEpoch;
         public bool connected, enabled, faulted;
         public string status = "Disabled", source = "Unknown";
+        public LifecycleSnapshot lifecycle;
     }
 
     public abstract class RobotTransport : MonoBehaviour
     {
         public abstract RobotFeedback Feedback { get; }
+        public virtual LifecycleSnapshot Lifecycle => LifecycleSnapshot.Unsupported();
+        public virtual bool RequestLifecycle(string action,bool confirmed=false)=>false;
         public abstract void Initialize(RobotConfiguration configuration);
         public abstract void Tick(double now, float dt);
         public abstract void RequestEnable(bool enabled);

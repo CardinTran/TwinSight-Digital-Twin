@@ -14,6 +14,12 @@ public static class RemoteTeleopWorkspace
     [MenuItem("TwinSight/Upgrade remote teleoperation workspace")]
     public static void Upgrade()
     {
+        // Keep one editable schema as the source; Unity receives an exact packaged copy.
+        string lifecycleSource = Path.GetFullPath(Path.Combine(Application.dataPath,
+            "../../turbopi_ros2/ros2_ws/src/arm_control/config/arm_lifecycle.simulation.json"));
+        Directory.CreateDirectory("Assets/Resources");
+        File.Copy(lifecycleSource, "Assets/Resources/arm_lifecycle.simulation.json", true);
+        AssetDatabase.ImportAsset("Assets/Resources/arm_lifecycle.simulation.json");
         if (!File.Exists(ScenePath)) CreateArmWorkspace.Create();
         var scene = EditorSceneManager.OpenScene(ScenePath);
         var controls = UnityEngine.Object.FindAnyObjectByType<QuestArmTeleop>();
@@ -91,6 +97,11 @@ public static class RemoteTeleopWorkspace
         var visuals = controls.GetComponent<WorkspaceMotionVisuals>();
         if (!visuals) visuals = controls.gameObject.AddComponent<WorkspaceMotionVisuals>();
         visuals.controls = controls; visuals.view = view;
+        var gravity = controls.GetComponent<WorkspaceGravityWarnings>();
+        if (!gravity) gravity = controls.gameObject.AddComponent<WorkspaceGravityWarnings>();
+        gravity.controls = controls;
+        gravity.loadModel = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Teleoperation/Gravity/arm_load_model.runtime.json");
+        gravity.estimateLoads = gravity.restrictSimulationCandidates = false;
         EditorSceneManager.SaveScene(scene); AssetDatabase.SaveAssets();
         ValidateScene();
         Debug.Log("REMOTE_WORKSPACE_UPGRADED CAD reported/commanded, offline transport, configurable Quest input, camera/UI, provisional collision bounds");
@@ -163,7 +174,7 @@ public static class RemoteTeleopWorkspace
     public static void ValidateAndRender()
     {
         EditorSceneManager.OpenScene(ScenePath);
-        ValidateScene(); ArmKinematicsChecks.Run();
+        ValidateScene(); ArmKinematicsChecks.Run(); GravityChecks.Run(); LifecycleChecks.Run();
         var controls = UnityEngine.Object.FindAnyObjectByType<QuestArmTeleop>();
         var temp = new GameObject("Temporary review camera");
         var camera = temp.AddComponent<Camera>();

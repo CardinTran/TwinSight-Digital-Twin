@@ -31,6 +31,11 @@ public static class WorkspaceUiChecks
         var buttons = view.videoCanvas.GetComponentsInChildren<Button>();
         if (buttons.Count(button => button.name.StartsWith("Action ")) != 5)
             throw new Exception("Missing operator action buttons.");
+        var lifecycle = view.GetComponent<ArmLifecyclePanel>();
+        if (!lifecycle || !lifecycle.status || buttons.Count(button => button.transform.parent.name == "Arm lifecycle panel") != 10)
+            throw new Exception("Missing lifecycle status or transition controls.");
+        if (buttons.Any(button => button.transform.parent.name == "Arm lifecycle panel" && button.interactable))
+            throw new Exception("Lifecycle controls enabled without authoritative backend status.");
         if (view.cameraFeed.clocksSynchronized) throw new Exception("Camera clock synchronization must default to unverified.");
         Debug.Log("WORKSPACE_UI_CHECKS_PASSED JPEG bounds, camera references, idempotent controls, five operator buttons, unverified clocks");
     }

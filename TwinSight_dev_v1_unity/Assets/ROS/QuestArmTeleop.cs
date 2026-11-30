@@ -27,6 +27,8 @@ public class QuestArmTeleop : MonoBehaviour
     public MotionSession Session { get; private set; } = new MotionSession();
     public RobotTransport Transport { get; private set; }
     public RobotFeedback Feedback => Transport ? Transport.Feedback : null;
+    public LifecycleSnapshot Lifecycle => Transport ? Transport.Lifecycle : LifecycleSnapshot.Unsupported();
+    public string LifecycleRequestStatus { get; private set; } = "Confirm supported PARK before initialization";
     public TeleopInputFrame LastInput { get; private set; }
     public string Status => Session.Reason + " | " + (Feedback == null ? "No feedback" : Feedback.source + " / " + Feedback.status);
     public RobotConfiguration Configuration { get; private set; }
@@ -78,6 +80,8 @@ public class QuestArmTeleop : MonoBehaviour
             Transport = rosTransport;
         }
         activeOutput = output; Transport.Initialize(Configuration);
+        if (Transport is OfflineRobotTransport local && local.Backend != null)
+            local.Backend.CollisionValidator = arm.IsConfigurationCollisionFree;
         clutch = false; requireGripRelease = true; nextPublish = 0;
         var feed = GetComponent<WorkspaceCameraFeed>();
         if (feed) feed.SetSource(output == ArmOutput.OfflineSimulation);
@@ -98,6 +102,9 @@ public class QuestArmTeleop : MonoBehaviour
         currentTime = now;
         frame.headTracked &= focused && !paused; LastInput = frame;
         Transport.Tick(now, dt); ApplyReportedPose();
+        if ((!frame.headTracked || !frame.rightTracked) &&
+            (Lifecycle.state == "HOMING" || Lifecycle.state == "PARKING"))
+        { Session.Stop("Tracking lost during lifecycle motion"); FlushStop(); }
         bool tracked = Session.Mode == ControlMode.Arm ? frame.rightTracked : frame.leftTracked && frame.rightTracked;
         Session.Observe(now, Feedback, frame.headTracked, tracked);
         if (frame.stop) { OperatorStop(); return; }
@@ -143,6 +150,12 @@ public class QuestArmTeleop : MonoBehaviour
             float gripper=Mathf.Lerp(arm.joints[5].minimumRad,arm.joints[5].maximumRad,frame.gripper);
             TargetAccepted=arm.SolvePose(desiredTarget.position,desiredTarget.rotation,constrainToolDirection,dt,gripper,roll);
             TargetStatus=arm.LastStatus;
+            var gravity = GetComponent<WorkspaceGravityWarnings>();
+            if (TargetAccepted && gravity && !gravity.AcceptCandidate(arm.Angles()))
+            {
+                arm.SetAngles(lastIssuedJoints); arm.ResetMotion(); TargetAccepted=false;
+                TargetStatus="Candidate exceeds an optional SIMULATION torque budget; last command held";
+            }
         }
         if (!Session.CanCommand || now < nextPublish) return;
         nextPublish = now + 1 / Mathf.Clamp(commandRateHz, 5, 30);
@@ -181,6 +194,7 @@ public class QuestArmTeleop : MonoBehaviour
     public void RequestEnable()
     {
         if (!initialized) return;
+        if (!Lifecycle.Can("enable")) { LifecycleRequestStatus = "Backend has not authorized teleoperation"; return; }
         if(lastStopStep==inputStep) return;
         if (output == ArmOutput.RealArm && !geometryAndCalibrationConfirmed)
         { Session.Stop("Real hardware blocked: physical configuration unverified"); FlushStop(); return; }
@@ -193,6 +207,18 @@ public class QuestArmTeleop : MonoBehaviour
         }
     }
     public void OperatorStop() { Session.Stop("Operator stop - enable required"); FlushStop(); }
+    // Stop the local input session before asking the backend to start a long operation.
+    // Never flush a stale local stop after accepting home/park: that would cancel it.
+    public bool RequestLifecycle(string action, bool confirmed = false)
+    {
+        if (!initialized || !Lifecycle.Can(action)) { LifecycleRequestStatus = "Request unavailable in " + Lifecycle.state; return false; }
+        if (action == "enable") { RequestEnable(); return Session.CanCommand || Session.State == MotionState.AwaitingEnable; }
+        Session.Stop("Lifecycle request: " + action); Session.AcknowledgeStop();
+        clutch = false; requireGripRelease = true;
+        bool accepted = Transport.RequestLifecycle(action, confirmed);
+        LifecycleRequestStatus = action + (accepted ? ": request accepted; backend status is authoritative" : ": request rejected");
+        return accepted;
+    }
     void FlushStop()
     {
         Transport?.Stop(Session.Reason); Session.AcknowledgeStop();

@@ -66,6 +66,9 @@ public class TeleopWorkspaceView : MonoBehaviour
         jointStatusText.text = "Commanded / reported joint angles will appear here";
         sourceText.text = "OFFLINE SIMULATION / no physical hardware";
         CreateButtons();
+        var lifecyclePanel = GetComponent<ArmLifecyclePanel>();
+        if (!lifecyclePanel) lifecyclePanel = gameObject.AddComponent<ArmLifecyclePanel>();
+        lifecyclePanel.Configure(this);
         ApplyLayout();
     }
 
@@ -101,6 +104,14 @@ public class TeleopWorkspaceView : MonoBehaviour
             if (targetRenderer) targetRenderer.enabled = !focused;
         }
         UpdateStatus(); UpdateCameraStatus(); UpdateJointStatus();
+        var enableButton = FindDirectButton("Action Enable motion");
+        if (enableButton) enableButton.interactable = controls.Lifecycle.Can("enable");
+    }
+
+    Button FindDirectButton(string name)
+    {
+        foreach (Transform child in videoCanvas.transform) if (child.name == name) return child.GetComponent<Button>();
+        return null;
     }
 
     void UpdateStatus()
