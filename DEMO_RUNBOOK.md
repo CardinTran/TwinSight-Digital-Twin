@@ -127,6 +127,31 @@ Explicit mock only: `bash ~/twinsight-demo/start.sh --mock`, then check **Explic
 
 ## F. Troubleshooting
 
+### Wheel repair deployment and test
+
+The endpoint fix accepts the ROS 2 Connector's header-only Trigger request and uses Humble to serialize the missing placeholder byte. SetBool uses its existing boolean request and success/message response. The Unity fix keeps the stop acknowledgement gate, lets B retry a missing reply, and sends wheel velocities as ROS float64 values inside the original limits. The Pi now logs the first rejected command with the exact rejected value, timestamp and Pi UTC time.
+
+1. Exit Unity Play Mode. On the Pi, with the wheels lifted and the arm supported as needed, run `bash ~/twinsight-demo/stop.sh`.
+2. On the MacBook, from the updated checkout, run `bash scripts/demo/deploy.sh`. This installs the endpoint compatibility fix, guard diagnostics and startup changes.
+3. On the Pi run `bash ~/twinsight-demo/start.sh`. If it reuses an existing endpoint or guarded chassis, restart that process through its owning launch/service so it loads the updated Python. Demo shutdown leaves reused processes in place. A wheel-only test needs no arm calibration or `ready.sh`.
+4. In Unity, allow the updated scripts to recompile and open only MinimalTeleop. Press Play and wait for `[TwinSight] /base/stop acknowledged` in the Console. If it times out, check the endpoint log and press B after fixing the cause.
+5. With both grips released, press X. Expect a successful `/base/enable` reply and a zero `TwistStamped`. Hold left grip and use a small stick input, then release and press B. Confirm zero and the stop acknowledgement. For the watchdog test, disconnect Link or the network at low speed with the wheels still lifted. Expect zero within the configured watchdog window and a fresh X press after recovery.
+
+Use a second Pi shell to inspect the wire and motor graph while testing:
+
+```bash
+bash ~/twinsight-demo/ros.sh topic echo /base/cmd_vel_stamped --once
+bash ~/twinsight-demo/ros.sh topic echo /base/status --once
+bash ~/twinsight-demo/ros.sh topic info -v /ros_robot_controller/set_motor_speeds
+docker top TurboPi -eo pid,args
+docker exec TurboPi tail -n 50 /home/ubuntu/twinsight-demo/endpoint.log
+docker exec TurboPi tail -n 50 /home/ubuntu/twinsight-demo/base.log
+```
+
+Expect one motor publisher and one UART subscriber. Startup reuses a discovered factory UART subscriber, refuses duplicate motor processes in the container, and checks for an existing executable before starting another. If factory bringup is started in another container, inspect its process list separately. Inspect the owning launch logs if the endpoint or base was reused.
+
+The base guard requires every stamp to be strictly after enable, newer than the previous stamp, no later than Pi receipt time, and younger than 500 ms by default. Even a Windows clock ahead by a few milliseconds can trip the future check on a fast link. Sync both machines to a common time source. On Windows PowerShell use `w32tm /query /status` and, as administrator, `w32tm /resync`. On the Pi use `timedatectl status` and `date -u +%s.%N`. If the Pi has no upstream time source, restore synchronization before enabling DRIVE. Use the Pi's rejection log to distinguish a future stamp, a stamp before enable, replay or stale transport. No freshness limits were relaxed.
+
 All `ros.sh` commands below run on the **Pi host**, source the existing container workspace and time out after eight seconds. Bounded `topic echo` timeout on missing messages is intentional. Substitute the actual container name where necessary.
 
 | Problem | One-line diagnostic / recovery |

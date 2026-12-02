@@ -14,8 +14,10 @@
 
 import rclpy
 import re
+import time
 
-from rclpy.serialization import deserialize_message
+from rclpy.serialization import deserialize_message, serialize_message
+from std_srvs.srv import Trigger
 
 from .communication import RosSender
 
@@ -52,7 +54,17 @@ class RosService(RosSender):
             service response
         """
         message_type = type(self.req)
-        message = deserialize_message(data, message_type)
+        # Unity's generated TriggerRequest sends just the CDR encapsulation.
+        # Humble adds a uint8 placeholder to otherwise empty IDL structs.
+        if message_type is Trigger.Request and data in (b"\x00\x01\x00\x00", b"\x00\x00\x00\x00"):
+            data = serialize_message(self.req)
+        try:
+            message = deserialize_message(data, message_type)
+        except Exception as exc:
+            self.get_logger().error(
+                f"{self.service_topic}: could not deserialize {message_type.__name__} ({len(data)} bytes): {exc}"
+            )
+            return None
 
         if not self.cli.service_is_ready():
             self.get_logger().error(
@@ -60,18 +72,20 @@ class RosService(RosSender):
             )
             return None
 
-        self.future = self.cli.call_async(message)
+        future = self.cli.call_async(message)
+        deadline = time.monotonic() + 3
 
-        while rclpy.ok():
-            if self.future.done():
+        while rclpy.ok() and time.monotonic() < deadline:
+            if future.done():
                 try:
-                    response = self.future.result()
-                    return response
+                    return future.result()
                 except Exception as e:
-                    self.get_logger().info(f"Service call failed {e}")
+                    self.get_logger().error(f"{self.service_topic}: service call failed: {e}")
+                    return None
+            time.sleep(0.005)
 
-                break
-
+        self.cli.remove_pending_request(future)
+        self.get_logger().error(f"{self.service_topic}: service response timed out")
         return None
 
     def unregister(self):

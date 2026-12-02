@@ -34,7 +34,8 @@ public sealed class MinimalTeleop : MonoBehaviour
     double armAt = double.NegativeInfinity, baseAt = double.NegativeInfinity, nextSend;
     bool armMode, armed, enabling, clutch, needRelease = true, focused = true, paused;
     int requestGeneration, stopsPending;
-    double enableDeadline, enabledStatusDeadline;
+    double enableDeadline, enabledStatusDeadline, stopDeadline;
+    bool baseStopAcknowledged, baseWasReachable, loggedDriveCommand, loggedDriveMotion;
     bool configurationLoaded;
     Pose handOrigin, toolOrigin, desired;
     float rollOrigin;
@@ -77,7 +78,7 @@ public sealed class MinimalTeleop : MonoBehaviour
             double age=RosCoordinates.UtcNow-value.stamp_sec;
             if(age < -.05 || age > .5 || (status!=null && value.stamp_sec<=status.stamp_sec)) return;
             for(int i=0;i<6;i++) if(value.joint_names[i]!=arm.joints[i].rosName) return;
-            if(status!=null && status.controller_epoch!=value.controller_epoch) StopMotion("Arm restarted; explicit recovery required");
+            if(armMode && status!=null && status.controller_epoch!=value.controller_epoch) StopMotion("Arm restarted; explicit recovery required");
             status=value; armAt=Time.realtimeSinceStartupAsDouble;
             configurationLoaded=false;
             if(value.minimum_rad==null || value.maximum_rad==null || value.velocity_rad_s==null || value.acceleration_rad_s2==null ||
@@ -94,12 +95,18 @@ public sealed class MinimalTeleop : MonoBehaviour
             if(!clutch && value.position_valid && config.ValidJoints(value.commanded) && arm.SetAngles(value.commanded))
                 held=(double[])value.commanded.Clone();
         }
-        catch(Exception ex) { StopMotion("Invalid arm status: "+ex.Message); }
+        catch(Exception ex) { if(armMode) StopMotion("Invalid arm status: "+ex.Message); }
     }
     void Update()
     {
         if(!ros || !input || !arm) return;
         var frame=input.Read();
+        bool baseReachable=Link && FreshBase;
+        if(baseReachable && !baseWasReachable && !enabling && !armed)
+            StopMotion("Confirming base stop before DRIVE enable");
+        else if(!baseReachable && baseWasReachable)
+            baseStopAcknowledged=false;
+        baseWasReachable=baseReachable;
         bool tracked=frame.headTracked && frame.leftTracked && frame.rightTracked && focused && !paused;
         tracked &= RobotConfiguration.Finite(frame.moveStick.x) && RobotConfiguration.Finite(frame.moveStick.y) &&
             RobotConfiguration.Finite(frame.turnStick.x) && RobotConfiguration.Finite(frame.gripper) && frame.gripper>=0 && frame.gripper<=1 &&
@@ -108,9 +115,16 @@ public sealed class MinimalTeleop : MonoBehaviour
             RobotConfiguration.Finite(frame.rightPose.rotation.z) && RobotConfiguration.Finite(frame.rightPose.rotation.w);
         if(enabling && Time.realtimeSinceStartupAsDouble>enableDeadline) StopMotion("Enable service timed out");
         if(armed && !armMode && Time.realtimeSinceStartupAsDouble>enabledStatusDeadline && baseStatus!="base "+Mode+" enabled")
-            StopMotion("Base stopped or watchdog expired; press X again");
+            StopMotion(baseStatus + "; release grips and press X again");
+        if(stopsPending>0 && stopDeadline>0 && Time.realtimeSinceStartupAsDouble>stopDeadline)
+        {
+            stopDeadline=0;
+            notice="Stop acknowledgement timed out. Press B to retry or reconnect.";
+            Debug.LogWarning("[TwinSight] "+notice);
+        }
         if(armed && !armMode && !DriveArmSafe) StopMotion("Arm operation active; DRIVE inhibited");
-        if(!tracked && LifecycleMoving) StopMotion("Tracking lost during arm lifecycle motion");
+        if(!tracked && LifecycleMoving && stopsPending==0 && stopDeadline==0)
+            StopMotion("Tracking lost during arm lifecycle motion");
         if((armed || enabling) && (!Link || !FreshBase || !tracked || (armMode && !ReadyArm)))
             StopMotion("Connection, tracking or readiness lost; release grips and press X");
         if(frame.stop || frame.switchView) StopMotion("Software stop; holding arm. Release grips and press X to resume");
@@ -121,16 +135,28 @@ public sealed class MinimalTeleop : MonoBehaviour
             else armMode=!armMode;
         }
         if(!frame.armClutch && !frame.baseClutch) needRelease=false;
-        if(frame.enable && !frame.armClutch && !frame.baseClutch && !armed && !enabling && stopsPending==0 && tracked && Link && FreshBase)
+        if(frame.enable && !frame.armClutch && !frame.baseClutch && !armed && !enabling && tracked && Link && FreshBase)
         {
-            if(armMode && !ReadyArm) notice="ARM not ready; run ready.sh and verify geometry";
+            if(!baseStopAcknowledged || stopsPending>0)
+            {
+                if(stopsPending==0 || stopDeadline==0)
+                    StopMotion("Confirming robot stop; press X again after acknowledgement");
+            }
+            else if(armMode && !ReadyArm) notice="ARM not ready; run ready.sh and verify geometry";
             else if(!armMode && !DriveArmSafe) notice="DRIVE blocked while arm operation is active";
             else
             {
                 enabling=true; enableDeadline=Time.realtimeSinceStartupAsDouble+3; int generation=++requestGeneration;
-                ros.SendServiceMessage<SetBoolResponse>(armMode?"/arm/enable":"/base/enable",new SetBoolRequest(true),r=>{
-                    if(generation!=requestGeneration) return;
+                string service=armMode?"/arm/enable":"/base/enable";
+                ros.SendServiceMessage<SetBoolResponse>(service,new SetBoolRequest(true),r=>{
+                    if(generation!=requestGeneration)
+                    {
+                        if(r.success && !armed && !enabling) StopMotion("Late enable reply; confirming stop again");
+                        return;
+                    }
                     enabling=false;armed=r.success;needRelease=true;notice=r.message;enabledStatusDeadline=Time.realtimeSinceStartupAsDouble+.4;
+                    loggedDriveCommand=loggedDriveMotion=false;
+                    Debug.Log($"[TwinSight] {service}: success={r.success}, {r.message}");
                 });
             }
         }
@@ -176,8 +202,24 @@ public sealed class MinimalTeleop : MonoBehaviour
                 }
                 else if(!armMode)
                 {
-                    command.baseVelocity=heldGrip?new Vector3(frame.moveStick.y*.3f,-frame.moveStick.x*.2f,-frame.turnStick.x):Vector3.zero;
-                    ros.Publish("/base/cmd_vel_stamped",RosCommandMessages.Base(config,command));
+                    var message=RosCommandMessages.Base(config,command);
+                    // ROS velocities are float64. Scale stick input in double precision
+                    // so full stick exactly matches the Pi's 0.3 / 0.2 limits.
+                    if(heldGrip)
+                    {
+                        message.twist.linear.x=frame.moveStick.y*.3;
+                        message.twist.linear.y=-frame.moveStick.x*.2;
+                        message.twist.angular.z=-frame.turnStick.x;
+                    }
+                    bool moving=message.twist.linear.x!=0 || message.twist.linear.y!=0 || message.twist.angular.z!=0;
+                    if(!loggedDriveCommand || (moving && !loggedDriveMotion))
+                    {
+                        Debug.Log($"[TwinSight] /base/cmd_vel_stamped stamp={command.utcStamp:F9} " +
+                            $"vx={message.twist.linear.x:R} vy={message.twist.linear.y:R} wz={message.twist.angular.z:R}");
+                        loggedDriveCommand=true;
+                        loggedDriveMotion|=moving;
+                    }
+                    ros.Publish("/base/cmd_vel_stamped",message);
                 }
             }
         }
@@ -186,26 +228,53 @@ public sealed class MinimalTeleop : MonoBehaviour
             "\nARM: "+(FreshArm?status.state:"status unavailable")+" | Calibration: "+(FreshArm?(status.calibration_ready?"saved valid":"UNVERIFIED"):"unknown")+
             "\nX: Enable (grips released) | A: Mode | B or Y: Stop\n"+
             (armMode?"Right grip: deadman / relative hand motion\nRight trigger: gripper | release grip: hold":"Left grip: deadman | Left stick: move / strafe\nRight stick: rotate")+
-            "\n"+(FreshArm&&!string.IsNullOrEmpty(status.fault_reason)?status.fault_reason:notice);
+            "\n"+(armMode&&FreshArm&&!string.IsNullOrEmpty(status.fault_reason)?status.fault_reason:notice);
     }
     Pose LocalPose(Pose world) => new Pose(trackingSpace.InverseTransformPoint(world.position),Quaternion.Inverse(trackingSpace.rotation)*world.rotation);
     public void StopMotion(string reason)
     {
         requestGeneration++; armed=enabling=clutch=false;needRelease=true;notice=reason;
         stopsPending=0;
+        baseStopAcknowledged=false;
+        stopDeadline=0;
         if(!Link) return;
+        Debug.Log("[TwinSight] "+reason);
+        stopDeadline=Time.realtimeSinceStartupAsDouble+3;
         int generation=requestGeneration;
         stopsPending++;
-        ros.SendServiceMessage<TriggerResponse>("/base/stop",new TriggerRequest(),r=>{if(generation==requestGeneration&&r.success)stopsPending--;});
+        ros.SendServiceMessage<TriggerResponse>("/base/stop",new TriggerRequest(),r=>{
+            if(generation!=requestGeneration) return;
+            baseStopAcknowledged=r.success;
+            AcknowledgeStop(generation,"/base/stop",r.success,r.message);
+        });
         if(FreshArm && status.state=="TELEOPERATION")
         {
             stopsPending++;
-            ros.SendServiceMessage<SetBoolResponse>("/arm/enable",new SetBoolRequest(false),r=>{if(generation==requestGeneration&&r.success)stopsPending--;});
+            ros.SendServiceMessage<SetBoolResponse>("/arm/enable",new SetBoolRequest(false),r=>AcknowledgeStop(generation,"/arm/enable",r.success,r.message));
         }
         else if(LifecycleMoving)
         {
             stopsPending++;
-            ros.SendServiceMessage<TriggerResponse>("/arm/stop",new TriggerRequest(),r=>{if(generation==requestGeneration&&r.success)stopsPending--;});
+            ros.SendServiceMessage<TriggerResponse>("/arm/stop",new TriggerRequest(),r=>AcknowledgeStop(generation,"/arm/stop",r.success,r.message));
+        }
+    }
+    void AcknowledgeStop(int generation,string service,bool success,string message)
+    {
+        if(generation!=requestGeneration) return;
+        if(success)
+        {
+            stopsPending--;
+            if(stopsPending==0)
+            {
+                stopDeadline=0;
+                notice="Stop acknowledged. Release both grips and press X to enable.";
+            }
+            Debug.Log($"[TwinSight] {service} acknowledged: {message}");
+        }
+        else
+        {
+            notice=$"{service} rejected stop: {message}. Press B to retry.";
+            Debug.LogWarning("[TwinSight] "+notice);
         }
     }
     void OnApplicationFocus(bool value) {focused=value;if(!value)StopMotion("Application focus lost");}

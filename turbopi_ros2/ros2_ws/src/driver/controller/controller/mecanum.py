@@ -79,20 +79,33 @@ class MecanumChassis(Node):
         self.accept_command(msg, time.time())
 
     def stamped_command(self, message):
+        if not self.guard.enabled:
+            return  # Preserve the first fault reason while queued packets drain.
         if message.header.frame_id not in ('', 'base_link'):
             self.guard.stop('stopped invalid-frame')
+            self.get_logger().warning(f'Rejected wheel command: unexpected frame {message.header.frame_id!r}')
+            return
+        if not 0 <= message.header.stamp.nanosec < 1_000_000_000:
+            self.guard.stop('stopped invalid-command')
+            self.get_logger().warning(f'Rejected wheel command: invalid nanosec {message.header.stamp.nanosec}')
             return
         self.accept_command(message.twist, message.header.stamp.sec + message.header.stamp.nanosec * 1e-9)
 
     def accept_command(self, message, stamp):
+        if not self.guard.enabled:
+            return
+        values = (message.linear.x, message.linear.y, message.angular.z)
+        wall_now = time.time()
         try:
             # Only planar FLU components are permitted.
             if any(value != 0 for value in (message.linear.z, message.angular.x, message.angular.y)):
                 raise ValueError('non-planar base command')
-            self.guard.command((message.linear.x, message.linear.y, message.angular.z), time.monotonic(), time.time(), stamp)
+            self.guard.command(values, time.monotonic(), wall_now, stamp)
         except (ValueError, TypeError) as exception:
             self.guard.stop('stopped invalid-command')
-            self.get_logger().warning(str(exception))
+            self.get_logger().warning(
+                f'Rejected wheel command: {exception}; vx/vy/wz={values!r}; stamp={stamp:.9f}; Pi UTC={wall_now:.9f}'
+            )
 
     def enable_callback(self, request, response):
         self.guard.enable(request.data, time.monotonic(), time.time())

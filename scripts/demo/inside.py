@@ -140,14 +140,30 @@ def arm_command(mode):
             'lifecycle_path:=' + str(CONFIG / 'arm_lifecycle.json'), 'i2c_bus:=1', 'i2c_address:=64']
 
 
+MOTOR_TOPIC = '/ros_robot_controller/set_motor_speeds'
+
+
+def motor_processes():
+    """Detect motor executables in this container even on a different ROS domain."""
+    found = []
+    for path in Path('/proc').glob('[0-9]*/cmdline'):
+        try:
+            arguments = path.read_bytes().split(b'\0')
+        except OSError:
+            continue
+        if any(arg.rsplit(b'/', 1)[-1] == b'ros_robot_controller' for arg in arguments[:2]):
+            found.append(path.parent.name)
+    return found
+
+
 def start(ros, mode):
     # Mode cannot silently switch while any owned process is running.
     if any(owned(r) and r['mode'] != mode for r in registry().values()):
         raise RuntimeError('Run stop.sh before changing real/mock mode')
     nodes = ros.nodes()
-    motors = ros.node.get_publishers_info_by_topic('/ros_robot_controller/set_motor_speeds')
+    motors = ros.node.get_publishers_info_by_topic(MOTOR_TOPIC)
     guarded = ros.wait(lambda: ros.base is not None, 2)
-    if mode == 'mock' and (motors or '/ros_robot_controller' in nodes):
+    if mode == 'mock' and (motors or '/ros_robot_controller' in nodes or motor_processes()):
         raise RuntimeError('Mock refused while physical motor infrastructure is running')
     if guarded:
         if not ros.base.startswith('base ' + mode + ' '): raise RuntimeError('Existing base hardware mode does not match')
@@ -169,19 +185,27 @@ def start(ros, mode):
     else:
         if motors: raise RuntimeError('Existing unguarded chassis publisher detected. Stop its owning launch explicitly; demo will not kill unrelated services.')
         if mode == 'real':
-            if '/ros_robot_controller' not in nodes:
+            if ros.wait(lambda: bool(ros.node.get_subscriptions_info_by_topic(MOTOR_TOPIC)), 3):
+                print('Reusing existing UART motor subscriber')
+            else:
+                existing = motor_processes()
+                if existing or '/ros_robot_controller' in ros.nodes():
+                    raise RuntimeError(f'Motor process already present (PIDs {existing}) without a discovered subscriber; check ROS domain and UART logs before starting another')
                 launch('motor', ['ros2', 'run', 'ros_robot_controller', 'ros_robot_controller'], mode)
+            if len(ros.node.get_subscriptions_info_by_topic(MOTOR_TOPIC)) > 1:
+                raise RuntimeError('Multiple UART motor subscribers; resolve their owning launches before driving')
             launch('base', ['ros2', 'run', 'controller', 'mecanum'], mode)
         else:
             launch('base', ['ros2', 'run', 'controller', 'mock_base'], mode)
         if not ros.wait(lambda: ros.base is not None, 8): raise RuntimeError('Base failed; see base.log / motor.log')
         ros.call('/base/stop')
     if mode == 'real':
-        if not ros.wait(lambda: bool(ros.node.get_subscriptions_info_by_topic('/ros_robot_controller/set_motor_speeds')), 8):
+        if not ros.wait(lambda: bool(ros.node.get_subscriptions_info_by_topic(MOTOR_TOPIC)), 8):
             raise RuntimeError('UART motor-controller subscriber missing; see motor.log and existing TurboPi service logs')
-        if len(ros.node.get_publishers_info_by_topic('/ros_robot_controller/set_motor_speeds')) != 1:
+        if (len(ros.node.get_publishers_info_by_topic(MOTOR_TOPIC)) != 1 or
+                len(ros.node.get_subscriptions_info_by_topic(MOTOR_TOPIC)) != 1 or len(motor_processes()) > 1):
             ros.call('/base/stop', required=False)
-            raise RuntimeError('Competing motor publishers detected; resolve their owning launches before driving')
+            raise RuntimeError('Expected exactly one motor publisher and one UART subscriber, with no duplicate motor process in the container')
     if not ros.wait(lambda: ros.arm is not None, 1): launch('arm', arm_command(mode), mode)
     if not ros.wait(lambda: ros.arm is not None, 8):
         print('ARM BLOCKED: no lifecycle status; inspect arm.log. Independent DRIVE remains available.')

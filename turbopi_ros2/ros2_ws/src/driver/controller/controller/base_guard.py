@@ -38,13 +38,22 @@ class BaseCommandGuard:
         if not self.enabled:
             raise ValueError("base disabled or stopped; explicit enable required")
         try:
-            if len(values) != 3 or any(not math.isfinite(value) or abs(value) > self.maximum[i] for i, value in enumerate(values)):
-                raise ValueError("base command is invalid or exceeds configured speed limits")
-            if not math.isfinite(stamp) or not self.boundary_wall < stamp <= wall_now or stamp <= self.last_stamp:
-                raise ValueError("base stamp must be fresh, monotonic and follow enable")
+            if len(values) != 3:
+                raise ValueError("expected forward, lateral and yaw velocities")
+            for axis, value, limit in zip(("forward", "lateral", "yaw"), values, self.maximum):
+                if not math.isfinite(value) or abs(value) > limit:
+                    raise ValueError(f"{axis} velocity {value!r} is outside [-{limit}, {limit}]")
+            if not math.isfinite(stamp):
+                raise ValueError("base timestamp is not finite")
+            if stamp > wall_now:
+                raise ValueError(f"base stamp is {(stamp-wall_now)*1000:.1f} ms ahead of Pi UTC; check Windows/Pi clocks")
+            if stamp <= self.boundary_wall:
+                raise ValueError(f"base stamp predates or equals enable boundary by {(self.boundary_wall-stamp)*1000:.1f} ms; check clocks or queued commands")
+            if stamp <= self.last_stamp:
+                raise ValueError(f"non-increasing base stamp {stamp:.9f} (previous {self.last_stamp:.9f})")
             age = wall_now - stamp
             if age >= self.timeout:
-                raise ValueError("base command is stale")
+                raise ValueError(f"base stamp is stale: {age*1000:.1f} ms old (limit {self.timeout*1000:.1f} ms)")
             self.target = tuple(values)
             self.deadline = now + self.timeout - age
             self.last_stamp = stamp

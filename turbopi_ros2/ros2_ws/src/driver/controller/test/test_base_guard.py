@@ -41,3 +41,15 @@ class BaseGuardTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.guard.command((.1, 0, 0), .2, 10.2, 10.1)
         self.assertEqual(self.guard.tick(.3, .1), (0, 0, 0))
+
+    def test_exact_limits_accepted_but_float32_roundup_and_clock_skew_stop(self):
+        self.guard.enable(True, 0, 10)
+        self.guard.command((.3, -.2, 1.0), .1, 10.1, 10.1)
+        with self.assertRaisesRegex(ValueError, "forward velocity"):
+            self.guard.command((.30000001192092896, 0, 0), .2, 10.2, 10.2)
+        self.assertFalse(self.guard.enabled)
+        for stamp, reason in ((10.19, "enable boundary"), (10.31, "ahead of Pi UTC")):
+            self.guard.enable(True, .2, 10.2)
+            with self.assertRaisesRegex(ValueError, reason):
+                self.guard.command((0, 0, 0), .3, 10.3, stamp)
+            self.assertFalse(self.guard.enabled)
