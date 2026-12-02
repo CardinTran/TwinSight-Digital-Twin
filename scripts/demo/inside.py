@@ -156,10 +156,7 @@ def motor_processes():
     return found
 
 
-def start(ros, mode):
-    # Mode cannot silently switch while any owned process is running.
-    if any(owned(r) and r['mode'] != mode for r in registry().values()):
-        raise RuntimeError('Run stop.sh before changing real/mock mode')
+def start_base(ros, mode):
     nodes = ros.nodes()
     motors = ros.node.get_publishers_info_by_topic(MOTOR_TOPIC)
     guarded = ros.wait(lambda: ros.base is not None, 2)
@@ -206,8 +203,19 @@ def start(ros, mode):
                 len(ros.node.get_subscriptions_info_by_topic(MOTOR_TOPIC)) != 1 or len(motor_processes()) > 1):
             ros.call('/base/stop', required=False)
             raise RuntimeError('Expected exactly one motor publisher and one UART subscriber, with no duplicate motor process in the container')
+
+
+def start(ros, mode, arm_only=False):
+    # Mode cannot silently switch while any owned process is running.
+    if any(owned(r) and r['mode'] != mode for r in registry().values()):
+        raise RuntimeError('Run stop.sh before changing real/mock mode')
+    if arm_only:
+        print('ARM-only: immobilize the chassis. Existing motor services are left under their current owner.')
+    else:
+        start_base(ros, mode)
     if not ros.wait(lambda: ros.arm is not None, 1): launch('arm', arm_command(mode), mode)
     if not ros.wait(lambda: ros.arm is not None, 8):
+        if arm_only: raise RuntimeError('Arm controller unavailable; inspect arm.log')
         print('ARM BLOCKED: no lifecycle status; inspect arm.log. Independent DRIVE remains available.')
     else:
         if ros.arm['mode'] != mode: raise RuntimeError('Existing arm hardware mode does not match')
@@ -221,7 +229,8 @@ def start(ros, mode):
         launch('endpoint', ['ros2', 'launch', 'ros_tcp_endpoint', 'endpoint.py'], mode)
         if not ros.wait(lambda: '/UnityEndpoint' in ros.nodes(), 8): raise RuntimeError('Endpoint failed; see endpoint.log')
     status(ros)
-    print('Started with motion disabled. ARM requires commissioned files and ready.sh. DRIVE requires X then left grip in Unity.')
+    print('Started with motion disabled. ARM requires commissioned files and ready.sh.')
+    if not arm_only: print('DRIVE requires X then left grip in Unity.')
 
 
 def status(ros):
@@ -243,7 +252,7 @@ def status(ros):
         print('Saved REAL calibration INVALID; ARM inhibited:', exc)
 
 
-def ready(ros):
+def ready(ros, arm_only=False):
     if not ros.wait(lambda: ros.arm is not None, 4): raise RuntimeError('Start the arm first')
     mock = ros.arm['mode'] == 'mock'
     joints, config, problems = configuration(mock)
@@ -251,7 +260,9 @@ def ready(ros):
     print('Required supported cradle PARK [rad]:', dict(zip(joints, config['profiles']['PARK'])))
     if config['profiles']['HOME'] != config['profiles']['PARK']:
         print('Initialization also moves along validated HOME trajectory:', config['profiles']['HOME'])
-    if input('Confirm supply voltage/polarity/current verified, arm physically matches PARK and cradle bears shoulder/elbow load. Type SUPPORTED: ') != 'SUPPORTED':
+    confirmation = 'Confirm supply voltage/polarity/current verified, arm physically matches PARK and cradle bears shoulder/elbow load.'
+    if arm_only: confirmation += ' Confirm the chassis is physically immobilized and drive controls are disabled.'
+    if input(confirmation + ' Type SUPPORTED: ') != 'SUPPORTED':
         raise RuntimeError('No physical support confirmation')
     record = registry().get('arm', {})
     if owned(record) and record['digest'] != digest():
@@ -265,7 +276,7 @@ def ready(ros):
     elif not owned(record):
         raise RuntimeError('ready.sh requires demo-owned arm so loaded calibration provenance is known')
     ros.heart = True
-    ros.call('/base/stop')
+    if not arm_only: ros.call('/base/stop')
     if ros.arm['state'] == 'UNKNOWN': ros.call('/arm/confirm_parked', True)
     elif ros.arm['state'] != 'PARKED': raise RuntimeError('Expected UNKNOWN/PARKED. Inspect lifecycle; do not infer current physical pose.')
     ros.call('/arm/initialize')
@@ -335,7 +346,13 @@ def check():
     if arm_error or problems: raise RuntimeError('Arm checks incomplete; independent wheel startup remains available')
 
 
-def stop(ros):
+def stop(ros, arm_only=False):
+    if arm_only:
+        arm_ok = ros.call('/arm/stop', required=False)
+        for key in ('endpoint', 'arm'): terminate(key)
+        if not arm_ok: raise RuntimeError('Arm stop acknowledgement unavailable; verify motion has ceased and keep the arm supported')
+        print('Arm demo stopped. Prior PCA PWM may persist; support the arm before removing servo power.')
+        return
     base_ok = ros.call('/base/stop', required=False)
     ros.call('/arm/stop', required=False)
     # Stop sources/endpoint first. Keep UART/base alive if zero could not be acknowledged.
@@ -349,6 +366,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('action', choices=('check', 'start', 'calibrate', 'ready', 'status', 'stop'))
     parser.add_argument('--mock', action='store_true')
+    parser.add_argument('--arm-only', action='store_true', help='Operate the arm and endpoint without a base controller')
     parser.add_argument('--joint')
     parser.add_argument('--pulse-us', type=float)
     parser.add_argument('--min-us', type=float)
@@ -359,10 +377,10 @@ def main():
     ros = Ros()
     try:
         if opts.joint: bench(opts, ros)
-        elif opts.action == 'start': start(ros, 'mock' if opts.mock else 'real')
-        elif opts.action == 'ready': ready(ros)
+        elif opts.action == 'start': start(ros, 'mock' if opts.mock else 'real', opts.arm_only)
+        elif opts.action == 'ready': ready(ros, opts.arm_only)
         elif opts.action == 'status': status(ros)
-        elif opts.action == 'stop': stop(ros)
+        elif opts.action == 'stop': stop(ros, opts.arm_only)
     finally: ros.close()
 
 

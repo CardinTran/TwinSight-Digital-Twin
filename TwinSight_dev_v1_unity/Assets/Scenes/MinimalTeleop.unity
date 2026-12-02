@@ -2496,9 +2496,11 @@ MonoBehaviour:
   trackingSpace: {fileID: 405340017}
   hud: {fileID: 1669493506}
   explicitMock: 0
+  armOnly: 1
+  chassisImmobilized: 0
   physicalGeometryConfirmed: 0
   showFallbackArm: 0
-  handScale: 0.5
+  handScale: 0.1
 --- !u!4 &1576993295
 Transform:
   m_ObjectHideFlags: 0

@@ -1,5 +1,39 @@
 # TwinSight physical demonstration
 
+## Arm-only VR demo
+
+`MinimalTeleop.unity` now defaults to ARM only. Immobilize the chassis and make sure other drive controls are disabled before enabling the arm. The Unity client uses arm status and services independently of the wheel stack.
+
+**Already deployed and running.** If the Pi has the arm lifecycle status fields and the previous Humble endpoint repair, the Unity update alone is enough. If the arm is already READY, go straight to Unity. Otherwise, with Unity out of Play Mode, run the existing `bash ~/twinsight-demo/ready.sh` on the Pi when the base stop service is available. This still requires the verified supported PARK and commissioned calibration. Use the standalone commands below if the wheel stack is absent.
+
+**Standalone Pi startup or an older endpoint.** Exit Unity Play Mode. For a running full demo, first use its existing `bash ~/twinsight-demo/stop.sh` on the Pi after supporting the arm. From the updated MacBook checkout, run `bash scripts/demo/deploy.sh`. On the Pi host:
+
+```bash
+bash ~/twinsight-demo/start.sh --arm-only
+bash ~/twinsight-demo/ready.sh --arm-only
+bash ~/twinsight-demo/ros.sh topic echo /arm/lifecycle --once
+```
+
+The standalone option starts only the arm and endpoint and leaves any factory services under their current owner. If the endpoint is external or reused, restart it through its owning service to load the previous Humble Trigger fix. No new Pi arm firmware, ROS topics or services are required. If calibration is unverified, follow section B first. Confirm physical arrival after `ready.sh` reports READY.
+
+**Unity Inspector, before Play.** Open only `TwinSight_dev_v1_unity/Assets/Scenes/MinimalTeleop.unity`. On **Minimal teleoperation → Minimal Teleop**, set **Arm Only** on, **Explicit Mock** off, and **Hand Scale** to **0.1**. Set **Chassis Immobilized** only after physically immobilizing the chassis. Set **Physical Geometry Confirmed** only after verifying the actual CAD-to-joint mapping. Set **Show Fallback Arm** off for Link passthrough or on for the opaque, lit CAD view. For the opaque view, use an observer with direct sight of the arm and access to the physical cutoff. The CAD view follows the local IK model and has no live physical image or measured pose. The ROS Connection stays at `192.168.149.1:10000`.
+
+For passthrough, use the Meta OpenXR runtime and enable **Developer Runtime Features** and **Passthrough over Meta Quest Link** in the Link PC app, then restart Unity. The scene uses a transparent camera, AR Camera Manager and the already enabled Standalone Meta passthrough feature. Check the image inside the headset. [Meta Quest Link passthrough setup](https://developers.meta.com/vr/documentation/unity/unity-passthrough-use-over-link/)
+
+**Test without load.** Press Play with the Game view focused. Check that the HUD shows ROS-TCP connected, all tracked devices, arm READY, valid calibration and confirmed geometry. Release both grips, then press **X**. Expect a successful SetBool reply and a fresh TELEOPERATION status. The HUD reports the actual local arm transmit rate with a target of 20 Hz. Hold **right grip** without moving first and verify the arm stays in place. Move the hand slightly, then deliberately move the right trigger to test gradual gripper travel. Release grip to hold, then press **B or Y** and verify that command publishing stops and the arm holds. Test tracking and link loss with the arm supported at rest before testing them in motion. After recovery, a fresh X press is required.
+
+The existing calibrated angle, velocity and acceleration limits apply. The demo also bounds the Cartesian target to 4 cm and 20° from the enable pose. Those bounds limit travel and still require actual clearance around the mechanism.
+
+```bash
+bash ~/twinsight-demo/ros.sh topic echo /arm/joint_commands --once
+bash ~/twinsight-demo/ros.sh topic echo /arm/lifecycle --once
+docker exec TurboPi tail -n 50 /home/ubuntu/twinsight-demo/arm.log
+```
+
+An immediate stop used to be possible because the Unity active-arm check also required fresh `/base/status`. That condition and the base stop-acknowledgement gate are excluded in arm-only mode. If X still fails, use the HUD for the stop reason and check the arm log for a rejected stamp or watchdog expiry. Keep Windows and Pi UTC synchronized. The Pi still rejects commands stamped before the latest lifecycle boundary, in the future, or beyond its command timeout. The Connector uses ROS2 CDR, non-latched queues of one and clears its send queue on connection loss. X and normal B/Y disable use SetBool. The earlier endpoint repair is still needed for the Trigger stop path during an interrupted enable or lifecycle operation.
+
+For shutdown after a standalone start, use `bash ~/twinsight-demo/stop.sh --arm-only` and follow section G for supported power removal. For a full demo start, use the original `bash ~/twinsight-demo/stop.sh`.
+
 ## A. Quick start
 
 **MacBook, repository root (requires SSH, scp, tar; Pi needs no internet):**
@@ -15,7 +49,7 @@
 6. `bash ~/twinsight-demo/ready.sh`
 7. `bash ~/twinsight-demo/status.sh`
 
-**Windows:** Open `TwinSight_dev_v1_unity` in Unity **6000.5.9f1**. Open **only** `Assets/Scenes/MinimalTeleop.unity`, connect Quest Link, press Play. Release both grips, press **X** to enable DRIVE, then hold **left grip** and move a stick. A switches mode; each switch requires grips released and a fresh X press. B or Y stops motion.
+**Windows, optional wheel demo:** Open `TwinSight_dev_v1_unity` in Unity **6000.5.9f1**. Open **only** `Assets/Scenes/MinimalTeleop.unity`, turn **Arm Only** off, connect Quest Link and press Play. Release both grips, press **X** to enable DRIVE, then hold **left grip** and move a stick. A switches mode. Each switch requires grips released and a fresh X press. B or Y stops motion.
 
 **Current physical arm blocker:** this checkout contains no verified servo measurements or commissioned cradle. `check.sh`, `calibrate.sh`, and `ready.sh` deliberately report this and return nonzero. This is not resolved by setting flags without measuring. A failed arm check does **not** prevent explicitly running `start.sh` for independent DRIVE use. No automatic mock fallback exists. Wheel direction, motor watchdog and electrical checks still require physical verification.
 
