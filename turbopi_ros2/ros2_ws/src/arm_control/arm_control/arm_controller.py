@@ -205,6 +205,18 @@ class ArmController(Node):
         self.last_status_at = now
         snapshot = self.lifecycle.snapshot()
         snapshot.update(stamp_sec=time.time(), controller_epoch=self.controller_epoch)
+        # Configuration provenance for the minimal client; these are declarations,
+        # never inferred measurements of physical position or electrical power.
+        snapshot.update(
+            calibration_ready=self.mode == 'mock' or (
+                all(j.verified for j in self.lifecycle.joints.values()) and
+                not self.lifecycle.config['simulation_only'] and
+                all(self.lifecycle.config[k] for k in
+                    ('physically_verified', 'hardware_commissioned', 'activation_validated'))),
+            minimum_rad=[j.min_angle_rad for j in self.lifecycle.joints.values()],
+            maximum_rad=[j.max_angle_rad for j in self.lifecycle.joints.values()],
+            velocity_rad_s=self.lifecycle.config['max_velocity_rad_s'],
+            acceleration_rad_s2=self.lifecycle.config['max_acceleration_rad_s2'])
         low_state = "enabled" if snapshot["motion_enabled"] else "faulted" if self.lifecycle.state == State.FAULT else "disabled"
         self.status.publish(String(data=self.mode+" "+low_state))
         encoded = json.dumps(snapshot, allow_nan=False)

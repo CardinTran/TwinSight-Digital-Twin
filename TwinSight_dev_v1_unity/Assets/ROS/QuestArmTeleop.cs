@@ -27,6 +27,8 @@ public class QuestArmTeleop : MonoBehaviour
     public MotionSession Session { get; private set; } = new MotionSession();
     public RobotTransport Transport { get; private set; }
     public RobotFeedback Feedback => Transport ? Transport.Feedback : null;
+    public string HeadTrackingStatus => paused ? "App paused" : !focused ? "Game view unfocused" :
+        inputSource is QuestControllerInput quest ? quest.HeadTrackingStatus : "Pose source untracked";
     public LifecycleSnapshot Lifecycle => Transport ? Transport.Lifecycle : LifecycleSnapshot.Unsupported();
     public string LifecycleRequestStatus { get; private set; } = "Confirm supported PARK before initialization";
     public TeleopInputFrame LastInput { get; private set; }

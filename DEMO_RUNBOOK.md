@@ -1,0 +1,179 @@
+# TwinSight physical demonstration
+
+## A. Quick start
+
+**MacBook, repository root (requires SSH, scp, tar; Pi needs no internet):**
+
+1. `bash scripts/demo/deploy.sh`
+2. `ssh pi@192.168.149.1`
+
+**Pi host, after battery restoration and electrical inspection:**
+
+3. `bash ~/twinsight-demo/check.sh`
+4. `bash ~/twinsight-demo/start.sh`
+5. `bash ~/twinsight-demo/calibrate.sh`
+6. `bash ~/twinsight-demo/ready.sh`
+7. `bash ~/twinsight-demo/status.sh`
+
+**Windows:** Open `TwinSight_dev_v1_unity` in Unity **6000.5.9f1**. Open **only** `Assets/Scenes/MinimalTeleop.unity`, connect Quest Link, press Play. Release both grips, press **X** to enable DRIVE, then hold **left grip** and move a stick. A switches mode; each switch requires grips released and a fresh X press. B or Y stops motion.
+
+**Current physical arm blocker:** this checkout contains no verified servo measurements or commissioned cradle. `check.sh`, `calibrate.sh`, and `ready.sh` deliberately report this and return nonzero. This is not resolved by setting flags without measuring. A failed arm check does **not** prevent explicitly running `start.sh` for independent DRIVE use. No automatic mock fallback exists. Wheel direction, motor watchdog and electrical checks still require physical verification.
+
+`start.sh` never confirms PARK, opens the PCA driver, enables PWM or enables driving. `ready.sh` explicitly enables supported servo holding and completes HOME; VR teleoperation remains disabled until X. The existing lifecycle activates six channels sequentially after commissioning; this is **not** atomic output enable.
+
+The currently open original workspace has unsaved operator changes. Preserve those separately before closing it. Do not press Play with both original and minimal scenes loaded.
+
+## B. First physical calibration
+
+1. Support the entire unloaded arm, especially shoulder/elbow, immobilize the chassis, and provide a physical actuator cutoff. Check voltage **at servo terminals**, polarity, common ground, regulation, wiring/fusing and measured available current against the actual six servo variants. The 2-cell battery/RasAdapter is not proof of a suitable servo supply. Stop on Pi reset, sag, heating or unexpected movement; fix the electrical cause.
+2. `bash ~/twinsight-demo/stop.sh`
+3. `bash ~/twinsight-demo/calibrate.sh`
+4. The wrapper prints channel mapping, configured PARK and missing declarations. All shipped pulses, offsets, limits and profiles are **examples**, not calibration. No old per-joint ROS reference route can bypass lifecycle preflight.
+5. Test **one unloaded/disconnected-from-load servo** at a time. Disconnect the other five servo leads and keep the mechanism mechanically supported. Obtain approved electrical pulse bounds from actual specifications/measurements. The bench wrapper uses the existing PCA driver, resets all outputs, energizes only the chosen channel, then disables that channel on Enter/Ctrl-C. Never run it concurrently with the arm ROS node or another PCA writer. Avoid hard stops.
+
+   Enter measured values when prompted, then invoke the test (Pi host, one line):
+
+   `read -r -p 'Joint name: ' joint; read -r -p 'Approved pulse us: ' pulse; read -r -p 'Approved min us: ' low; read -r -p 'Approved max us: ' high; bash ~/twinsight-demo/calibrate.sh --joint "$joint" --pulse-us "$pulse" --min-us "$low" --max-us "$high"`
+
+6. Record measured pulse/angle pairs, sign and conservative safe range for each servo. Edit persistent host files:
+
+   `nano ~/twinsight-demo/config/arm_calibration.yaml`
+
+   Existing exact schema: `name`, `channel`, `servo_model`, `min_pulse_us`, `max_pulse_us`, `reference_pulse_us`, `pulse_us_per_rad`, `zero_offset_rad`, `inverted`, `min_angle_rad`, `max_angle_rad`, `home_rad`, `max_velocity_rad_s`, `verified`. Angles are radians. Scale is positive; `inverted` supplies direction. Preserve previously measured values. Mark `verified: true` only for joints actually measured and verified. Loader rejects duplicate channels/names, missing joints, invalid pulse/radian limits and invalid home.
+
+7. Fabricate/choose a real compact, repeatable load-bearing cradle with cable clearance and margin from hard limits. Measure its six angles against the calibrated CAD joint frames. Edit:
+
+   `nano ~/twinsight-demo/config/arm_lifecycle.json`
+
+   Keep existing schema/model/order. Set measured `profiles.PARK`, `profiles.HOME`, `profiles.TEST` and approved velocity/acceleration limits. For today's supported startup, use **HOME equal to the measured PARK** where mechanically appropriate, eliminating startup travel. The shipped all-zero PARK is unverified and does not describe a physical cradle. Validate the assembled supported activation procedure, voltage/current behavior and gravity-sensitive holding before setting `simulation_only: false`, `physically_verified: true`, `hardware_commissioned: true`, `activation_validated: true`. These are operator commissioning records, not automatic sensor results. No per-joint gravity field exists in the strict calibration schema; lifecycle holds **all** last validated PWM on stop/fault and requires support before release.
+
+8. `bash ~/twinsight-demo/calibrate.sh` validates saved configuration without moving anything. Then `bash ~/twinsight-demo/start.sh`, physically place the unpowered arm in PARK, and `bash ~/twinsight-demo/ready.sh`. Type `SUPPORTED` only when the cradle actually bears the arm and angles match. Initialization is `confirm_parked` → `initialize` → asynchronous HOME → READY. The wrapper supplies a bounded heartbeat during initialization. Visually confirm arrival; estimated joint states cannot prove physical arrival. It intentionally leaves teleoperation disabled in READY, avoiding a command-watchdog fault before Unity connects.
+9. Verify actual CAD pivots, joint directions, tool point and robot/controller mounting mapping. In the minimal scene's **Minimal teleoperation** component set **Physical Geometry Confirmed** only after these checks. The server's measured angle/velocity/acceleration limits are copied into the existing IK model on fresh status; no odometry or physical arm tracker is needed. Geometric errors are not fixed by calibration flags.
+
+Host configuration survives deployment and container restart. Each wrapper copies it into `/home/ubuntu/twinsight-demo/config`. If files changed while the demo arm was UNKNOWN, `ready.sh` reloads its owned arm process safely. It refuses to reload a holding or uncertain pose. Never edit/restart configuration on a loaded arm. Back up host `config` after commissioning; no script writes measured values for you.
+
+## C. Normal startup after calibration
+
+With the same mechanical assembly, physically place the **unpowered** arm into the supported PARK cradle, then restore power. On the Pi host:
+
+1. `bash ~/twinsight-demo/check.sh`
+2. `bash ~/twinsight-demo/start.sh`
+3. `bash ~/twinsight-demo/ready.sh`
+4. `bash ~/twinsight-demo/status.sh`
+
+Skip `calibrate.sh` when valid saved calibration still matches the assembly. Do not redeploy for every startup. `ready.sh` asks for physical confirmation every time; PCA PWM servos provide no absolute startup feedback. Already READY is not another supported startup: inspect status instead of rerunning initialization.
+
+## D. Unity / Quest Link
+
+Scene: `TwinSight_dev_v1_unity/Assets/Scenes/MinimalTeleop.unity`. Original scenes remain intact. The scene reuses the existing tracked XR rig, `QuestControllerInput`, `ArmPreviewIK`, CAD prefab and ROS message construction. The CAD hierarchy is hidden and used only for kinematics; no digital-twin synchronization, video, environment, IMU or odometry is required. Open this scene **alone** before Play.
+
+Windows PC VR, not Android: XR Plug-in Management → Windows/Mac/Linux → **OpenXR**, initialize XR on startup. OpenXR → Standalone → **Oculus Touch Controller Profile**, Meta Quest feature group and **Meta Quest: Camera (Passthrough)**. The checkout already has the Standalone loader and passthrough feature enabled. Use the Meta Horizon Link app's active OpenXR runtime, connect USB Link and wear the headset. Keep Unity's Game view focused; focus/tracking loss inhibits motion.
+
+ROS Connection object: `192.168.149.1:10000`, connect on startup; no TF listening. Windows and Pi clocks must agree within about 50 ms for the existing fresh-stamped command checks. Domain defaults to **0**; use the same `ROS_DOMAIN_ID` for every Pi invocation if changing it. Endpoint and control nodes run in the same container/domain. No DDS connection to Windows is required.
+
+| Input | Function |
+|---|---|
+| X (left primary) | Explicit enable, both grips released |
+| A (right primary) | DRIVE ↔ ARM; stops current mode, requires fresh enable |
+| B (right secondary), Y (left secondary) | Software stop motion; preserve safe arm holding |
+| Left grip + left stick | DRIVE forward/reverse/strafe |
+| Left grip + right stick X | DRIVE yaw |
+| Right grip + relative right-hand pose | ARM movement/orientation; reference captured on each grip press |
+| Right trigger while right grip held | Gripper between calibrated limits |
+| Release deadman | DRIVE sends zero; ARM retains last accepted target |
+
+DRIVE starts disabled. Speeds use existing limits: forward 0.3 m/s, lateral 0.2 m/s, yaw 1 rad/s; first validate with wheels lifted and very small stick input. No arm commands publish in DRIVE. Entering ARM stops the base, requires fresh arm READY/calibration/geometry and waits for stop acknowledgements before accepting enable. No nonzero wheel command publishes in ARM. ARM uses the current commanded estimate as the starting target, relative hand motion, the existing IK rate limits and existing gripper joint routing. Rejected IK targets hold the previous accepted target. Tracking/link/stale status inhibits input and needs deliberate enable after recovery.
+
+**Passthrough investigation completed using installed SDK docs and Meta documentation.** Meta OpenXR 2.5.1 explicitly supports Link in Editor. The minimal scene includes ARSession/ARInputManager and ARCameraManager with transparent camera background. Enable **Developer runtime features** and **Passthrough over Meta Horizon Link** in the Link PC app's Developer tab (some releases: Settings → Beta); installed Unity docs also request Spatial data over Link. Restart Unity after runtime settings change. Passthrough is visible **inside the headset**, not Unity Game view. Hardware/runtime rendering is unverified. See [Meta: passthrough over Link](https://developers.meta.com/vr/documentation/unity/unity-passthrough-use-over-link/).
+
+If Link passthrough fails, stop after 10 minutes. Use a supervised VR-only fallback: on **Minimal teleoperation**, enable **Show Fallback Arm** before Play, disable the Main Camera's ARCameraManager, set the camera background opaque and keep an observer with direct sight of the physical robot. This uses existing CAD rendering and controller IK; it supplies **no** live physical image. Do not operate an unseen robot without that observer. Alternatively, remain at the desktop for physical inspection/calibration; desktop input in the minimal hardware scene is deliberately disabled. No custom camera system is required.
+
+## E. Hardware and ROS contract
+
+| Channel | Joint | Configured servo (physical labels unverified) |
+|---|---|---|
+| 0 | base_joint | DS3218 |
+| 1 | shoulder_joint | DS3235 |
+| 2 | elbow_joint | DS3218 |
+| 3 | wrist_pitch_joint | MG996R |
+| 4 | wrist_roll_joint | MG996R |
+| 5 | gripper_joint | MG996R |
+
+Existing assignments preserved. PCA9685: bus **1**, address **64 / 0x40**, nominal **50 Hz**, unmeasured default oscillator estimate 25 MHz. Pi GPIO2=SDA, GPIO3=SCL. Check logic voltage and common ground. Other observed addresses 0x28, 0x70, 0x77 do not establish arm readiness; IMU/camera are optional. A register read at 0x40 establishes communication only, not device identity, pulse accuracy or power safety. The PCA is reserved for this arm: its driver constructor resets all 16 channels.
+
+Container `TurboPi`, Humble `/opt/ros/humble`, workspace `/home/ubuntu/ros2_ws`. Set `TWINSIGHT_CONTAINER=...` explicitly if the actual container differs; wrappers never create or replace a container. Host networking or an existing host mapping for TCP 10000 is required. `check.sh` prints Docker networking/device configuration. Container must have `/dev/i2c-1` and existing UART access; do not recreate it blindly. The existing UART motor-controller node may publish its own IMU data but no external IMU is required.
+
+| Interface | ROS type | Usage |
+|---|---|---|
+| /base/cmd_vel_stamped | geometry_msgs/msg/TwistStamped | Current guarded mecanum input; queue 1, reliable/volatile |
+| /base/status | std_msgs/msg/String | Real/mock, enabled/stopped/watchdog status; 30 Hz |
+| /base/enable, /base/stop | std_srvs/srv/SetBool, Trigger | Deliberate enable and immediate zero/latch |
+| /arm/joint_commands | sensor_msgs/msg/JointState | Fresh UTC stamp; named joint radians; queue 1 |
+| /arm/lifecycle | std_msgs/msg/String (JSON) | Authoritative mode/state/configuration/fault/estimates; 5 Hz, reliable/transient-local |
+| /arm/heartbeat | std_msgs/msg/String | Fresh increasing Unix seconds, 20 Hz from Unity |
+| /arm/confirm_parked | std_srvs/srv/SetBool | Explicit physical support confirmation |
+| /arm/initialize | std_srvs/srv/Trigger | Validated activation and HOME trajectory |
+| /arm/enable | std_srvs/srv/SetBool | Enable TELEOPERATION / disable to READY holding |
+| /arm/stop | std_srvs/srv/Trigger | Latches FAULT when outputs active; preserves prior PWM |
+| /ros_robot_controller/set_motor_speeds | ros_robot_controller_msgs/msg/MotorsSpeedControl | Existing mecanum → UART controller; do not publish alongside it |
+
+**Intentional interface correction:** the current branch disables legacy `/cmd_vel` (`Twist`) unless `accept_legacy_cmd_vel=true`. The demo uses the existing **stamped** route instead of weakening it. It reaches the same existing motor controller and supports mecanum motion. No extra ROS package or competing `/cmd_vel` bridge is added. Robot-side base watchdog is 0.5 seconds; arm command timeout is configured (example 0.5 seconds), operator timeout example 1 second. This protects communication loss while ROS runs; firmware cutoff/watchdog and a frozen Pi still need physical verification.
+
+Endpoint subscriptions are reliable/volatile by default and match the reliable arm publisher; lifecycle publishes periodically, so no retained-message dependency exists. Endpoint port is verified in repository `ROS-TCP-Endpoint/launch/endpoint.py`: **10000**, bind **0.0.0.0**.
+
+`deploy.sh` builds only `arm_control`, `controller`, `ros_tcp_endpoint`, backs up replaced source directories inside `/home/ubuntu/twinsight-demo-backup/<timestamp>`, preserves existing arm-package configuration and external demo measurements, and leaves other packages/container configuration intact. Existing `ros_robot_controller`, its messages, SDK, PyYAML and (for arm I2C) smbus2 must already be available; no Pi internet or dependency installation is attempted. Stop existing demo processes before deploying. It refuses ambiguous duplicate package locations. If an old unguarded chassis is already publishing, startup refuses to run a second driver; identify its owning launch/service and stop it explicitly.
+
+Explicit mock only: `bash ~/twinsight-demo/start.sh --mock`, then check **Explicit Mock** on the Unity component. This uses existing arm/mock-base implementations. Mock startup refuses physical motor infrastructure in the same graph. Real mode never falls back to mock.
+
+## F. Troubleshooting
+
+All `ros.sh` commands below run on the **Pi host**, source the existing container workspace and time out after eight seconds. Bounded `topic echo` timeout on missing messages is intentional. Substitute the actual container name where necessary.
+
+| Problem | One-line diagnostic / recovery |
+|---|---|
+| SSH failure (MacBook) | `ssh -vv -o ConnectTimeout=5 pi@192.168.149.1` |
+| Docker container missing/stopped | `docker ps -a --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'` — if present and stopped: `docker start TurboPi`; do not create a replacement |
+| Package unavailable | `bash ~/twinsight-demo/ros.sh pkg prefix arm_control` — redeploy from MacBook if absent |
+| Missing PCA / I2C permission | `bash ~/twinsight-demo/check.sh` — reads MODE1 only; inspect exact error |
+| Device mapping / privileges | `docker inspect -f 'Devices={{json .HostConfig.Devices}} Privileged={{.HostConfig.Privileged}}' TurboPi` |
+| Host I2C permissions | `ls -l /dev/i2c-1` — correct established container device/group access; do not reset a holding PCA or blindly chmod devices |
+| ROS-TCP unavailable (Windows PowerShell) | `Test-NetConnection 192.168.149.1 -Port 10000` |
+| Endpoint log | `docker exec TurboPi tail -n 40 /home/ubuntu/twinsight-demo/endpoint.log` |
+| UNKNOWN lifecycle | `bash ~/twinsight-demo/ready.sh` — requires commissioned config and actual supported PARK |
+| Calibration invalid | `bash ~/twinsight-demo/calibrate.sh` — edit measured host config fields, do not toggle verification as a bypass |
+| Arm disabled | `bash ~/twinsight-demo/status.sh` — READY needs A→ARM, grips released, X, then right grip; confirm geometry gate |
+| No wheels | `bash ~/twinsight-demo/ros.sh topic info -v /ros_robot_controller/set_motor_speeds` — expect one guarded chassis publisher and motor-controller subscriber; X + left grip required |
+| Competing chassis / auto nodes | `bash ~/twinsight-demo/ros.sh node list` — inspect their actual owning service/launch before stopping it; no blanket ROS kill |
+| Watchdog / stopped base | `bash ~/twinsight-demo/ros.sh topic echo /base/status --once` — recover connection/tracking, release grips, press X again |
+| No gripper | `bash ~/twinsight-demo/ros.sh topic echo /arm/joint_commands --once` — ARM + right grip + trigger; inspect gripper_joint, channel 5 and physical linkage |
+| Controller tracking | `bash ~/twinsight-demo/status.sh` confirms robot side; in Windows check Link, wear headset, focus Game view; release grips and press X after recovery |
+| Passthrough unsupported | `bash ~/twinsight-demo/stop.sh` before changing to the supervised fallback described in D |
+| Power instability | `vcgencmd get_throttled` on Pi if installed; stop, support arm, measure supply, fix regulation/current/wiring before resuming |
+| Clock mismatch (Pi) | `date -u +%s.%N` — compare Windows `[DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()`; correct clock synchronization before driving |
+| Fault detail | `bash ~/twinsight-demo/ros.sh topic echo /arm/fault --once` |
+
+FAULT recovery is deliberately explicit. Physically support the arm first, inspect/fix the cause, then (Pi host):
+
+1. `bash ~/twinsight-demo/ros.sh service call /arm/confirm_support std_srvs/srv/SetBool '{data: true}'` — **releases PWM** in FAULT; support is mandatory.
+2. `bash ~/twinsight-demo/ros.sh service call /arm/reset_fault std_srvs/srv/Trigger '{}'`
+3. Place the now-unpowered/supported arm at measured PARK and `bash ~/twinsight-demo/ready.sh`.
+
+If `reset_fault` still rejects, inspect its actual response and status; do not force-enable. No automatic park is attempted from an unknown/faulted physical pose.
+
+## G. Safe shutdown
+
+Release grips and press B/Y. On the Pi host:
+
+`bash ~/twinsight-demo/stop.sh`
+
+This requests robot-side zero wheel velocity and latched arm stop, then stops only processes whose saved PID and ownership token match demo startup. It does not kill unrelated ROS services, shut down Docker, park an unknown arm or release gravity-sensitive holding PWM. If wheel stop acknowledgement is missing, base/motor processes are retained for watchdog/inspection and the command reports failure.
+
+**PCA PWM can persist after the arm process exits.** Support the arm mechanically, safely remove servo power according to the verified electrical procedure, then place it in its measured unpowered cradle. Never pull power from an unsupported shoulder/elbow. Once safe, shut down Pi normally with `sudo shutdown -h now`, wait for shutdown and switch off robot power. B/Y and this script are software stop-motion controls, not a hardware emergency stop.
+
+## Offline verification and limits
+
+Verified locally: all 49 existing arm calibration/controller/driver/lifecycle unit tests pass; all 4 existing base guard tests pass; Python AST and all nine Bash syntax checks pass. The saved example configuration loads successfully and still reports all six joints plus four commissioning conditions blocking REAL activation. Initial test attempts exposed a missing global PyYAML and sandbox temp permissions; rerun used the existing repository venv and approved execution. Unity compiled the new components in the existing 6000.5.9f1 Editor and generated the separate scene. The final runtime C# revisions also compile successfully using Unity's bundled Roslyn compiler and the project's actual Editor response file, writing separate validation DLLs under Library. No original scene was saved/overwritten. No commits or pushes.
+
+Not verified physically: SSH/network, actual Docker/workspace contents, colcon build on Humble, I2C/UART/servo/power operation, live ROS service timing/QoS, clock agreement, wheel signs and loss-of-link behavior, arm calibration/holding/cradle, gripper mechanics, Quest tracking and Link passthrough rendering. Offline unit tests do not establish any of those. No full Unity Play Mode or live mode-switch/ROS test has been claimed. The initial original scene remains open with unsaved changes; load only MinimalTeleop before running.
+
+Files added: `scripts/demo/{deploy,common,check,start,calibrate,ready,status,stop,ros}.sh`, `scripts/demo/inside.py`, `scripts/demo/.gitignore`, `scripts/demo/.gitattributes`, `scripts/demo/examples/{arm_calibration.yaml,arm_lifecycle.json}`, this runbook, `Assets/ROS/MinimalTeleop.cs`, `Assets/Editor/CreateMinimalTeleop.cs`, `Assets/Scenes/MinimalTeleop.unity` and their Unity `.meta` files. Unity paths here are relative to `TwinSight_dev_v1_unity`. Modified: `turbopi_ros2/ros2_ws/src/arm_control/arm_control/arm_controller.py` adds configuration-readiness/limits to existing lifecycle status. Pre-existing user edits to QuestArmTeleop, TeleopWorkspaceView, QuestControllerInput and project files are preserved.

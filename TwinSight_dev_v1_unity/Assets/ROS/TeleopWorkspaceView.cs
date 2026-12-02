@@ -125,6 +125,7 @@ public class TeleopWorkspaceView : MonoBehaviour
         builder.Append(controls.Status).Append('\n');
         builder.Append("Tracking  head ").Append(input.headTracked ? "OK" : "LOST").Append(" / left ")
             .Append(input.leftTracked ? "OK" : "LOST").Append(" / right ").Append(input.rightTracked ? "OK" : "LOST").Append('\n');
+        if (!input.headTracked) builder.Append("Head: ").Append(controls.HeadTrackingStatus).Append('\n');
         builder.Append("Feedback  ");
         if (feedback == null || !feedback.connected) builder.Append("DISCONNECTED");
         else

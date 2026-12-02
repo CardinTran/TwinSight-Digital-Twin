@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.XR;
 using UnityEngine.InputSystem;
@@ -17,6 +18,8 @@ namespace TwinSight.Teleoperation
         public override string SourceLabel => DesktopActive ? "DESKTOP SIMULATION INPUT" : "Quest controllers";
         bool previousEnable, previousStop, previousMode, previousView, previousRecenter;
         bool xrObserved;
+        readonly List<XRNodeState> headNodes = new List<XRNodeState>();
+        public string HeadTrackingStatus { get; private set; } = "Waiting for input";
         // Losing Link must expose lost tracking, not silently authorize keyboard poses.
         bool DesktopActive => allowDesktopInput && Application.isEditor && !xrObserved && !XRSettings.isDeviceActive;
         public bool DesktopInputActive => DesktopActive;
@@ -24,15 +27,18 @@ namespace TwinSight.Teleoperation
         public override TeleopInputFrame Read()
         {
             xrObserved |= XRSettings.isDeviceActive;
-            if (DesktopActive) return ReadDesktop();
+            if (DesktopActive)
+            {
+                HeadTrackingStatus = "Desktop input";
+                return ReadDesktop();
+            }
             var left = InputDevices.GetDeviceAtXRNode(XRNode.LeftHand);
             var right = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
             var head = InputDevices.GetDeviceAtXRNode(XRNode.Head);
             var frame = new TeleopInputFrame {
-                headTracked = Tracked(head), leftTracked = Tracked(left), rightTracked = Tracked(right),
+                headTracked = ReadHeadTracking(head), leftTracked = Tracked(left), rightTracked = Tracked(right),
                 rightPose = rightController ? new Pose(rightController.position, rightController.rotation) : Pose.identity
             };
-            if(head.TryGetFeatureValue(CommonUsages.userPresence,out bool present) && !present) frame.headTracked=false;
             left.TryGetFeatureValue(CommonUsages.primary2DAxis, out frame.moveStick);
             right.TryGetFeatureValue(CommonUsages.primary2DAxis, out frame.turnStick);
             left.TryGetFeatureValue(CommonUsages.gripButton, out frame.baseClutch);
@@ -47,6 +53,40 @@ namespace TwinSight.Teleoperation
             right.TryGetFeatureValue(CommonUsages.primary2DAxisClick, out bool recenter);
             frame.recenter = Edge(recenter, ref previousRecenter);
             return frame;
+        }
+
+        bool ReadHeadTracking(UnityEngine.XR.InputDevice head)
+        {
+            if (!XRSettings.isDeviceActive)
+            {
+                HeadTrackingStatus = "XR display inactive";
+                return false;
+            }
+            if (head.TryGetFeatureValue(CommonUsages.userPresence, out bool present) && !present)
+            {
+                HeadTrackingStatus = "Headset reports not worn";
+                return false;
+            }
+            if (head.TryGetFeatureValue(CommonUsages.isTracked, out bool tracked))
+            {
+                HeadTrackingStatus = tracked ? "OK" : "Runtime reports untracked";
+                return tracked;
+            }
+
+            // Some runtimes expose the head pose through XR nodes without an isTracked device usage.
+            // Require a live, tracked head or center-eye pose, never a cached camera transform.
+            InputTracking.GetNodeStates(headNodes);
+            foreach (var node in headNodes)
+            {
+                if ((node.nodeType == XRNode.Head || node.nodeType == XRNode.CenterEye) && node.tracked &&
+                    node.TryGetPosition(out _) && node.TryGetRotation(out _))
+                {
+                    HeadTrackingStatus = "OK";
+                    return true;
+                }
+            }
+            HeadTrackingStatus = "No tracked headset pose";
+            return false;
         }
 
         TeleopInputFrame ReadDesktop()
