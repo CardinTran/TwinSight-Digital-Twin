@@ -1,6 +1,10 @@
 """Drive the PCA9685 using its internal clock."""
 
+import fcntl
 import math
+import os
+from pathlib import Path
+import stat
 import time
 
 MODE1, MODE2, PRE_SCALE = 0x00, 0x01, 0xFE
@@ -12,6 +16,48 @@ COUNTS = 4096
 
 class HardwareError(RuntimeError):
     """The driver could not set up or update the board."""
+
+
+class BusOwnership:
+    """Exclusive lease for TwinSight writers in the same device namespace."""
+
+    def __init__(self, bus_id):
+        self.bus_id = bus_id
+        self.path = Path(f"/dev/i2c-{bus_id}")
+        self.fd = None
+
+    def __enter__(self):
+        try:
+            self.fd = os.open(self.path, os.O_RDONLY | os.O_CLOEXEC)
+            fcntl.flock(self.fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as exc:
+            self.__exit__(None, None, None)
+            raise HardwareError(f"Cannot acquire exclusive ownership of {self.path}: {exc}") from exc
+        return self
+
+    def check_other_users(self):
+        """Detect already-open adapter descriptors, including legacy I²C tools."""
+        device = os.fstat(self.fd).st_rdev
+        for process in Path("/proc").glob("[0-9]*"):
+            if process.name == str(os.getpid()):
+                continue
+            try:
+                for descriptor in (process / "fd").iterdir():
+                    try:
+                        info = descriptor.stat()
+                    except FileNotFoundError:
+                        continue
+                    if stat.S_ISCHR(info.st_mode) and info.st_rdev == device:
+                        raise HardwareError(f"{self.path} already open by PID {process.name}")
+            except (FileNotFoundError, ProcessLookupError):
+                continue
+            except PermissionError as exc:
+                raise HardwareError(f"Cannot inspect I²C ownership for PID {process.name}") from exc
+
+    def __exit__(self, *_):
+        if self.fd is not None:
+            fd, self.fd = self.fd, None
+            os.close(fd)
 
 
 def check_channel(channel):
@@ -53,7 +99,7 @@ class PwmTiming:
 
 
 class PCA9685:
-    def __init__(self, bus_id, address, timing, *, bus_factory=None):
+    def __init__(self, bus_id, address, timing, *, bus_factory=None, ownership=None):
         if type(bus_id) is not int or bus_id < 0:
             raise ValueError("i2c_bus must be a nonnegative integer")
         if type(address) is not int or not 0x08 <= address <= 0x77:
@@ -61,10 +107,16 @@ class PCA9685:
         self.address = address
         self.timing = timing
         self.bus = None
+        self.ownership = None
         try:
             if bus_factory is None:
                 from smbus2 import SMBus
                 bus_factory = SMBus
+                if ownership is None:
+                    self.ownership = BusOwnership(bus_id)
+                    self.ownership.__enter__()
+                elif ownership.bus_id != bus_id or ownership.fd is None:
+                    raise HardwareError("invalid adapter ownership")
             self.bus = bus_factory(bus_id)
             self._initialize()
         except (ImportError, HardwareError, OSError) as exc:
@@ -118,9 +170,13 @@ class PCA9685:
 
     def close(self):
         # PWM stays in its last state after the bus closes.
-        if self.bus is not None:
-            bus, self.bus = self.bus, None
-            try:
+        try:
+            if self.bus is not None:
+                bus, self.bus = self.bus, None
                 bus.close()
-            except OSError as exc:
-                raise HardwareError(f"could not close PCA9685 I²C bus: {exc}") from exc
+        except OSError as exc:
+            raise HardwareError(f"could not close PCA9685 I²C bus: {exc}") from exc
+        finally:
+            if self.ownership is not None:
+                ownership, self.ownership = self.ownership, None
+                ownership.__exit__(None, None, None)

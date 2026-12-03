@@ -294,7 +294,8 @@ def calibration():
         print('Saved calibration valid. Skip calibration on subsequent starts if assembly is unchanged.')
         return
     print('BLOCKED:', '; '.join(problems))
-    print('No assembled-arm calibration service exists in this checkout. Do not enable example values.')
+    print('Assembled-arm commissioning: bash ~/twinsight-demo/manual.sh')
+    print('The following unloaded, single-servo procedure is also available.')
     print('1. Verify servo voltage/polarity/current and dedicated PCA board; support entire arm.')
     print('2. Stop demo: bash ~/twinsight-demo/stop.sh. Unplug other five servos; unload the joint being tested.')
     print('3. Use calibrate.sh --joint NAME --pulse-us MEASURED --min-us APPROVED --max-us APPROVED for ONE unloaded servo. Each invocation requests confirmation; outputs are disabled on exit.')

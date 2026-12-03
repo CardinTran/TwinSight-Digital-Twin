@@ -7,7 +7,7 @@ CONTAINER="${TWINSIGHT_CONTAINER:-TurboPi}"
 STAGE="$(mktemp -d)"
 trap 'rm -rf -- "$STAGE"' EXIT
 mkdir -p "$STAGE/packages" "$STAGE/demo/examples"
-cp "$ROOT/scripts/demo/"*.sh "$ROOT/scripts/demo/inside.py" "$STAGE/demo/"
+cp "$ROOT/scripts/demo/"*.sh "$ROOT/scripts/demo/inside.py" "$ROOT/scripts/demo/manual-config.py" "$STAGE/demo/"
 cp -R "$ROOT/scripts/demo/examples/." "$STAGE/demo/examples/"
 cp -R "$ROOT/turbopi_ros2/ros2_ws/src/arm_control" "$STAGE/packages/"
 cp -R "$ROOT/turbopi_ros2/ros2_ws/src/driver/controller" "$STAGE/packages/"
@@ -20,6 +20,8 @@ ssh -o ConnectTimeout=8 "$PI" bash -s -- "$CONTAINER" <<'REMOTE'
 set -euo pipefail
 container="$1"
 cd ~/twinsight-demo
+exec 9>.arm-operation.lock
+flock -n 9 || { echo 'Another TwinSight demo operation is running.' >&2; exit 1; }
 stage="$(mktemp -d)"
 trap 'rm -rf -- "$stage"' EXIT
 tar -xzf payload.tgz -C "$stage"
@@ -47,7 +49,7 @@ for package in arm_control controller ros_tcp_endpoint; do
 done
 colcon build --packages-select arm_control controller ros_tcp_endpoint --symlink-install
 source install/setup.bash
-python3 -c "import rclpy, yaml; import arm_control.arm_controller; import controller.base_guard; import ros_tcp_endpoint"
+python3 -c "import rclpy, yaml; import arm_control.arm_controller, arm_control.manual; import controller.base_guard; import ros_tcp_endpoint"
 echo "Build complete. Existing source backed up at $backup"
 '
 # Adopt existing package calibration only on the very first demo deployment.

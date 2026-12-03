@@ -59,6 +59,71 @@ The currently open original workspace has unsaved operator changes. Preserve tho
 
 ## B. First physical calibration
 
+### Assembled arm over SSH
+
+Run `bash ~/twinsight-demo/manual.sh` on the Pi in an interactive terminal. Stop the existing arm controller through its owning launch or `bash ~/twinsight-demo/stop.sh --arm-only` if the demo owns it. Stop legacy PCA/I²C utilities and other writers on the Pi and in other containers. The manual utility checks visible processes and open adapter descriptors inside TurboPi. TwinSight's real writer, bench utility and manual session share an exclusive adapter lock inside that container. Keep the board dedicated to the arm throughout commissioning.
+
+1. With servo power off, immobilize the chassis and support the entire arm in its physical cradle. Verify the power supply, polarity, ground, wiring, fusing and physical cutoff before restoring servo power. Compare the physical pose to each displayed activation target. The first activation clears prior board outputs, including PWM retained by earlier sessions. Secure every joint before proceeding.
+2. Use **Tab** to select a channel and **X** to activate it with `SUPPORTED`. Jog the active joints progressively. The sixth channel requires the staged activation and six-servo load to be validated before entering `SIX VERIFIED`. Use external measurements to verify the supply under load. The Pi/PCA does not measure servo voltage, current or position.
+3. **A/D** jog base, **W/S** shoulder, **Q/E** elbow, **R/F** wrist pitch, **Z/C** wrist rotation and **T/G** gripper. The first key reduces commanded pulse and the second increases it. **K** reverses the selected pair. **1/2/3** choose 5/10/20 µs per update at up to 10 Hz. SSH key repeat supplies expiring requests. The initial repeat delay can produce a pause after the first step. True simultaneous key state is unavailable over SSH. **Space** clears jog and return requests and waits for repeats to go quiet.
+4. For each joint, jog to a confirmed reference and press **I**. At each validated endpoint, press **L** for lower pulse or **M** for higher pulse, then **J** to enter the measured angle in degrees in the Unity joint frame at that pulse. **O** records whether increasing pulse increases or decreases the model angle. **V** records measured or physically validated velocity and acceleration limits in rad/s and rad/s². Uncommissioned channels default to 1000–2000 µs with activation at 1500 µs. Validate clearance before jogging toward either endpoint. Use **N** and type `CLEARANCE` to save an individually validated window within those bounds. Verified limits can narrow the allowed range, and verified PARK determines the activation target when available. Pulse values are nominal requests using the existing oscillator estimate.
+5. With all six channels holding in the observed load-bearing cradle, press **P** and type `CRADLE`. The candidate PARK and measurements persist. For optional return-path teaching, press **B** at that PARK and type `TEACH`. Jog away in Precision, one joint at a time. At the departure pose, press **Y** and type `REVERSE CLEAR` only after validating clearance and cradle entry for the recorded path in reverse. Repeated **H** replays those steps from the matching command vector. Stop H or press Space to hold. The taught path belongs to the current session and ordinary jogs invalidate an approved path.
+6. At the physically observed supported PARK, press **U** to review the recorded data and fitted conversion. Use ↑/↓ or Page Up/Page Down to scroll. Verify the fit against physical motion and the Unity frame. Type `COMMISSIONED` only after validating the geometry, limits, directions, assembled activation and supply. The utility stages the existing YAML/JSON schemas, with PARK, HOME and TEST at the same cradle. **Esc** exits with PWM retained. **!** offers a separate `RELEASE SUPPORTED` confirmation to turn off PWM and exit after mechanically securing the arm. Software hold and retained PWM require an accessible physical cutoff.
+7. On exit, the wrapper publishes the pair to `~/twinsight-demo/config`, backs up the previous files under `config/backups`, and mirrors the candidate journal. After a disconnect, the next manual or config-aware demo invocation recovers the saved files from the same container. After staging a commissioned pair, motion stays inhibited until exit. The container must be kept until pending writes have synced to the host. Run `bash ~/twinsight-demo/calibrate.sh` to validate the saved pair, then follow the ARM-only startup in section A.
+
+### Manual deployment fallback
+
+Use the normal Mac deployment command `bash scripts/demo/deploy.sh` from the repository. If it is unavailable, run these commands from the Mac checkout:
+
+```bash
+pi=pi@192.168.149.1
+ssh "$pi" 'mkdir -p ~/twinsight-demo/examples ~/twinsight-demo/fallback'
+scp scripts/demo/*.sh scripts/demo/inside.py scripts/demo/manual-config.py "$pi:twinsight-demo/"
+scp scripts/demo/examples/arm_{calibration.yaml,lifecycle.json} "$pi:twinsight-demo/examples/"
+scp turbopi_ros2/ros2_ws/src/arm_control/arm_control/{manual,manual_calibration,pca9685_driver}.py "$pi:twinsight-demo/fallback/"
+ssh -t "$pi"
+```
+
+On the Pi, with the existing arm controller stopped, copy the modules into the existing workspace package and rebuild it:
+
+```bash
+(
+  set -e
+  for module in manual manual_calibration pca9685_driver; do
+    docker cp "$HOME/twinsight-demo/fallback/$module.py" "TurboPi:/home/ubuntu/ros2_ws/src/arm_control/arm_control/$module.py"
+  done
+  docker exec TurboPi bash -c 'set -e; source /opt/ros/humble/setup.bash; cd /home/ubuntu/ros2_ws; colcon build --packages-select arm_control --symlink-install'
+  bash ~/twinsight-demo/manual.sh
+)
+```
+
+To invoke the Python entry point directly with the same configuration and recovery handling, run this in the Pi SSH terminal:
+
+```bash
+(
+  source "$HOME/twinsight-demo/common.sh"
+  prepare_host_config
+  for name in arm_calibration.yaml arm_lifecycle.json; do
+    copy_config "$name" "$MANUAL_DIR"
+  done
+  if [[ -f "$DEMO_DIR/config/manual-candidates.json" ]] &&
+     ! docker exec "$CONTAINER" test -e "$MANUAL_DIR/manual-candidates.json"; then
+    copy_config manual-candidates.json "$MANUAL_DIR"
+  fi
+  status=0
+  docker exec -it "$CONTAINER" bash -c '
+    set -e
+    source /opt/ros/humble/setup.bash
+    source "$1/install/setup.bash"
+    exec python3 -m arm_control.manual --config-dir "$2"
+  ' demo "$WORKSPACE" "$MANUAL_DIR" || status=$?
+  sync_manual
+  exit "$status"
+)
+```
+
+### Unloaded bench procedure
+
 1. Support the entire unloaded arm, especially shoulder/elbow, immobilize the chassis, and provide a physical actuator cutoff. Check voltage **at servo terminals**, polarity, common ground, regulation, wiring/fusing and measured available current against the actual six servo variants. The 2-cell battery/RasAdapter is not proof of a suitable servo supply. Stop on Pi reset, sag, heating or unexpected movement; fix the electrical cause.
 2. `bash ~/twinsight-demo/stop.sh`
 3. `bash ~/twinsight-demo/calibrate.sh`
@@ -84,7 +149,7 @@ The currently open original workspace has unsaved operator changes. Preserve tho
 8. `bash ~/twinsight-demo/calibrate.sh` validates saved configuration without moving anything. Then `bash ~/twinsight-demo/start.sh`, physically place the unpowered arm in PARK, and `bash ~/twinsight-demo/ready.sh`. Type `SUPPORTED` only when the cradle actually bears the arm and angles match. Initialization is `confirm_parked` → `initialize` → asynchronous HOME → READY. The wrapper supplies a bounded heartbeat during initialization. Visually confirm arrival; estimated joint states cannot prove physical arrival. It intentionally leaves teleoperation disabled in READY, avoiding a command-watchdog fault before Unity connects.
 9. Verify actual CAD pivots, joint directions, tool point and robot/controller mounting mapping. In the minimal scene's **Minimal teleoperation** component set **Physical Geometry Confirmed** only after these checks. The server's measured angle/velocity/acceleration limits are copied into the existing IK model on fresh status; no odometry or physical arm tracker is needed. Geometric errors are not fixed by calibration flags.
 
-Host configuration survives deployment and container restart. Each wrapper copies it into `/home/ubuntu/twinsight-demo/config`. If files changed while the demo arm was UNKNOWN, `ready.sh` reloads its owned arm process safely. It refuses to reload a holding or uncertain pose. Never edit/restart configuration on a loaded arm. Back up host `config` after commissioning; no script writes measured values for you.
+Host configuration survives deployment and container restart. Config-aware ROS wrappers copy it into `/home/ubuntu/twinsight-demo/config`. If files changed while the demo arm was UNKNOWN, `ready.sh` reloads its owned arm process safely. It refuses to reload a holding or uncertain pose. Secure the arm before editing or reloading configuration.
 
 ## C. Normal startup after calibration
 

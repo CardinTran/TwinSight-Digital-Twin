@@ -6,9 +6,13 @@ import unittest
 import yaml
 
 from arm_control.calibration import JOINT_NAMES, load_calibration
+from arm_control.lifecycle import load_lifecycle_config
+from arm_control.manual import Session
+from arm_control.manual_calibration import CONFIG_FILES, commissioned_config, commissioning_bounds
 from arm_control.pca9685_driver import PwmTiming
 
 CALIBRATION = Path(__file__).resolve().parents[1] / "config" / "arm_calibration.yaml"
+LIFECYCLE = CALIBRATION.with_name("arm_lifecycle.simulation.json")
 
 
 class CalibrationTests(unittest.TestCase):
@@ -26,6 +30,50 @@ class CalibrationTests(unittest.TestCase):
         self.assertEqual(tuple(self.joints), JOINT_NAMES)
         self.assertEqual([joint.channel for joint in self.joints.values()], list(range(6)))
         self.assertTrue(all(not joint.verified for joint in self.joints.values()))
+
+    def test_commissioned_pair_round_trips_through_ros_loaders(self):
+        lifecycle = load_lifecycle_config(LIFECYCLE, self.joints)
+        evidence = {
+            "park": [1510] * 6,
+            "joints": {
+                name: dict(reference=1500, minimum=1000, maximum=2000,
+                           direction=(-1) ** i, velocity=0.12, acceleration=0.23,
+                           angles={"1000": 0.18, "2000": 0.18 + 0.13 * (-1) ** i})
+                for i, name in enumerate(self.joints)
+            },
+        }
+        pair = commissioned_config(self.joints, lifecycle, evidence, self.timing)
+        with TemporaryDirectory() as directory:
+            calibration_path, lifecycle_path = [Path(directory) / name for name in CONFIG_FILES]
+            for path in (calibration_path, lifecycle_path):
+                path.write_text(pair[path.name])
+            joints = load_calibration(calibration_path, self.timing)
+            config = load_lifecycle_config(lifecycle_path, joints)
+        self.assertFalse(config["simulation_only"])
+        self.assertTrue(config["activation_validated"])
+        self.assertEqual(config["profiles"]["PARK"], config["profiles"]["HOME"])
+        for i, (joint, angle) in enumerate(zip(joints.values(), config["profiles"]["PARK"])):
+            self.assertTrue(joint.verified)
+            self.assertEqual(joint.inverted, bool(i % 2))
+            self.assertAlmostEqual(joint.pulse_for_angle(angle), 1510)
+        self.assertFalse(any(joint.verified for joint in self.joints.values()))
+
+        evidence["joints"]["base_joint"]["direction"] = -1
+        with self.assertRaisesRegex(ValueError, "disagree with the observed direction"):
+            commissioned_config(self.joints, lifecycle, evidence, self.timing)
+
+    def test_manual_session_uses_full_default_range_without_widening_verified_limits(self):
+        with TemporaryDirectory() as directory:
+            calibration_path, lifecycle_path = [Path(directory) / name for name in CONFIG_FILES]
+            calibration_path.write_bytes(CALIBRATION.read_bytes())
+            lifecycle_path.write_bytes(LIFECYCLE.read_bytes())
+            session = Session(Path(directory), ownership=None)
+
+        self.assertEqual(session.start, [1500] * 6)
+        self.assertEqual(session.limits, [(1000, 2000)] * 6)
+        sample = self.joints["base_joint"]
+        verified = replace(sample, verified=True)
+        self.assertEqual(commissioning_bounds(verified), (sample.min_pulse_us, sample.max_pulse_us))
 
     def test_duplicate_channel_is_rejected(self):
         document = yaml.safe_load(CALIBRATION.read_text())

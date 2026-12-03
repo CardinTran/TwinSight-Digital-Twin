@@ -3,3 +3,4 @@ config/
 processes.json
 payload.tgz
 __pycache__/
+.arm-operation.lock
