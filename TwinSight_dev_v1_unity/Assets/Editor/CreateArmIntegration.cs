@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Reflection;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -132,27 +133,52 @@ public static class CreateArmIntegration
                 Quaternion.Angle(view.drivenCradle, view.drivenFinger.localRotation) < 1f)
                 throw new InvalidOperationException("Reported-pulse visualization did not apply calibrated display settings.");
 
-            // Exercise the real desktop JSON receive path without opening a socket.
+            // Exercise desktop status parsing and pose synchronization without opening a socket.
             var listener = scratch.AddComponent<ArmIntegrationDesktop>();
             listener.twin = view;
             var report = new ArmIntegrationDesktop.ArmStatus
             {
                 mode = "real",
+                state = "READY",
                 controller_epoch = "editor-validation",
                 position_valid = true,
                 stamp_sec = RosCoordinates.UtcNow - 1.8,
                 pwm = new ArmIntegrationDesktop.PwmStatus
                 {
                     estimated_us = new double[] { 1600, 1500, 1500, 1500, 1500, 1500 },
-                    commanded_us = ArmTwinPulseView.CradlePulses()
+                    commanded_us = new double[] { 1700, 1400, 1600, 1600, 1400, 1400 },
+                    minimum_us = new double[] { 1000, 1000, 1500, 1500, 1000, 1000 },
+                    maximum_us = new double[] { 2000, 1500, 2000, 2000, 2000, 1500 }
                 }
             };
+            const BindingFlags privateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
+            var sync = typeof(ArmIntegrationDesktop).GetMethod("SyncCommandedPose", privateInstance);
+            var staged = (double[])typeof(ArmIntegrationDesktop).GetField("staged", privateInstance).GetValue(listener);
+            var seeded = typeof(ArmIntegrationDesktop).GetField("seededFeedback", privateInstance);
             listener.SendMessage("ReceiveStatus", new StringMsg(JsonUtility.ToJson(report)));
-            var reportedRotation = first.cradleLocalRotation * Quaternion.AngleAxis(-9, first.localAxis);
+            sync.Invoke(listener, new object[] { true });
+            if ((bool)seeded.GetValue(listener)) throw new InvalidOperationException("Unknown position seeded the sliders.");
+            AssertRotation(expected, first.pivot.localRotation);
+
+            report.commanded_valid = true;
+            report.stamp_sec += .001;
+            listener.SendMessage("ReceiveStatus", new StringMsg(JsonUtility.ToJson(report)));
+            sync.Invoke(listener, new object[] { true });
+            var reportedRotation = first.cradleLocalRotation * Quaternion.AngleAxis(-18, first.localAxis);
             AssertRotation(reportedRotation, first.pivot.localRotation);
+            for (int i = 0; i < staged.Length; i++)
+                if (staged[i] != report.pwm.commanded_us[i]) throw new InvalidOperationException("Slider did not seed from commanded PWM.");
+
+            staged[0] = 1900;
+            sync.Invoke(listener, new object[] { true });
+            if (staged[0] != 1900) throw new InvalidOperationException("Feedback overwrote a staged manual edit.");
+            sync.Invoke(listener, new object[] { false });
+            if ((bool)seeded.GetValue(listener)) throw new InvalidOperationException("Disconnected position still showed as current.");
             report.stamp_sec += .001;
             report.pwm.result = "Rejected target";
             listener.SendMessage("ReceiveStatus", new StringMsg(JsonUtility.ToJson(report)));
+            sync.Invoke(listener, new object[] { true });
+            if (staged[0] != 1700) throw new InvalidOperationException("Reconnect did not reseed from commanded PWM.");
             AssertRotation(reportedRotation, first.pivot.localRotation);
         }
         finally { UnityEngine.Object.DestroyImmediate(scratch); }

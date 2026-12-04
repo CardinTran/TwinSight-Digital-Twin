@@ -36,7 +36,7 @@ class DesktopPwm:
         for profile, angles in lifecycle.config['profiles'].items():
             self.validate(self.pulses(angles), profile)
         self.cradle = self.pulses(lifecycle.config['profiles']['PARK'])
-        self.return_start = None
+        self.return_speed = 20.0
         self.return_waypoints = []
         self.return_plan_error = ''
         self.return_state = 'idle'
@@ -47,19 +47,20 @@ class DesktopPwm:
 
     def _configure_return(self, path):
         if path is None:
-            if not self.lifecycle.hardware.mock:
-                self.return_plan_error = 'Configure and physically review a real return_path first'
             return
         try:
-            if not isinstance(path, dict) or set(path) != {'start_us', 'waypoints_us'}:
-                raise ValueError('return_path requires start_us and waypoints_us')
-            self.validate(path['start_us'], 'return start')
-            waypoints = path['waypoints_us']
+            # Accept the old start_us key so deployed configuration needs no migration.
+            if not isinstance(path, dict) or set(path) - {'start_us', 'waypoints_us', 'speed_us_s'}:
+                raise ValueError('return_path supports waypoints_us and speed_us_s')
+            speed = path.get('speed_us_s', self.return_speed)
+            if type(speed) not in (float, int) or not math.isfinite(speed) or not 0 < speed <= 50:
+                raise ValueError('return speed must be in (0, 50] us/s')
+            waypoints = path.get('waypoints_us', [])
             if not isinstance(waypoints, list) or len(waypoints) > 16:
                 raise ValueError('waypoints_us must be a list of at most 16 six-channel pulse vectors')
             for i, waypoint in enumerate(waypoints, 1):
                 self.validate(waypoint, f'return waypoint {i}')
-            self.return_start = list(path['start_us'])
+            self.return_speed = speed
             self.return_waypoints = [list(waypoint) for waypoint in waypoints]
         except ValueError as exc:
             # An invalid optional return route must not take manual sliders offline.
@@ -72,29 +73,28 @@ class DesktopPwm:
             return 'Enable desktop control before returning'
         if self.return_state == 'returning':
             return 'Return already in progress'
-        current = self.lifecycle.hardware.commanded
+        if not self.lifecycle.hardware.estimate_valid:
+            return 'Commanded position is unknown'
         if not self.lifecycle.settled_at(self._angles(self.accepted)):
             return 'Wait for the current target to settle'
-        if self.return_start is not None and any(abs(a - b) > 1e-6 for a, b in
-                                                zip(self.return_start, self.pulses(current))):
-            return 'Commanded pose does not match the reviewed return start'
         return ''
 
     def _angles(self, pulses):
         return [joint.angle_for_pulse(pulse) for joint, pulse in zip(self.joints, pulses)]
 
-    def _start_return(self, packet, now, age):
+    def start_return(self, session, sequence, confirmed, now, age):
+        """Start the configured return after the caller authorizes a desktop action."""
         if self.return_state == 'returning':
             raise ValueError('Return already in progress')
-        self.return_sequence = self.sequence
+        self.return_sequence = sequence
         try:
-            if self.owner != self.session:
+            if not self.owner or self.owner != session:
                 raise ValueError('Return requires active desktop ownership')
             block = self.return_block()
             if block:
                 raise ValueError(block)
-            if not self.lifecycle.hardware.mock and packet.get('return_confirmed') is not True:
-                raise ValueError('Confirm the reviewed physical return path before starting')
+            if not self.lifecycle.hardware.mock and confirmed is not True:
+                raise ValueError('Confirm physical clearance along the return path before starting')
             self.return_stops = [*self.return_waypoints, self.cradle]
             self.return_index = 0
             self._command_return_stop(now, age)
@@ -105,7 +105,7 @@ class DesktopPwm:
 
     def _command_return_stop(self, now, age):
         pulses = self.return_stops[self.return_index]
-        self.lifecycle.command(self.lifecycle.names, self._angles(pulses), now, age)
+        self.lifecycle.move_setpoint(self._angles(pulses), now, age, self.return_speed)
         self.accepted = list(pulses)
 
     def _advance_return(self, now, age):
@@ -174,6 +174,8 @@ class DesktopPwm:
             raise ValueError('invalid desktop PWM session ID')
         action = packet.get('action')
         if action == 'connect':
+            if self.owner and self.lifecycle.state != State.TELEOPERATION:
+                self.clear_owner()
             self.open_session(session)
             return action
         if session != self.session:
@@ -193,6 +195,8 @@ class DesktopPwm:
         age = now - issued
         if self.owner and self.lifecycle.state != State.TELEOPERATION:
             self.clear_owner()
+        if self.owner and self.lifecycle.teleop_expired(now):
+            raise ValueError('desktop command watchdog expired; wait for hold and explicitly enable')
         if action == 'activate':
             if self.lifecycle.state not in (State.UNKNOWN, State.PARKED, State.POWER_OFF):
                 raise ValueError('supported activation requires UNKNOWN or PARKED')
@@ -208,6 +212,8 @@ class DesktopPwm:
         elif action == 'enable':
             if self.owner or self.lifecycle.state != State.READY:
                 raise ValueError('desktop PWM enable requires an unowned READY arm')
+            if not self.lifecycle.hardware.estimate_valid:
+                raise ValueError('desktop PWM enable requires valid commanded position feedback')
             current = self.pulses(self.lifecycle.hardware.commanded)
             self.validate(current)
             self.lifecycle.request('enable', now)
@@ -226,7 +232,7 @@ class DesktopPwm:
             else:
                 raise ValueError('desktop heartbeat has no active control or initialization')
         elif action == 'return_cradle':
-            self._start_return(packet, now, age)
+            self.start_return(session, seq, packet.get('return_confirmed'), now, age)
         elif action == 'target':
             if self.owner != session or self.lifecycle.state != State.TELEOPERATION:
                 raise ValueError('desktop PWM target has no active ownership')
@@ -255,11 +261,17 @@ class DesktopPwm:
             self.clear_owner()
         if self.lifecycle.state in (State.FAULT, State.UNKNOWN, State.POWER_OFF):
             self.activation_session = ''
+        progress = 1.0 if self.return_state == 'reached' else 0.0
+        if self.return_state == 'returning':
+            trajectory = self.lifecycle.trajectory
+            leg_progress = trajectory.progress if trajectory is not None else 1.0
+            progress = (self.return_index + leg_progress) / len(self.return_stops)
         return dict(protocol_version=2, connection_session=self.session, owner=self.owner, minimum_us=[lo for lo, _ in self.bounds],
                     maximum_us=[hi for _, hi in self.bounds], accepted_us=self.accepted,
                     reference_us=self.cradle,
                     cradle_return_supported=True, cradle_return_state=self.return_state,
                     cradle_return_sequence=self.return_sequence, cradle_return_block=self.return_block(),
+                    cradle_return_progress=progress,
                     cradle_return_step=self.return_index + 1, cradle_return_steps=len(self.return_waypoints) + 1,
                     commanded_us=self.pulses(snapshot['commanded']) if snapshot['commanded_valid'] else [],
                     estimated_us=self.pulses(snapshot['estimated']) if snapshot['estimated_valid'] and snapshot['commanded_valid'] else [],

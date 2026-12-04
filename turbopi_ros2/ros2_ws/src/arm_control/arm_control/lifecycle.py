@@ -166,6 +166,7 @@ class ArmLifecycle:
                 raise ValueError('outputs and known starting configuration required')
             self._check_power()
             self.state = State.TELEOPERATION
+            self.trajectory = None
             self._stream = StreamingMotion(self.hardware.commanded,self.config['max_velocity_rad_s'],
                 self.config['max_acceleration_rad_s2'],[j.min_angle_rad for j in self.joints.values()],
                 [j.max_angle_rad for j in self.joints.values()])
@@ -174,6 +175,8 @@ class ArmLifecycle:
             self.last_reason = 'Teleoperation explicitly enabled'
         elif action == 'disable':
             self._teleop_start = self._teleop_goal = None
+            self.trajectory = None
+            self._stream = None
             self.hardware.hold()
             self.stop_base('teleoperation disabled')
             self.state = State.READY
@@ -279,6 +282,8 @@ class ArmLifecycle:
         self._time(now)
         if self.state != State.TELEOPERATION:
             raise ValueError('robot lifecycle is not TELEOPERATION; motion request rejected')
+        if self.trajectory is not None:
+            raise ValueError('stop the active setpoint trajectory before streaming another target')
         target = list(self.hardware.commanded)
         try:
             if not names or len(names) != len(values) or len(set(names)) != len(names):
@@ -305,9 +310,30 @@ class ArmLifecycle:
         self.last_command_at = now-age
         self.heartbeat(now)
 
+    def teleop_expired(self, now):
+        return self.last_command_at is None or now-self.last_command_at >= self.config['command_timeout_sec']
+
+    def move_setpoint(self, target, now, age, maximum_velocity):
+        """Run one smooth leg under the active teleoperation lease."""
+        self._time(now)
+        if self._stream is None or not self.settled_at(self._stream.target) or self.teleop_expired(now):
+            raise ValueError('setpoint motion requires a settled, enabled arm and live lease')
+        if not math.isfinite(maximum_velocity) or maximum_velocity <= 0:
+            raise ValueError('setpoint velocity must be positive and finite')
+        self.hardware.validate_angles(target)
+        velocity = [min(limit, maximum_velocity) for limit in self.config['max_velocity_rad_s']]
+        trajectory = JointTrajectory(
+            self.hardware.commanded, target, velocity, self.config['max_acceleration_rad_s2'],
+            started=now, minimum_duration=self.config['min_trajectory_duration_sec'],
+            timeout_scale=self.config['trajectory_timeout_scale'], collision_check=self.collision_check)
+        self.renew_command(now, age)
+        self.requested = list(target)
+        self.trajectory = trajectory
+        self._trajectory_elapsed = 0.0
+
     def settled_at(self, target):
         """True for the last written controller setpoint at rest, without encoders."""
-        return (self.state == State.TELEOPERATION and self._stream is not None and
+        return (self.state == State.TELEOPERATION and self._stream is not None and self.trajectory is None and
                 self.hardware.estimate_valid and len(target) == len(self.hardware.commanded) and
                 all(abs(a - b) <= 1e-6 for a, b in zip(target, self.hardware.commanded)) and
                 all(abs(v) <= 1e-6 for v in self._stream.velocity))
@@ -389,9 +415,22 @@ class ArmLifecycle:
                     else:
                         self.last_reason = 'PARK command trajectory complete; confirm mechanical support before release/shutdown'
             elif self.state == State.TELEOPERATION:
-                if self.last_command_at is None or now-self.last_command_at >= self.config['command_timeout_sec']:
+                if self.teleop_expired(now):
+                    if (self.config['units'] == 'pwm_delta_us' and self.hardware.outputs_known and
+                            self.hardware.outputs_enabled and self.hardware.estimate_valid and self.position_known):
+                        self.request('disable', now)
+                        self.last_reason = 'Desktop command watchdog expired; prior PWM held, explicit enable required'
+                        return
                     raise TimeoutError('teleoperation command watchdog expired')
-                if self._stream is not None:
+                if self.trajectory is not None:
+                    trajectory = self.trajectory
+                    self._trajectory_elapsed = min(self._trajectory_elapsed + dt, now-trajectory.started)
+                    self.hardware.write(trajectory.sample(trajectory.started + self._trajectory_elapsed))
+                    if trajectory.command_complete:
+                        self._stream.position = list(self.hardware.commanded)
+                        self._stream.retarget(self.hardware.commanded)
+                        self.trajectory = None
+                elif self._stream is not None:
                     command = self._stream.step(dt)
                     if self.collision_check and not self.collision_check(command):
                         raise ValueError('streaming path rejected by preliminary collision checker')

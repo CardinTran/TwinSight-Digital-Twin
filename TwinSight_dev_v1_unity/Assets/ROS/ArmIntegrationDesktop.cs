@@ -16,6 +16,7 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
         public long cradle_return_sequence;
         public string cradle_return_state, cradle_return_block;
         public int cradle_return_step, cradle_return_steps;
+        public float cradle_return_progress;
     }
     [Serializable] public class ArmStatus : LifecycleSnapshot
     {
@@ -40,7 +41,7 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
     public int tcpPort = 10000;
 
     static readonly string[] Labels = { "Base", "Shoulder", "Elbow", "Wrist pitch", "Wrist roll", "Gripper" };
-    readonly double[] staged = ArmTwinPulseView.CradlePulses();
+    readonly double[] staged = new double[6];
     double[] target;
     ArmStatus status;
     readonly DesktopArmStatusTiming statusTiming = new DesktopArmStatusTiming();
@@ -49,7 +50,7 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
     long sequence;
     double[] pendingTarget;
     bool returnQueued, returnConfirmed;
-    long returnSequence;
+    long returnSequence, completedReturnSequence;
     double returnReplyDeadline;
     bool linkObserved, statusWasFresh;
     string session, port, notice = "Connect to inspect controller status.";
@@ -70,7 +71,6 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
     void Start()
     {
         port = tcpPort.ToString(CultureInfo.InvariantCulture);
-        twin.Show(ArmTwinPulseView.CradlePulses());
         connection.Subscribe<StringMsg>("/arm/lifecycle", ReceiveStatus);
         connection.RegisterPublisher<StringMsg>("/arm/pwm_commands", queue_size: 1, latch: false);
         connection.Subscribe<StringMsg>("/arm/desktop_authorization", ReceiveGrant);
@@ -94,21 +94,8 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
                     RotateSession("Controller restarted. Explicit enable is required.");
             }
             status = value;
-            if (Fresh && !seededFeedback && value.commanded_valid && Valid(value.pwm?.commanded_us))
-            {
-                Array.Copy(value.pwm.commanded_us, staged, staged.Length);
-                seededFeedback = true;
-            }
-            if (value.pwm != null && value.position_valid)
-            {
-                var pose = value.pwm.estimated_us?.Length == 6 ? value.pwm.estimated_us : value.pwm.commanded_us;
-                if (pose?.Length == 6)
-                {
-                    twin.Show(pose);
-                    hasPoseFeedback = true;
-                }
-            }
-            if (session != null && target == null && Owned && Valid(value.pwm.commanded_us))
+            SyncCommandedPose(Fresh);
+            if (target == null && Owned && seededFeedback)
             {
                 target = (double[])value.pwm.commanded_us.Clone();
                 Array.Copy(target, staged, 6);
@@ -126,8 +113,13 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
                 returnSequence = 0;
                 notice = value.pwm.cradle_return_state == "rejected" ? value.pwm.result : "Return accepted.";
             }
-            if (Owned && value.pwm?.cradle_return_state == "reached" && Valid(value.pwm.reference_us))
-                target = (double[])value.pwm.reference_us.Clone();
+            if (Owned && seededFeedback && value.pwm.cradle_return_state == "reached" &&
+                value.pwm.cradle_return_sequence > completedReturnSequence)
+            {
+                completedReturnSequence = value.pwm.cradle_return_sequence;
+                target = (double[])value.pwm.commanded_us.Clone();
+                Array.Copy(target, staged, staged.Length);
+            }
             if (target != null && !Owned) ResetLocal("Desktop session ended. Inspect lifecycle and fault.");
             if (initializing && (value.state == "INITIALIZING" || value.state == "PREFLIGHT_CHECK" ||
                 value.state == "SERVO_ENABLING" || value.state == "HOMING")) pendingUntil = 0;
@@ -135,6 +127,20 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
                 ResetLocal("Arm fault: " + value.fault_reason);
         }
         catch (ArgumentException ex) { notice = "Malformed arm status: " + ex.Message; }
+    }
+
+    void SyncCommandedPose(bool currentSession)
+    {
+        var pulses = status?.pwm?.commanded_us;
+        if (!currentSession || !status.commanded_valid || !Valid(pulses))
+        {
+            seededFeedback = false;
+            return;
+        }
+        if (!seededFeedback) Array.Copy(pulses, staged, staged.Length);
+        seededFeedback = true;
+        twin.Show(pulses);
+        hasPoseFeedback = true;
     }
 
     void ReceiveGrant(StringMsg message)
@@ -289,7 +295,7 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
         grant = null;
         target = pendingTarget = null;
         returnQueued = returnConfirmed = false;
-        returnSequence = 0;
+        returnSequence = completedReturnSequence = 0;
         initializing = enableRequested = enableSent = false;
         pendingUntil = 0;
         confirmed = false;
@@ -413,10 +419,9 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
         {
             float x = viewWidth * .55f + 16;
             GUI.Label(new Rect(x, 12, viewWidth - x - 12, 24), "Estimated pose Â· no measured joint feedback", textStyle);
-            string viewState = pwm?.estimated_us?.Length == 6 || pwm?.commanded_us?.Length == 6
-                ? "Based on controller feedback"
-                : hasPoseFeedback ? "Last reported pose Â· no fresh feedback" :
-                  twin.visualCradleCaptured ? "Captured visual cradle" : "Provisional CAD cradle Â· adjust in prefab";
+            string viewState = Fresh && seededFeedback ? "Based on controller-commanded PWM" :
+                Fresh ? "Position unknown · visualization is a reference only" :
+                hasPoseFeedback ? "Last reported pose · no fresh feedback" : "Waiting for controller pose";
             GUI.Label(new Rect(x, 36, viewWidth - x - 12, 28), viewState, mutedStyle);
         }
         GUI.matrix = oldMatrix;
@@ -438,7 +443,7 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
             GUILayout.Label($"{connection.RosIPAddress}:{connection.RosPort}  Â·  {(Link ? "TCP connected" : "Connecting or link lost")}", smallStyle);
             if (GUILayout.Button("Disconnect", GUILayout.Width(90), GUILayout.Height(24)))
             {
-                if (enableRequested || initializing) StopMotion(true);
+                if (initializing) StopMotion(true);
                 connection.Disconnect();
                 ResetLocal("Disconnected. The controller holds through its watchdog.");
                 statusTiming.Invalidate();
@@ -510,10 +515,11 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
         Fill(row, Row);
         float min = (float)(pwm != null && HasLimits ? Minimum(i) : ArmTwinPulseView.MinimumPreviewPulse(i));
         float max = (float)(pwm != null && HasLimits ? Maximum(i) : ArmTwinPulseView.MaximumPreviewPulse(i));
-        var value = (float)staged[i];
+        bool known = Fresh && seededFeedback;
+        var value = known ? (float)staged[i] : min;
         GUI.Label(new Rect(row.x + 8, row.y + 1, 126, 19), $"CH{i}  {Labels[i]}", smallStyle);
-        string number = staged[i].ToString("F1") + " Âµs";
-        if (i == 5 && !compact) number += $"  Â·  {ArmTwinPulseView.OpeningForPulse(staged[i]):P0} open";
+        string number = known ? staged[i].ToString("F1") + " µs" : Fresh ? "Unknown" : "Waiting";
+        if (known && i == 5 && !compact) number += $"  ·  {ArmTwinPulseView.OpeningForPulse(staged[i]):P0} open";
         var label = new Rect(row.x + 136, row.y + 1, compact ? 100 : row.width - 143, 19);
         GUI.Label(label, number, smallStyle);
 
@@ -523,8 +529,13 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
         track.width *= Mathf.InverseLerp(min, max, value);
         Fill(track, Accent);
         // Editing only stages a local value. A connected session still needs Apply.
-        float edited = GUI.HorizontalSlider(slider, value, min, max, GUIStyle.none, thumbStyle);
-        if (edited != value) staged[i] = Math.Max(min, Math.Min(max, edited));
+        if (known)
+        {
+            GUI.enabled = Owned && !Returning && !ReturnPending;
+            float edited = GUI.HorizontalSlider(slider, value, min, max, GUIStyle.none, thumbStyle);
+            if (edited != value) staged[i] = Math.Max(min, Math.Min(max, edited));
+            GUI.enabled = true;
+        }
         double reference = pwm?.reference_us?.Length == 6 ? pwm.reference_us[i] : ArmTwinPulseView.CradlePulseUs;
         GUI.Label(compact ? new Rect(row.x + 243, row.y + 1, row.width - 250, 19) :
             new Rect(row.x + 8, row.y + 38, row.width - 16, 17),
@@ -548,7 +559,7 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
         if (target != null)
             for (int i = 0; i < staged.Length; i++) stagedChanges |= staged[i] != target[i];
         GUILayout.BeginHorizontal();
-        GUI.enabled = Owned && !Returning && !ReturnPending && stagedChanges && Valid(staged) && pendingTarget == null;
+        GUI.enabled = Owned && seededFeedback && !Returning && !ReturnPending && stagedChanges && Valid(staged) && pendingTarget == null;
         var old = GUI.backgroundColor;
         GUI.backgroundColor = Accent;
         if (GUILayout.Button("Apply pulses", GUILayout.Height(28)))
@@ -579,7 +590,7 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
     {
         if (Returning)
         {
-            GUILayout.Label($"Returning to Cradle · step {pwm.cradle_return_step} of {pwm.cradle_return_steps}", textStyle);
+            GUILayout.Label($"Returning to Cradle · {pwm.cradle_return_progress:P0} · step {pwm.cradle_return_step} of {pwm.cradle_return_steps}", textStyle);
             return;
         }
         if (pwm?.cradle_return_state == "reached")
@@ -590,7 +601,7 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
         bool available = Owned && pwm?.cradle_return_supported == true && !ReturnPending &&
             pendingTarget == null && string.IsNullOrEmpty(pwm.cradle_return_block) && Valid(pwm.reference_us);
         if (available && status.mode == "real")
-            returnConfirmed = GUILayout.Toggle(returnConfirmed, "I verified this return path and cleared the physical arm.");
+            returnConfirmed = GUILayout.Toggle(returnConfirmed, "I confirmed physical clearance along the entire return path.");
         else if (!ReturnPending)
             returnConfirmed = false;
         GUI.enabled = available && (status.mode == "mock" || returnConfirmed);

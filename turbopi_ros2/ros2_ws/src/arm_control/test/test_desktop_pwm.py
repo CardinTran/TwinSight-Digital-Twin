@@ -54,6 +54,9 @@ class DesktopTests(unittest.TestCase):
 
     def test_opening_inactive_and_invalid_enable(self):
         self.assertIsNone(self.hardware.driver)
+        snapshot = self.arm.snapshot()
+        self.assertFalse(snapshot['commanded_valid'])
+        self.assertEqual(self.route.snapshot(snapshot)['commanded_us'], [])
         with self.assertRaisesRegex(ValueError, 'READY'):
             self.send('enable')
         self.assertIsNone(self.hardware.driver)
@@ -110,16 +113,27 @@ class DesktopTests(unittest.TestCase):
     def test_disconnect_requires_new_session_and_rejects_pre_enable_packet(self):
         self.ready()
         self.send('enable')
-        self.send('target', [1500] * 6)
+        held = [1540, 1470, 1530, 1500, 1500, 1500]
+        self.move_to(held)
         queued = self.route.issue(self.now)['authorization']
         self.now += .55
+        with self.assertRaisesRegex(ValueError, 'watchdog expired'):
+            self.send('heartbeat')
         self.arm.tick(self.now)
-        self.assertEqual(self.arm.state, State.FAULT)
-        self.assertIn('watchdog', self.arm.fault_reason)
+        self.assertEqual(self.arm.state, State.READY)
+        self.assertIn('watchdog', self.arm.last_reason)
         self.assertTrue(self.hardware.outputs_enabled)
         self.assertEqual(self.route.snapshot(self.arm.snapshot())['owner'], '')
+        self.route.open_session('b' * 32)
         with self.assertRaises(ValueError):
             self.send('target', [1500] * 6, authorization=queued)
+        self.token = 'b' * 32
+        self.assertEqual(self.route.snapshot(self.arm.snapshot())['commanded_us'], held)
+        with self.assertRaisesRegex(ValueError, 'no active ownership'):
+            self.send('target', [1500] * 6)
+        self.send('enable')
+        self.arm.tick(self.now)
+        self.assertEqual(self.route.snapshot(self.arm.snapshot())['commanded_us'], held)
 
     def test_legacy_home_detected_and_native_cradle_profiles_exact(self):
         joints = load_calibration(self.directory / 'arm_calibration.yaml', self.timing)
@@ -264,20 +278,19 @@ class DesktopTests(unittest.TestCase):
         self.fail(f'mock did not settle at {pulses}')
 
     def advance_cradle(self):
+        old_position = list(self.hardware.commanded)
+        old_velocity = [0.0] * 6
         for _ in range(800):
-            old_velocity = list(self.arm._stream.velocity)
             tick_before = self.arm.last_tick
             self.send('heartbeat')
             self.arm.tick(self.now)
             dt = min(self.now - tick_before, .05)
-            for i, (old, new) in enumerate(zip(old_velocity, self.arm._stream.velocity)):
-                self.assertLessEqual(abs(new), 50 + 1e-6)
-                position = self.arm._stream.position[i]
-                at_limit = position in (self.arm._stream.minimum[i], self.arm._stream.maximum[i])
-                # Existing limiter permits immediate braking at a hard limit,
-                # never extra acceleration away from that boundary.
-                if not (at_limit and new == 0):
-                    self.assertLessEqual(abs(new - old), 100 * dt + 1e-6)
+            position = self.hardware.commanded
+            velocity = [(new - old) / dt for new, old in zip(position, old_position)]
+            for i, (old, new) in enumerate(zip(old_velocity, velocity)):
+                self.assertLessEqual(abs(new), min(self.route.return_speed, self.arm.config['max_velocity_rad_s'][i]) + 1e-6)
+                self.assertLessEqual(abs(new - old), 100 * max(dt, .02) + 1e-6)
+            old_position, old_velocity = list(position), velocity
             if self.route.return_state == 'reached':
                 return
         self.fail('mock did not finish cradle return')
@@ -295,6 +308,7 @@ class DesktopTests(unittest.TestCase):
             self.advance_cradle()
             after = self.route.snapshot(self.arm.snapshot())
             self.assertEqual(after['cradle_return_state'], 'reached')
+            self.assertEqual(after['cradle_return_progress'], 1)
             self.assertEqual(after['commanded_us'], after['reference_us'])
             self.assertTrue(self.hardware.outputs_enabled)
 
@@ -303,8 +317,9 @@ class DesktopTests(unittest.TestCase):
         self.send('enable')
         start = [1540, 1470, 1530, 1500, 1500, 1500]
         waypoint = [1540, 1500, 1530, 1500, 1500, 1500]
-        self.route._configure_return({'start_us': start, 'waypoints_us': [waypoint]})
-        with self.assertRaisesRegex(ValueError, 'reviewed return start'):
+        self.route._configure_return({'start_us': [1500] * 6, 'speed_us_s': 30, 'waypoints_us': [waypoint]})
+        self.send('target', start)
+        with self.assertRaisesRegex(ValueError, 'target to settle'):
             self.send('return_cradle')
         self.move_to(start)
         self.send('return_cradle')
@@ -319,6 +334,15 @@ class DesktopTests(unittest.TestCase):
                 break
         else:
             self.fail('waypoint never completed')
+        self.advance_cradle()
+
+    def test_return_speed_is_capped_by_narrower_commissioned_joint_limit(self):
+        self.arm.config['max_velocity_rad_s'][0] = 12
+        self.route._configure_return({'speed_us_s': 50})
+        self.ready()
+        self.send('enable')
+        self.move_to([1550, 1500, 1500, 1500, 1500, 1500])
+        self.send('return_cradle')
         self.advance_cradle()
 
     def test_stop_hold_interrupts_and_retains_last_commanded_pulses(self):
@@ -349,7 +373,7 @@ class DesktopTests(unittest.TestCase):
         before = list(self.hardware.commanded)
         self.arm.tick(self.now + .55)
         feedback = self.route.snapshot(self.arm.snapshot())
-        self.assertEqual(self.arm.state, State.FAULT)
+        self.assertEqual(self.arm.state, State.READY)
         self.assertEqual(feedback['cradle_return_state'], 'interrupted')
         self.assertEqual(self.route.return_index, 0)
         self.assertEqual(before, self.hardware.commanded)
@@ -372,7 +396,7 @@ class DesktopTests(unittest.TestCase):
         self.route._configure_return({'start_us': [1500] * 6, 'waypoints_us': []})
         # Test the real consent branch against the already opened fake hardware.
         with patch.object(self.hardware, 'mock', False):
-            with self.assertRaisesRegex(ValueError, 'Confirm the reviewed physical return path'):
+            with self.assertRaisesRegex(ValueError, 'Confirm physical clearance'):
                 self.send('return_cradle')
             self.send('return_cradle', return_confirmed=True)
             self.advance_cradle()

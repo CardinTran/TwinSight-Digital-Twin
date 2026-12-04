@@ -32,7 +32,8 @@ On Windows, open `TwinSight_dev_v1_unity` in Unity 6000.5.9f1. Choose **TwinSigh
 
 1. Check **ROS online · MOCK · Arm disabled** and select **Enable arm**. Unity requests a supported mock startup, waits for READY, and acquires control. No physical hardware is used.
 2. Stage one slider change and click **Apply pulses**. A mock all-channel example is 1600, 1400, 1600, 1600, 1400, 1400 µs. Requested changes are local until Apply. The CAD view follows controller feedback.
-3. **Reset sliders** copies the most recent commanded pulses into the editor controls without sending motion. **Disable & hold** ends control and holds PWM. **Stop & hold** latches a fault and holds PWM. Try disconnecting in mock while controlling the arm. The watchdog holds, and reconnection requires a new explicit enable.
+3. Wait for movement to settle, then select **Return to Cradle**. Watch the twin follow commanded feedback. **Reset sliders** copies the most recent commanded pulses into the controls without sending motion. **Disable & hold** ends control and holds PWM. **Stop & hold** latches a fault and holds PWM.
+4. Connect before initialization and check that the slider position is unknown. After moving away from the cradle, disconnect while the arm is enabled and reconnect. The desktop watchdog holds the last valid commanded position. Sliders and the twin use that feedback, and explicit **Enable arm** restores control at the held pose.
 
 ## Why the old HOME failed and what migration does
 
@@ -93,20 +94,20 @@ bash ~/twinsight-demo/ros.sh service call /arm/confirm_support std_srvs/srv/SetB
 
 ## Return to Cradle
 
-**Reset sliders** copies the last commanded pulses into the local controls. **Return to Cradle** issues a physical command in REAL mode. It requires a connected, enabled desktop session and a settled starting setpoint. The final six values come from the controller's PARK reference. In mock, a direct return works from any settled valid pose.
+**Reset sliders** copies the last commanded pulses into the local controls. **Return to Cradle** requires a connected, enabled desktop session and a settled, valid commanded pose. The destination comes from the controller's PARK reference. In REAL mode, check clearance along the complete approach from the current physical pose and tick the confirmation before each return.
 
-For REAL mode, establish and physically review the approach before enabling the feature. On the Pi host, add a `return_path` object to `~/twinsight-demo/config/desktop_pwm.json`. Use the exact six `commanded_us` values from the settled starting pose reported by `bash ~/twinsight-demo/ros.sh topic echo /arm/lifecycle --once`. The example below is a no-travel template, with every joint already at the cradle. Replace it only with a reviewed starting pose and approved waypoints. Each leg is checked for PWM limits and uses the existing limiter. That validation does not check physical clearance or guarantee a particular order within one six-joint leg. To require joint ordering, put each intended move in a separate waypoint and verify the complete approach.
+The default return is direct, with a peak speed cap of 20 µs/s. If the approach needs waypoints or a different speed, add a `return_path` object to `~/twinsight-demo/config/desktop_pwm.json`. Each optional waypoint is a complete CH0–5 vector in microseconds. Existing `start_us` values are ignored and may be removed. Only changes to the configured speed or waypoints require a controller restart.
 
 ```json
 "return_path": {
-  "start_us": [1500, 1500, 1500, 1500, 1500, 1500],
+  "speed_us_s": 20,
   "waypoints_us": []
 }
 ```
 
-Each waypoint is a full six-channel vector in PWM microseconds. The controller adds the final cradle target after the last waypoint and advances only after the current commanded setpoint settles. An empty list allows a direct real return only from the reviewed `start_us`. A missing or invalid path inhibits the real Return button while leaving manual sliders available. Return-path edits have their own per-use confirmation and do not change prior actuator commissioning. To load an edited path, disable and hold, secure the arm, then stop and restart the desktop controller safely.
+The controller uses its existing smooth trajectory generator and stops at each waypoint before starting the next leg. Each joint uses the lower of the configured return speed and its commissioned velocity, with its commissioned acceleration limit. It publishes commanded progress and retains the existing session and watchdog checks. Pulse limits cannot establish mechanical clearance. Use separate waypoints when joint order matters. Invalid return settings inhibit Return to Cradle while leaving manual sliders available. Return options do not change prior commissioning.
 
-In Unity, confirm the actual starting pose and clear approach, tick the Return confirmation, and press **Return to Cradle**. The sliders show the final references while feedback and the twin show the reported intermediate movement. **Cradle Target Reached** refers to the settled controller setpoint. There is no measured joint feedback. **Stop & hold** or **Disable & hold** interrupts the sequence and preserves holding PWM. Disconnecting lets the existing watchdog interrupt it. No return initiates automatically and completing a return does not release torque.
+The twin follows commanded feedback throughout the move and the sliders sync to the final commanded values at completion. **Cradle Target Reached** refers to the controller setpoint. The servos provide no measured joint feedback. **Stop & hold**, **Disable & hold**, and the communication watchdog can interrupt a return. The arm holds PWM on interruption and completion.
 
 ## Inspect ROS, networking and clocks
 
@@ -145,4 +146,4 @@ To return to the manual or VR path, safely stop the desktop process and use the 
 
 ## Software verification
 
-The local regression run passed 71 arm tests and 5 base guard tests. This includes mock cradle returns from multiple poses, waypoint progression, controller completion, motion limits, stop and watchdog holding, and command authorization. The Unity runtime and Editor code compiled. Use **TwinSight → Validate desktop arm integration** for the Editor’s CAD and synthetic feedback checks. The Return to Cradle button and real paths still need on-device testing through ROS-TCP.
+The local regression run passed 72 arm tests and 5 base guard tests. This includes mock cradle returns from multiple poses, waypoint progression, controller completion, motion limits, stop and watchdog holding, reconnecting at a retained setpoint, and command authorization. The Unity runtime and Editor code compiled. Batch Unity exited during startup before running the scene validation. Use **TwinSight → Validate desktop arm integration** for the Editor’s CAD and synthetic feedback checks. Live ROS-TCP and physical clearance still need on-device testing.
