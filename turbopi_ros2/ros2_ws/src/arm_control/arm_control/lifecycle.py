@@ -305,6 +305,13 @@ class ArmLifecycle:
         self.last_command_at = now-age
         self.heartbeat(now)
 
+    def settled_at(self, target):
+        """True for the last written controller setpoint at rest, without encoders."""
+        return (self.state == State.TELEOPERATION and self._stream is not None and
+                self.hardware.estimate_valid and len(target) == len(self.hardware.commanded) and
+                all(abs(a - b) <= 1e-6 for a, b in zip(target, self.hardware.commanded)) and
+                all(abs(v) <= 1e-6 for v in self._stream.velocity))
+
     def fault(self, code, reason, *, invalidate_position=False):
         if self.trajectory: self.trajectory.cancel()
         self.trajectory = None

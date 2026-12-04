@@ -4,7 +4,7 @@ from tempfile import TemporaryDirectory
 import json
 import shutil
 import unittest
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 from arm_control.calibration import load_calibration
 from arm_control.desktop_cli import migrate
@@ -41,14 +41,15 @@ class DesktopTests(unittest.TestCase):
         self.assertEqual(self.arm.state, State.READY)
 
     def send(self, action, pulse=None, token=None, authorization=None, epoch='epoch',
-             sequence=None, supported=False):
+             sequence=None, supported=False, return_confirmed=False):
         self.now += .02
         self.seq += 1
         if authorization is None:
             authorization = self.route.issue(self.now - .01)['authorization']
         return self.route.receive(dict(version=2, action=action, session=token or self.token,
                                        epoch=epoch, sequence=self.seq if sequence is None else sequence,
-                                       authorization=authorization, pulse_us=pulse, supported=supported),
+                                       authorization=authorization, pulse_us=pulse, supported=supported,
+                                       return_confirmed=return_confirmed),
                                   self.now)
 
     def test_opening_inactive_and_invalid_enable(self):
@@ -252,3 +253,127 @@ class DesktopTests(unittest.TestCase):
             path.write_text(json.dumps(data))
             _, config = load_desktop_config(path, self.defaults, self.timing)
             self.assertFalse(config['activation_validated'])
+
+    def move_to(self, pulses):
+        self.send('target', pulses)
+        for _ in range(800):
+            self.send('heartbeat')
+            self.arm.tick(self.now)
+            if self.arm.settled_at(self.route._angles(pulses)):
+                return
+        self.fail(f'mock did not settle at {pulses}')
+
+    def advance_cradle(self):
+        for _ in range(800):
+            old_velocity = list(self.arm._stream.velocity)
+            tick_before = self.arm.last_tick
+            self.send('heartbeat')
+            self.arm.tick(self.now)
+            dt = min(self.now - tick_before, .05)
+            for i, (old, new) in enumerate(zip(old_velocity, self.arm._stream.velocity)):
+                self.assertLessEqual(abs(new), 50 + 1e-6)
+                position = self.arm._stream.position[i]
+                at_limit = position in (self.arm._stream.minimum[i], self.arm._stream.maximum[i])
+                # Existing limiter permits immediate braking at a hard limit,
+                # never extra acceleration away from that boundary.
+                if not (at_limit and new == 0):
+                    self.assertLessEqual(abs(new - old), 100 * dt + 1e-6)
+            if self.route.return_state == 'reached':
+                return
+        self.fail('mock did not finish cradle return')
+
+    def test_mock_return_from_multiple_poses_and_reports_commanded_completion(self):
+        self.ready()
+        self.send('enable')
+        for start in ([1540, 1470, 1530, 1530, 1450, 1450], [1440, 1480, 1520, 1560, 1530, 1470]):
+            self.move_to(start)
+            self.send('return_cradle')
+            before = self.route.snapshot(self.arm.snapshot())
+            self.assertEqual(before['cradle_return_state'], 'returning')
+            self.assertEqual(before['commanded_us'], start)
+            self.assertEqual(before['accepted_us'], before['reference_us'])
+            self.advance_cradle()
+            after = self.route.snapshot(self.arm.snapshot())
+            self.assertEqual(after['cradle_return_state'], 'reached')
+            self.assertEqual(after['commanded_us'], after['reference_us'])
+            self.assertTrue(self.hardware.outputs_enabled)
+
+    def test_waypoints_advance_only_after_commanded_setpoint_settles(self):
+        self.ready()
+        self.send('enable')
+        start = [1540, 1470, 1530, 1500, 1500, 1500]
+        waypoint = [1540, 1500, 1530, 1500, 1500, 1500]
+        self.route._configure_return({'start_us': start, 'waypoints_us': [waypoint]})
+        with self.assertRaisesRegex(ValueError, 'reviewed return start'):
+            self.send('return_cradle')
+        self.move_to(start)
+        self.send('return_cradle')
+        self.assertEqual(self.route.accepted, waypoint)
+        for _ in range(800):
+            previous = self.route.pulses(self.hardware.commanded)
+            self.send('heartbeat')
+            self.arm.tick(self.now)
+            if self.route.return_index == 1:
+                self.assertEqual(previous, waypoint)
+                self.assertEqual(self.route.accepted, [1500] * 6)
+                break
+        else:
+            self.fail('waypoint never completed')
+        self.advance_cradle()
+
+    def test_stop_hold_interrupts_and_retains_last_commanded_pulses(self):
+        self.ready()
+        self.send('enable')
+        self.move_to([1560, 1470, 1540, 1520, 1500, 1460])
+        self.send('return_cradle')
+        self.send('heartbeat')
+        self.arm.tick(self.now)
+        with self.assertRaisesRegex(ValueError, 'before changing targets'):
+            self.send('target', [1500] * 6)
+        self.arm.stop()
+        before = list(self.hardware.commanded)
+        self.arm.tick(self.now + .8)
+        self.assertEqual(before, self.hardware.commanded)
+        self.assertTrue(self.hardware.outputs_enabled)
+        self.assertEqual(self.route.snapshot(self.arm.snapshot())['cradle_return_state'], 'interrupted')
+
+    def test_watchdog_interruption_retains_pwm_without_starting_next_waypoint(self):
+        self.ready()
+        self.send('enable')
+        self.move_to([1540, 1470, 1530, 1500, 1500, 1500])
+        self.route._configure_return({'start_us': [1540, 1470, 1530, 1500, 1500, 1500],
+                                      'waypoints_us': [[1540, 1500, 1530, 1500, 1500, 1500]]})
+        self.send('return_cradle')
+        self.send('heartbeat')
+        self.arm.tick(self.now)
+        before = list(self.hardware.commanded)
+        self.arm.tick(self.now + .55)
+        feedback = self.route.snapshot(self.arm.snapshot())
+        self.assertEqual(self.arm.state, State.FAULT)
+        self.assertEqual(feedback['cradle_return_state'], 'interrupted')
+        self.assertEqual(self.route.return_index, 0)
+        self.assertEqual(before, self.hardware.commanded)
+        self.assertTrue(self.hardware.outputs_enabled)
+
+    def test_return_plan_edit_does_not_invalidate_actuator_evidence(self):
+        data = json.loads(self.template.read_text())
+        fingerprint = commissioning_fingerprint(data)
+        data['return_path'] = {'start_us': [1500] * 6, 'waypoints_us': []}
+        self.assertEqual(fingerprint, commissioning_fingerprint(data))
+
+    def test_bad_return_path_leaves_sliders_available_and_real_requires_confirmation(self):
+        self.ready()
+        self.send('enable')
+        self.route._configure_return({'start_us': [1500] * 6, 'waypoints_us': [[1501] * 6]})
+        with self.assertRaisesRegex(ValueError, 'return waypoint 1'):
+            self.send('return_cradle')
+        self.send('target', [1500] * 6)
+        self.route.return_plan_error = ''
+        self.route._configure_return({'start_us': [1500] * 6, 'waypoints_us': []})
+        # Test the real consent branch against the already opened fake hardware.
+        with patch.object(self.hardware, 'mock', False):
+            with self.assertRaisesRegex(ValueError, 'Confirm the reviewed physical return path'):
+                self.send('return_cradle')
+            self.send('return_cradle', return_confirmed=True)
+            self.advance_cradle()
+        self.assertEqual(self.arm.state, State.TELEOPERATION)

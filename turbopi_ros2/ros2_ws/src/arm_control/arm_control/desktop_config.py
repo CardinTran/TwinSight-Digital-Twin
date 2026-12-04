@@ -15,7 +15,9 @@ FLAGS = ('physically_verified', 'hardware_commissioned', 'activation_validated')
 
 
 def commissioning_fingerprint(data):
-    record = {key: value for key, value in data.items() if key != 'commissioning_sha256'}
+    # A return path has its own per-use approval. Editing it does not change
+    # actuator commissioning, bounds or activation.
+    record = {key: value for key, value in data.items() if key not in ('commissioning_sha256', 'return_path')}
     return hashlib.sha256(json.dumps(record, sort_keys=True, separators=(',', ':'),
                                      allow_nan=False).encode()).hexdigest()
 
@@ -55,7 +57,7 @@ class PulseJoint:
 def load_desktop_config(path, timing_defaults, timing):
     with open(path, encoding='utf-8') as stream:
         data = json.load(stream)
-    if not isinstance(data, dict) or set(data) - {'commissioning_sha256'} != {'schema_version', 'joints', *FLAGS} or type(data['schema_version']) is not int or data['schema_version'] != 1:
+    if not isinstance(data, dict) or set(data) - {'commissioning_sha256', 'return_path'} != {'schema_version', 'joints', *FLAGS} or type(data['schema_version']) is not int or data['schema_version'] != 1:
         raise ValueError('desktop PWM configuration requires schema_version 1 and commissioning flags')
     if any(type(data[key]) is not bool for key in FLAGS):
         raise ValueError('desktop commissioning flags must be boolean')
@@ -91,6 +93,7 @@ def load_desktop_config(path, timing_defaults, timing):
                   max_velocity_rad_s=[joint.max_velocity_rad_s for joint in joints.values()],
                   max_acceleration_rad_s2=acceleration)
     validate_config(config, joints)
+    config['desktop_return_path'] = data.get('return_path')
     return joints, config
 
 

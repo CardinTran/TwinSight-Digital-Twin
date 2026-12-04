@@ -12,6 +12,10 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
         public string owner, result, config_path, pca_status, connection_session;
         public int protocol_version;
         public double[] minimum_us, maximum_us, reference_us, accepted_us, commanded_us, estimated_us;
+        public bool cradle_return_supported;
+        public long cradle_return_sequence;
+        public string cradle_return_state, cradle_return_block;
+        public int cradle_return_step, cradle_return_steps;
     }
     [Serializable] public class ArmStatus : LifecycleSnapshot
     {
@@ -26,6 +30,7 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
         public string action, epoch, session, authorization;
         public long sequence;
         public bool supported;
+        public bool return_confirmed;
         public double[] pulse_us;
     }
 
@@ -43,6 +48,9 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
     PwmPacket grant;
     long sequence;
     double[] pendingTarget;
+    bool returnQueued, returnConfirmed;
+    long returnSequence;
+    double returnReplyDeadline;
     bool linkObserved, statusWasFresh;
     string session, port, notice = "Connect to inspect controller status.";
     bool confirmed, initializing, enableRequested, enableSent, hasPoseFeedback, seededFeedback;
@@ -56,6 +64,8 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
     bool HasGrant => Fresh && grant != null && Now - grantReceived < .15;
     bool Owned => Fresh && status.motion_enabled && enableRequested && status.pwm?.owner == session;
     bool Waiting => pendingUntil > 0;
+    bool Returning => Fresh && status.pwm?.cradle_return_state == "returning";
+    bool ReturnPending => returnQueued || returnSequence != 0;
 
     void Start()
     {
@@ -111,6 +121,13 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
                 pendingTarget = null;
                 notice = "Target accepted.";
             }
+            if (Fresh && returnSequence != 0 && value.pwm?.cradle_return_sequence == returnSequence)
+            {
+                returnSequence = 0;
+                notice = value.pwm.cradle_return_state == "rejected" ? value.pwm.result : "Return accepted.";
+            }
+            if (Owned && value.pwm?.cradle_return_state == "reached" && Valid(value.pwm.reference_us))
+                target = (double[])value.pwm.reference_us.Clone();
             if (target != null && !Owned) ResetLocal("Desktop session ended. Inspect lifecycle and fault.");
             if (initializing && (value.state == "INITIALIZING" || value.state == "PREFLIGHT_CHECK" ||
                 value.state == "SERVO_ENABLING" || value.state == "HOMING")) pendingUntil = 0;
@@ -156,6 +173,11 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
             ResetLocal("No acknowledgement. Inspect the controller response and try again.");
         if (initializing && Now >= lifecycleUntil)
             StopMotion(true);
+        if (returnSequence != 0 && Now >= returnReplyDeadline)
+        {
+            returnSequence = 0;
+            notice = "No return acknowledgement. Check controller feedback before retrying.";
+        }
         if (!HasGrant) return;
         if (enableRequested && !enableSent && status.state == "READY")
         {
@@ -167,6 +189,23 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
             Send("heartbeat");
         else if (Owned && target != null)
         {
+            if (returnQueued)
+            {
+                returnQueued = false;
+                var pwm = status.pwm;
+                if (pwm.cradle_return_supported && string.IsNullOrEmpty(pwm.cradle_return_block) &&
+                    Valid(pwm.reference_us) && Send("return_cradle"))
+                {
+                    Array.Copy(pwm.reference_us, staged, staged.Length);
+                    returnSequence = sequence;
+                    returnReplyDeadline = Now + 1.0;
+                    notice = "Waiting for cradle return acknowledgement.";
+                }
+                else
+                    notice = pwm.cradle_return_block ?? "Cradle return is unavailable.";
+                returnConfirmed = false;
+                return;
+            }
             if (pendingTarget != null && !Valid(pendingTarget))
             {
                 pendingTarget = null;
@@ -196,6 +235,7 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
         packet.action = action;
         packet.sequence = ++sequence;
         packet.supported = confirmed || status.mode == "mock";
+        packet.return_confirmed = action == "return_cradle" && returnConfirmed;
         packet.pulse_us = pulses;
         connection.Publish("/arm/pwm_commands", new StringMsg(JsonUtility.ToJson(packet)));
         return true;
@@ -248,6 +288,8 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
         generation++;
         grant = null;
         target = pendingTarget = null;
+        returnQueued = returnConfirmed = false;
+        returnSequence = 0;
         initializing = enableRequested = enableSent = false;
         pendingUntil = 0;
         confirmed = false;
@@ -506,7 +548,7 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
         if (target != null)
             for (int i = 0; i < staged.Length; i++) stagedChanges |= staged[i] != target[i];
         GUILayout.BeginHorizontal();
-        GUI.enabled = Owned && stagedChanges && Valid(staged) && pendingTarget == null;
+        GUI.enabled = Owned && !Returning && !ReturnPending && stagedChanges && Valid(staged) && pendingTarget == null;
         var old = GUI.backgroundColor;
         GUI.backgroundColor = Accent;
         if (GUILayout.Button("Apply pulses", GUILayout.Height(28)))
@@ -515,7 +557,7 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
             notice = "Sending target. Waiting for controller acceptance.";
         }
         GUI.backgroundColor = old;
-        GUI.enabled = Fresh && status.commanded_valid && Valid(pwm?.commanded_us);
+        GUI.enabled = Fresh && !Returning && !ReturnPending && status.commanded_valid && Valid(pwm?.commanded_us);
         if (GUILayout.Button("Reset sliders", GUILayout.Height(28)))
             Array.Copy(pwm.commanded_us, staged, staged.Length);
         GUI.enabled = Owned;
@@ -526,9 +568,37 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
         GUI.backgroundColor = old;
         GUI.enabled = true;
         GUILayout.EndHorizontal();
-        string message = Owned && stagedChanges ? "Unapplied changes" : notice;
+        DrawCradleReturn(pwm);
+        string message = Owned && stagedChanges && !Returning && !ReturnPending ? "Unapplied changes" : notice;
         GUILayout.Label(message, mutedStyle);
         if (showFeedback && !string.IsNullOrEmpty(pwm?.result))
             GUILayout.Label("Controller: " + pwm.result, mutedStyle);
+    }
+
+    void DrawCradleReturn(PwmStatus pwm)
+    {
+        if (Returning)
+        {
+            GUILayout.Label($"Returning to Cradle · step {pwm.cradle_return_step} of {pwm.cradle_return_steps}", textStyle);
+            return;
+        }
+        if (pwm?.cradle_return_state == "reached")
+            GUILayout.Label("Cradle Target Reached · commanded pose, no measured feedback", textStyle);
+        else if (pwm?.cradle_return_state == "interrupted")
+            GUILayout.Label("Cradle return interrupted · arm stopped", warningStyle);
+
+        bool available = Owned && pwm?.cradle_return_supported == true && !ReturnPending &&
+            pendingTarget == null && string.IsNullOrEmpty(pwm.cradle_return_block) && Valid(pwm.reference_us);
+        if (available && status.mode == "real")
+            returnConfirmed = GUILayout.Toggle(returnConfirmed, "I verified this return path and cleared the physical arm.");
+        else if (!ReturnPending)
+            returnConfirmed = false;
+        GUI.enabled = available && (status.mode == "mock" || returnConfirmed);
+        if (GUILayout.Button("Return to Cradle", GUILayout.Height(26))) returnQueued = true;
+        GUI.enabled = true;
+        if (Owned && !ReturnPending && !string.IsNullOrEmpty(pwm?.cradle_return_block))
+            GUILayout.Label(pwm.cradle_return_block, mutedStyle);
+        else if (Owned && pwm?.cradle_return_supported != true)
+            GUILayout.Label("Redeploy the arm controller to use Return to Cradle.", mutedStyle);
     }
 }
