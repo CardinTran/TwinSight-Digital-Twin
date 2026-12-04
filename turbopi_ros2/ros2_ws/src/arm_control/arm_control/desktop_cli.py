@@ -8,8 +8,9 @@ import tempfile
 import time
 
 from .calibration import load_calibration
-from .desktop_config import (CRADLE_US, FLAGS, PROTOTYPE_BOUNDS, PROTOTYPE_MOTION, commissioning_fingerprint,
-                             load_desktop_config, load_prototype_motion, probe_pca)
+from .desktop_config import (CRADLE_US, FLAGS, GRIPPER_CLOSED_US, PROTOTYPE_BOUNDS,
+                             PROTOTYPE_GRIPPER_OPEN_US, PROTOTYPE_MOTION, commissioning_fingerprint,
+                             load_desktop_config, load_mobile_wheels, load_prototype_motion, probe_pca)
 from .desktop_pwm import DesktopPwm
 from .hardware import ServoHardware
 from .lifecycle import ArmLifecycle, load_lifecycle_config
@@ -80,7 +81,7 @@ def read_desktop(path, defaults, timing, mock=False):
     return joints, config, DesktopPwm(arm, 'preflight')
 
 
-def configure_prototype(directory, template, defaults, timing, confirm_rates=False):
+def configure_prototype(directory, template, defaults, timing, confirm_rates=False, confirm_gripper_open=False):
     """Prepare both files in staging. The Pi wrapper owns backups and installation."""
     for mock, name in ((False, 'desktop_pwm'), (True, 'mock_desktop_pwm')):
         source = directory / f'{name}.json'
@@ -102,7 +103,21 @@ def configure_prototype(directory, template, defaults, timing, confirm_rates=Fal
                 profile['verified'] = previous == proposed
             if confirm_rates:
                 profile['verified'] = True
+            if confirm_gripper_open:
+                joints, config, route = read_desktop(source, defaults, timing)
+                if (not all(config[key] for key in FLAGS) or not tuple(joints.values())[5].verified or
+                        route.bounds[5] != (PROTOTYPE_GRIPPER_OPEN_US, GRIPPER_CLOSED_US)):
+                    raise ValueError('Confirming CH5 open requires an active, commissioned 1000–1500 us range')
+                review = data.setdefault('joint_electrical', {}).get('5')
+                if not review or review['minimum_us'] > PROTOTYPE_GRIPPER_OPEN_US:
+                    review = dict(minimum_us=PROTOTYPE_GRIPPER_OPEN_US, maximum_us=GRIPPER_CLOSED_US,
+                                  source='Existing commissioned CH5 range, operator confirmed opening at 1000 us',
+                                  verified=True)
+                review['travel'] = dict(minimum_us=PROTOTYPE_GRIPPER_OPEN_US, maximum_us=GRIPPER_CLOSED_US,
+                                        verified=True, reference_us=PROTOTYPE_GRIPPER_OPEN_US)
+                data['joint_electrical']['5'] = review
         data['prototype_motion'] = profile
+        data['mobile_wheels'] = load_mobile_wheels(data)
         output = directory / f'{name}.configured.json'
         with output.open('x', encoding='utf-8') as stream:
             json.dump(data, stream, indent=2, allow_nan=False)
@@ -122,6 +137,7 @@ def main():
     parser.add_argument('--directory', type=Path, required=True)
     parser.add_argument('--mode', choices=('mock', 'real'), default='real')
     parser.add_argument('--confirm-rates', action='store_true')
+    parser.add_argument('--confirm-gripper-open', action='store_true')
     opts = parser.parse_args()
     share = Path(get_package_share_directory('arm_control')) / 'config'
     template, defaults = share / 'desktop_pwm.json', share / 'arm_lifecycle.simulation.json'
@@ -130,7 +146,7 @@ def main():
         migrate(opts.directory, template, defaults, timing)
         return
     if opts.action == 'configure-prototype':
-        configure_prototype(opts.directory, template, defaults, timing, opts.confirm_rates)
+        configure_prototype(opts.directory, template, defaults, timing, opts.confirm_rates, opts.confirm_gripper_open)
         return
     if opts.action == 'commission':
         if opts.mode != 'real':
@@ -179,8 +195,16 @@ def main():
         for channel, ((low, high), (wanted_low, wanted_high)) in enumerate(zip(route.bounds, PROTOTYPE_BOUNDS)):
             if low > wanted_low or high < wanted_high:
                 print(f'CH{channel}: requested {wanted_low:g}–{wanted_high:g} us; using verified/configured {low:g}–{high:g} us')
-        if route.cradle[5] != PROTOTYPE_BOUNDS[5][1]:
-            print(f'CH5: requested open cradle 2500 us; active {route.cradle[5]:g} us')
+        if route.cradle[5] != PROTOTYPE_GRIPPER_OPEN_US:
+            print(f'CH5: requested open cradle 1000 us; active {route.cradle[5]:g} us.')
+            if route.bounds[5][0] == PROTOTYPE_GRIPPER_OPEN_US:
+                print('After observing 1000 us open on the commissioned gripper, use --confirm-gripper-open.')
+            else:
+                print('1000 us is outside the active range. Keep the narrower verified limit or review CH5 individually.')
+        wheels = config['mobile_wheels']
+        print(f"Mobile wheels: cap {wheels['duty_limit_pct']:g}%, full scale {wheels['full_scale_m_s']:g} m/s, "
+              f"test motor {wheels['test_motor'] or 'off'}")
+    print(f'Gripper trigger: released {route.gripper_open():g} us, pressed {GRIPPER_CLOSED_US:g} us')
     print(f'Reviewed electrical limits available for individual calibration: {sorted(route.joint_ranges.electrical)}')
     if route.joint_ranges.ignored:
         print(f'Saved ranges ignored for channels {route.joint_ranges.ignored}; review changed or unavailable')

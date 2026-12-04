@@ -145,7 +145,7 @@ public sealed partial class ArmIntegrationDesktop
                 renderer.shadowCastingMode = ShadowCastingMode.Off;
             }
         }
-        ghost.Show(report.effective_us, Minimum(5), GripperOpenReference);
+        ghost.Show(report.effective_us, GripperOpenReference, GripperClosedReference);
         ghost.gameObject.SetActive(true);
         return true;
     }

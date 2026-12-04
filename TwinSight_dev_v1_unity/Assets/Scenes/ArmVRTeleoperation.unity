@@ -1458,15 +1458,15 @@ MonoBehaviour:
   - 1500
   - 1500
   - 1000
-  - 1500
+  - 1000
   virtualMaximum:
   - 3000
   - 2500
   - 3000
   - 3000
   - 3000
-  - 2500
-  virtualGripperCradle: 2500
+  - 1500
+  virtualGripperCradle: 1000
 --- !u!4 &562976867
 Transform:
   m_ObjectHideFlags: 0

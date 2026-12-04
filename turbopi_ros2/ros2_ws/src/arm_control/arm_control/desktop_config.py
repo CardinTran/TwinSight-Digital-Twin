@@ -10,10 +10,12 @@ from .lifecycle import validate_config
 from .pca9685_driver import EXTCLK, MODE1
 
 CRADLE_US = 1500
+GRIPPER_CLOSED_US = 1500
+PROTOTYPE_GRIPPER_OPEN_US = 1000
 PULSE_BOUNDS = ((1000, 2000), (1000, 1500), (1500, 2000),
                 (1500, 2000), (1000, 2000), (1000, 1500))
 PROTOTYPE_BOUNDS = ((1000, 3000), (1000, 2500), (1500, 3000),
-                    (1500, 3000), (1000, 3000), (1500, 2500))
+                    (1500, 3000), (1000, 3000), (1000, 1500))
 PROTOTYPE_MOTION = dict(velocity_us_s=150, acceleration_us_s2=300, return_speed_us_s=60,
                         return_acceleration_us_s2=300, wrist_roll_gain_us_degree=5)
 FLAGS = ('physically_verified', 'hardware_commissioned', 'activation_validated')
@@ -25,7 +27,7 @@ def commissioning_fingerprint(data):
     # actuator commissioning, bounds or activation.
     record = {key: value for key, value in data.items()
               if key not in ('commissioning_sha256', 'return_path', 'cartesian', 'vr_motion', 'joint_electrical',
-                             'prototype_motion')}
+                             'prototype_motion', 'mobile_wheels')}
     return hashlib.sha256(json.dumps(record, sort_keys=True, separators=(',', ':'),
                                      allow_nan=False).encode()).hexdigest()
 
@@ -88,6 +90,22 @@ def load_prototype_motion(data, mock):
                 return_speed=return_speed, return_accel=return_accel, roll_gain=roll_gain)
 
 
+def load_mobile_wheels(data):
+    settings = data.get('mobile_wheels', {})
+    if not isinstance(settings, dict) or set(settings) - {'duty_limit_pct', 'full_scale_m_s', 'test_motor'}:
+        raise ValueError('mobile_wheels supports duty_limit_pct, full_scale_m_s, and test_motor')
+    cap = settings.get('duty_limit_pct', 50)
+    scale = settings.get('full_scale_m_s', .10)
+    test_motor = settings.get('test_motor')
+    if type(cap) not in (int, float) or not 0 < cap <= 100:
+        raise ValueError('mobile_wheels.duty_limit_pct must be above 0 and at most 100')
+    if type(scale) not in (int, float) or not 0 < scale <= 1:
+        raise ValueError('mobile_wheels.full_scale_m_s must be above 0 and at most 1')
+    if test_motor is not None and (type(test_motor) is not int or not 1 <= test_motor <= 4 or cap > 50):
+        raise ValueError('mobile_wheels.test_motor requires motor ID 1–4 and a duty cap of at most 50%')
+    return dict(duty_limit_pct=cap, full_scale_m_s=scale, test_motor=test_motor)
+
+
 @dataclass(frozen=True)
 class PulseJoint:
     """Reuse the lifecycle interface with signed microseconds from a fixed 1500 us origin."""
@@ -124,7 +142,8 @@ class PulseJoint:
 def load_desktop_config(path, timing_defaults, timing, *, physical_ranges=True, mock_gripper=False):
     with open(path, encoding='utf-8') as stream:
         data = json.load(stream)
-    optional = {'commissioning_sha256', 'return_path', 'cartesian', 'vr_motion', 'joint_electrical', 'prototype_motion'}
+    optional = {'commissioning_sha256', 'return_path', 'cartesian', 'vr_motion', 'joint_electrical',
+                'prototype_motion', 'mobile_wheels'}
     if not isinstance(data, dict) or set(data) - optional != {'schema_version', 'joints', *FLAGS} or type(data['schema_version']) is not int or data['schema_version'] != 1:
         raise ValueError('desktop PWM configuration requires schema_version 1 and commissioning flags')
     if any(type(data[key]) is not bool for key in FLAGS):
@@ -165,7 +184,7 @@ def load_desktop_config(path, timing_defaults, timing, *, physical_ranges=True, 
     if mock_gripper:
         for channel, (name, (low, high)) in enumerate(zip(JOINT_NAMES, PROTOTYPE_BOUNDS)):
             joints[name] = replace(joints[name], min_pulse_us=low, max_pulse_us=high,
-                                   reference_us=high if channel == 5 else CRADLE_US)
+                                   reference_us=PROTOTYPE_GRIPPER_OPEN_US if channel == 5 else CRADLE_US)
     cradle = [joint.angle_for_pulse(joint.reference_us) for joint in joints.values()]
     config.update(units='pwm_delta_us', simulation_only=False,
                   profiles={name: list(cradle) for name in ('PARK', 'HOME', 'TEST')},
@@ -176,6 +195,7 @@ def load_desktop_config(path, timing_defaults, timing, *, physical_ranges=True, 
     config['desktop_cartesian'] = data.get('cartesian')
     config['desktop_joint_ranges'] = ranges
     config['desktop_commissioning_mismatch'] = commissioning_mismatch
+    config['mobile_wheels'] = load_mobile_wheels(data)
     baseline = list(zip(config['max_velocity_rad_s'], acceleration))
     config['prototype_motion'] = load_prototype_motion(data, mock_gripper)
     config['vr_profile'] = load_vr_profile(data, baseline, ranges.saved)

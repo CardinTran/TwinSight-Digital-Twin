@@ -225,9 +225,11 @@ def start(ros, mode, arm_only=False, desktop=False, mobile=False):
         from std_msgs.msg import String
         from ros_robot_controller.wheel_interlock import WheelLink, MOBILE_ACK
         import secrets
+        from arm_control.desktop_config import load_mobile_wheels
+        wheels = load_mobile_wheels(json.loads((CONFIG / 'desktop_pwm.json').read_text()))
         key = secrets.token_hex(32)
-        mobile_env = {'TWINSIGHT_MOBILE_KEY': key}
-        link = WheelLink(key)
+        mobile_env = {'TWINSIGHT_MOBILE_KEY': key, 'TWINSIGHT_MOBILE_DUTY_LIMIT': str(wheels['duty_limit_pct'])}
+        link = WheelLink(key, wheels['duty_limit_pct'])
         acknowledged = False
         def verify_zero(msg):
             nonlocal acknowledged

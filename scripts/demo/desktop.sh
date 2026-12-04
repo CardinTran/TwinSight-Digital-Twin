@@ -9,12 +9,13 @@ fi
 case "$action" in
   configure-prototype)
     options=()
-    if [[ "$#" == 2 && "$2" == --confirm-rates ]]; then
-      options+=(--confirm-rates)
-    elif [[ "$#" != 1 ]]; then
-      echo 'Usage: desktop.sh configure-prototype [--confirm-rates]' >&2
-      exit 2
-    fi
+    shift
+    for option in "$@"; do
+      case "$option" in
+        --confirm-rates|--confirm-gripper-open) options+=("$option") ;;
+        *) echo 'Usage: desktop.sh configure-prototype [--confirm-rates] [--confirm-gripper-open]' >&2; exit 2 ;;
+      esac
+    done
     backup="$(mktemp -d "$DEMO_DIR/prototype-config-backup.XXXXXX")"
     echo "Configuration backup: $backup"
     stage="$(docker exec "$CONTAINER" mktemp -d)"
@@ -120,5 +121,5 @@ case "$action" in
     fi
     docker exec -it -e ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-0}" "$CONTAINER" bash -c 'set -e; source /opt/ros/humble/setup.bash; source "$1/install/setup.bash"; shift; exec ros2 launch arm_control arm.launch.py "$@"' demo "$WORKSPACE" "${args[@]}"
     ;;
-  *) echo 'Usage: desktop.sh configure-prototype [--confirm-rates] | migrate|validate|audit|commission|run|stop|start|run-mobile|stop-mobile [real|mock]' >&2; exit 2;;
+  *) echo 'Usage: desktop.sh configure-prototype [--confirm-rates] [--confirm-gripper-open] | migrate|validate|audit|commission|run|stop|start|run-mobile|stop-mobile [real|mock]' >&2; exit 2;;
 esac

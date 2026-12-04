@@ -22,6 +22,7 @@ public sealed partial class ArmIntegrationDesktop : MonoBehaviour
         public bool vr_stream_supported;
         public long vr_samples, vr_rejected;
         public string vr_profile;
+        public double gripper_open_us, gripper_closed_us;
         public bool wrist_roll_configured;
         public float wrist_roll_gain_us_degree;
         public ArmVrSubsystemStatus subsystems;
@@ -190,7 +191,7 @@ public sealed partial class ArmIntegrationDesktop : MonoBehaviour
         }
         if (!seededFeedback) Array.Copy(pulses, staged, staged.Length);
         seededFeedback = true;
-        twin.Show(pulses, Minimum(5), GripperOpenReference);
+        twin.Show(pulses, GripperOpenReference, GripperClosedReference);
         hasPoseFeedback = true;
         if (forwardKinematics == null)
             ArmForwardKinematics.TryExtract(twin, out forwardKinematics, out _);
@@ -300,8 +301,9 @@ public sealed partial class ArmIntegrationDesktop : MonoBehaviour
     bool HasLimits => status?.pwm?.minimum_us?.Length == 6 && status.pwm.maximum_us?.Length == 6;
     double Minimum(int i) => HasLimits ? status.pwm.minimum_us[i] : ArmTwinPulseView.MinimumPreviewPulse(i);
     double Maximum(int i) => HasLimits ? status.pwm.maximum_us[i] : ArmTwinPulseView.MaximumPreviewPulse(i);
-    double GripperOpenReference => status?.pwm?.reference_us?.Length == 6
-        ? status.pwm.reference_us[5] : ArmTwinPulseView.CradlePulseUs;
+    double GripperOpenReference => status?.pwm?.gripper_open_us > 0 ? status.pwm.gripper_open_us : Minimum(5);
+    double GripperClosedReference => status?.pwm?.gripper_closed_us > 0 ? status.pwm.gripper_closed_us :
+        ArmTwinPulseView.DefaultGripperClosedUs;
 
     bool Valid(double[] values, bool commanded = false)
     {
@@ -701,7 +703,8 @@ public sealed partial class ArmIntegrationDesktop : MonoBehaviour
         var value = known ? (float)staged[i] : min;
         GUI.Label(new Rect(row.x + 8, row.y + 1, 126, 19), $"CH{i}  {Labels[i]}", smallStyle);
         string number = known ? staged[i].ToString("F1") + " µs" : Fresh ? "Unknown" : "Waiting";
-        if (known && i == 5 && !compact) number += $"  ·  {ArmTwinPulseView.OpeningForPulse(staged[i], Minimum(i), GripperOpenReference):P0} estimated open";
+        if (known && i == 5 && !compact)
+            number += $"  ·  {ArmTwinPulseView.OpeningForPulse(staged[i], GripperOpenReference, GripperClosedReference):P0} estimated open";
         var label = new Rect(row.x + 136, row.y + 1, compact ? 100 : row.width - 143, 19);
         GUI.Label(label, number, smallStyle);
 

@@ -27,7 +27,7 @@ class RosRobotController(Node):
         super().__init__(name)
         self.wheel_gate = WheelGate()
         key = os.environ.get('TWINSIGHT_MOBILE_KEY')
-        self.mobile_link = WheelLink(key) if key else None
+        self.mobile_link = WheelLink(key, float(os.environ['TWINSIGHT_MOBILE_DUTY_LIMIT'])) if key else None
         self.wheels_zero = False
         self.last_mobile_command = float('-inf')
         self.board = Board()

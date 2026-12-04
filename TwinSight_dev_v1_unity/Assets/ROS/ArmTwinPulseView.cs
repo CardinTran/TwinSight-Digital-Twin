@@ -6,6 +6,7 @@ using UnityEngine.Serialization;
 public sealed class ArmTwinPulseView : MonoBehaviour
 {
     public const int CradlePulseUs = 1500;
+    public const int DefaultGripperOpenUs = 1000, DefaultGripperClosedUs = 1500;
     static readonly int[] PreviewMinimum = { 1000, 1000, 1500, 1500, 1000, 1000 };
     static readonly int[] PreviewMaximum = { 2000, 1500, 2000, 2000, 2000, 1500 };
     public static int MinimumPreviewPulse(int channel) => PreviewMinimum[channel];
@@ -43,11 +44,8 @@ public sealed class ArmTwinPulseView : MonoBehaviour
     [Tooltip("Visual pose captured manually. This flag has no hardware authority.")]
     public bool visualCradleCaptured;
     public float Opening { get; private set; }
-    public static float OpeningForPulse(double pulseUs) => OpeningForPulse(pulseUs, PreviewMinimum[5]);
-
-    public static float OpeningForPulse(double pulseUs, double minimumUs, double pwmOpen = CradlePulseUs) =>
-        pwmOpen > CradlePulseUs ? Mathf.Clamp01((float)((pulseUs - CradlePulseUs) / (pwmOpen - CradlePulseUs))) :
-        minimumUs < CradlePulseUs ? Mathf.Clamp01((float)((CradlePulseUs - pulseUs) / (CradlePulseUs - minimumUs))) : 0;
+    public static float OpeningForPulse(double pulseUs, double open = DefaultGripperOpenUs, double closed = DefaultGripperClosedUs) =>
+        open != closed ? Mathf.Clamp01((float)((pulseUs - closed) / (open - closed))) : 0;
 
     public bool ValidateReferences(out string problem)
     {
@@ -74,9 +72,7 @@ public sealed class ArmTwinPulseView : MonoBehaviour
         return problem == null;
     }
 
-    public void Show(double[] pulse) => Show(pulse, PreviewMinimum[5]);
-
-    public void Show(double[] pulse, double gripperMinimumUs, double pwmOpen = CradlePulseUs)
+    public void Show(double[] pulse, double open = DefaultGripperOpenUs, double closed = DefaultGripperClosedUs)
     {
         if (pulse?.Length != 6 || !ValidateReferences(out _)) return;
         for (int i = 0; i < pulse.Length; i++)
@@ -87,7 +83,7 @@ public sealed class ArmTwinPulseView : MonoBehaviour
             joint.pivot.localRotation = joint.cradleLocalRotation *
                 Quaternion.AngleAxis(joint.RelativeDegrees(pulse[joint.channel]), joint.localAxis.normalized);
         }
-        Opening = OpeningForPulse(pulse[5], gripperMinimumUs, pwmOpen);
+        Opening = OpeningForPulse(pulse[5], open, closed);
         drivenFinger.localRotation = drivenCradle * Quaternion.AngleAxis(Opening * visualFingerTravelDegrees, drivenAxis.normalized);
         followerFinger.localRotation = followerCradle * Quaternion.AngleAxis(-Opening * visualFingerTravelDegrees, followerAxis.normalized);
     }

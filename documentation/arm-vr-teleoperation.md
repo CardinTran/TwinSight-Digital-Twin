@@ -11,7 +11,7 @@ Open **TwinSight → Play VR arm teleoperation** in Unity 6000.5.9f1. The scene 
 ## Local simulation
 
 1. Select **LOCAL SIM** and **Enable Arm**. ROS remains disconnected. The twin begins at the virtual cradle and uses separate virtual limits.
-   The scene's virtual maxima by channel are **3000 / 2500 / 3000 / 3000 / 3000 / 2500 µs**. Edit **Virtual Maximum** on the arm teleoperation component to tune the virtual workspace.
+   The scene's virtual maxima by channel are **3000 / 2500 / 3000 / 3000 / 3000 / 1500 µs**. CH5 starts at the **1000 µs** open cradle.
 2. Verify **ARM_ONLY**. Hold right grip to capture the hand and current virtual PWM. Test all six motions individually. Release to hold the setpoint. Reposition the hand and squeeze again without re-enabling.
 3. **A** holds and recenters the reference. If you are gripping, leave your hand still while the reference is captured again. **B** is **Stop & Hold**. Return with the grip released using **Return to Cradle**, then regrip to move in the same enabled session.
 4. With grip released, choose **Use Cartesian** in LOCAL SIM or MOCK. Hold grip to capture the current estimated TCP. Hand travel requests XYZ travel in the CAD base frame. Pitch, roll, and trigger retain direct control. Use **Use Direct Joint** to switch back while stopped. REAL selects Direct Joint only.
@@ -108,13 +108,13 @@ Holding the arm leaves the servos energized and may still draw current from the 
 | Up and down | CH1 shoulder |
 | Forward and backward | CH2 elbow |
 | Relative pitch / roll | CH3 wrist pitch / CH4 wrist roll |
-| Index trigger, released to pressed | CH5 open to closed, proportional after pickup |
+| Index trigger, released to pressed | CH5 1000 µs open to 1500 µs closed, proportional |
 | Middle-finger grip | Motion clutch for CH0–CH4 |
 | A / B | Hold and recenter / Stop & Hold |
 
 On **Direct joint VR arm → Arm Vr Teleoperation → Settings**, tune signed gains, axis dead zones, smoothing, sensitivity, jump thresholds, Cartesian scale, and update rate. Start with **30 Hz**, **45 ms** smoothing, and translation gains **620/600/650 µs/m** for side/up/depth. In **Wrist Gain**, **X** is pitch at **2.5 µs/degree** and **Y** is roll at **5.0 µs/degree**. The default translation dead zone is **5 mm**, orientation dead zone **2°**, and Cartesian scale **0.5**. The panel cycles sensitivity through 0.65×, 1×, and 1.35× with grip released. Flip a signed gain only after checking the joint's supported physical direction. Direct forward hand travel only rotates the elbow. The HUD names the saturated channel.
 
-The analog grip defaults to **0.45 engage / 0.25 release** and uses the configured button when analog grip is unavailable. In ARM_ONLY with the arm enabled, point away from the panel and squeeze or release the trigger through the current jaw position to pick up control. For example, if the jaws are closed when enabling, squeeze fully, then ease off to open. Released, half-pulled, and fully pulled request 2500, 2000, and 1500 µs respectively in LOCAL SIM and ROS MOCK. REAL uses the verified CH5 open reference and holds its existing command until pickup. If the endpoint is still unverified, use the desktop calibration procedure. Grip release holds CH0–CH4 while leaving the index trigger available. Disable, tracking loss, or input expiry holds the commanded grasp. Aiming at the UI with the grip released suspends gripper input while clicking.
+The analog grip defaults to **0.45 engage / 0.25 release** and uses the configured button when analog grip is unavailable. In ARM_ONLY, point away from the panel and move the trigger deliberately to take control. The motion controller ramps from the held pose. Released, quarter, half, three-quarter and full trigger request **1000, 1125, 1250, 1375 and 1500 µs** with the full corrected range. REAL uses its active calibrated endpoints. The cradle remains at the prior confirmed reference until you verify opening and save the new reference. Grip release holds CH0–CH4 while leaving the index trigger available. Disable, tracking loss, or input expiry holds the commanded grasp. Aiming at the UI with the grip released suspends gripper input while clicking.
 
 ### Prototype motion profile
 
@@ -136,7 +136,7 @@ The confirmation applies to the printed REAL profile and requires valid existing
 
 ### Test the gripper and wrist in Unity
 
-1. Open `Assets/Scenes/ArmVRTeleoperation.unity`, select **LOCAL SIM**, and **Enable Arm**. Point away from the panel. Keep middle-finger grip released and ease the index trigger through half and full travel. In **Diagnostics**, CH5 should settle near 2000 and 1500 µs, then return to 2500 µs on release. Watch the CAD jaws and verify the other five PWM values stay fixed.
+1. Open `Assets/Scenes/ArmVRTeleoperation.unity`, select **LOCAL SIM**, and **Arm Motors ON**. Point away from the panel. Keep middle-finger grip released and ease the index trigger through half and full travel. In **Diagnostics**, CH5 should settle near 1250 and 1500 µs, then return to 1000 µs on release. Watch the CAD jaws and verify the other five PWM values stay fixed.
 2. Close the jaws partway and select **All Hold** or simulate tracking loss. Once you enable again, leave the trigger released. The commanded grasp should hold until you match its position with the trigger and continue past it.
 3. With the grip held, roll the controller a small amount and confirm CH4 changes. Repeat with pitch and confirm CH3 still acts at its original gain. Test **B** to interrupt and **Return to Cradle** with the gripper unloaded. Repeat with ROS MOCK before supervised REAL testing.
 

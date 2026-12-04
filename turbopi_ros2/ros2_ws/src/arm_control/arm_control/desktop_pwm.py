@@ -4,7 +4,7 @@ import math
 import uuid
 
 from .lifecycle import State
-from .desktop_config import PULSE_BOUNDS
+from .desktop_config import PULSE_BOUNDS, GRIPPER_CLOSED_US
 from .cartesian import CartesianCommands
 from .subsystem_modes import Mode, SubsystemModes
 from .taught_poses import TaughtPoses
@@ -233,13 +233,16 @@ class DesktopPwm:
             self.accepted[5] = self.joints[5].pulse_for_angle(self.lifecycle.hardware.commanded[5])
         self.gripper_until = 0.0
 
+    def gripper_open(self):
+        return self.cradle[5] if self.cradle[5] != GRIPPER_CLOSED_US else self.bounds[5][0]
+
     def _gripper_target(self, packet):
         value = packet.get('gripper_us')
         if packet.get('gripper_active') is not True:
             return None
-        if (self.cradle[5] <= 1500 or type(value) not in (int, float) or
-                not self.bounds[5][0] <= value <= self.cradle[5]):
-            raise ValueError('Gripper target requires a verified open endpoint and an in-range pulse')
+        low, high = sorted((self.gripper_open(), GRIPPER_CLOSED_US))
+        if type(value) not in (int, float) or low == high or not low <= value <= high:
+            raise ValueError(f'Gripper target requires a calibrated pulse between {low:g} and {high:g} us')
         return value
 
     def _apply_gripper_target(self, value, now):
@@ -565,6 +568,7 @@ class DesktopPwm:
                     return_speed_us_s=self.return_speed,
                     maximum_us=[hi for _, hi in bounds], accepted_us=self.accepted,
                     joint_calibration=calibration,
+                    gripper_open_us=self.gripper_open(), gripper_closed_us=GRIPPER_CLOSED_US,
                     reference_us=self.cradle,
                     cradle_return_supported=True, cradle_return_state=self.return_state,
                     cradle_return_sequence=self.return_sequence, cradle_return_block=self.return_block(),

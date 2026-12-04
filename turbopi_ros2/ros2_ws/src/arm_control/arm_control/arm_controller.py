@@ -101,7 +101,7 @@ class ArmController(Node):
             chassis = BaseCommandGuard()
         if mobile_key:
             from .mobile_chassis import MobileChassis
-            self.mobile = MobileChassis(self, self.wheel_gate, mobile_key)
+            self.mobile = MobileChassis(self, self.wheel_gate, mobile_key, config['mobile_wheels'])
             chassis = self.mobile.guard
         pose_path = Path(self.desktop_path).with_name('taught_poses.json') if desktop and self.mode == 'real' else None
         self.desktop = DesktopPwm(self.lifecycle, self.controller_epoch, chassis=chassis,

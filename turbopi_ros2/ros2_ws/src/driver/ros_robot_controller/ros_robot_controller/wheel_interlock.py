@@ -13,11 +13,14 @@ MOBILE_ACK = '/twinsight/mobile/wheel_ack'
 
 class WheelLink:
     """Authenticate the local demo hop without exposing its key through ROS."""
-    def __init__(self, key):
+    def __init__(self, key, duty_limit=100):
         self.key = bytes.fromhex(key)
         if len(self.key) != 32:
             raise ValueError('Invalid mobile wheel session key')
         self.received = {}
+        if not 0 < duty_limit <= 100:
+            raise ValueError('Invalid mobile wheel duty limit')
+        self.duty_limit = duty_limit
 
     def send(self, kind, value):
         body = json.dumps([kind, time.monotonic_ns(), value], separators=(',', ':'), allow_nan=False)
@@ -40,7 +43,7 @@ class WheelLink:
             if type(value) is not bool:
                 raise ValueError('Invalid wheel acknowledgement')
         elif (not isinstance(value, list) or len(value) != 4 or
-              any(type(v) not in (int, float) or not -15 <= v <= 15 for v in value)):
+              any(type(v) not in (int, float) or not -self.duty_limit <= v <= self.duty_limit for v in value)):
             raise ValueError('Wheel duties exceed the mobile demo limits')
         self.received[kind] = stamp
         return value

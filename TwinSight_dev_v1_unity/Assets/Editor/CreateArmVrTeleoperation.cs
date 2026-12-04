@@ -227,11 +227,11 @@ public static class CreateArmVrTeleoperation
         }
         ValidateMapping();
         ValidateDifferential(vr.twin);
-        var virtualLimits = new double[] { 3000, 2500, 3000, 3000, 3000, 2500 };
+        var virtualLimits = new double[] { 3000, 2500, 3000, 3000, 3000, 1500 };
         if (!vr.virtualMaximum.SequenceEqual(virtualLimits))
             throw new InvalidOperationException("VR demonstration scene virtual ranges changed.");
         var expanded = new ArmVrSimulation(vr.virtualMinimum, vr.virtualMaximum, vr.virtualGripperCradle);
-        if (expanded.Commanded[5] != 2500 || vr.settings.wristGain != new Vector2(2.5f, 5f))
+        if (expanded.Commanded[5] != 1000 || vr.settings.wristGain != new Vector2(2.5f, 5f))
             throw new InvalidOperationException("Incorrect scene gripper cradle or wrist gains.");
         expanded.Enable();
         expanded.SetGripper(true, 1500);
@@ -291,22 +291,23 @@ public static class CreateArmVrTeleoperation
             configuredPulses[4] <= pulses[4] ||
             configuredPulses.Where((pulse, channel) => channel != 4 && pulse != pulses[channel]).Any())
             throw new InvalidOperationException("ROS wrist gain must affect only CH4.");
-        var gripper = new ArmVrGripper();
-        if (gripper.Sample(0, 1500, 1500, 2500, out _) ||
-            gripper.Sample(.5f, 1500, 1500, 2500, out _) ||
-            gripper.Sample(1, 1500, 1500, 2500, out _) ||
-            !gripper.Sample(.5f, 1500, 1500, 2500, out double halfway) || halfway != 2000 ||
-            !gripper.Sample(0, 1800, 1500, 2500, out double opened) || opened != 2500)
-            throw new InvalidOperationException("Absolute trigger takeover or endpoints failed.");
-        gripper.Reset();
-        if (gripper.Sample(0, 1800, 1500, 2500, out _))
-            throw new InvalidOperationException("Reset gripper input resumed movement.");
-        gripper.Reset();
-        if (gripper.Sample(0, 2500, 1500, 2500, out _) ||
-            gripper.Sample(.01f, 2500, 1500, 2500, out _) ||
-            gripper.Sample(.025f, 2500, 1500, 2500, out _) ||
-            !gripper.Sample(.5f, 2500, 1500, 2500, out _))
-            throw new InvalidOperationException("Trigger did not pick up smoothly from fully open.");
+        foreach (double open in new double[] { 1000, 2500 })
+        {
+            var gripper = new ArmVrGripper();
+            if (gripper.Sample(0, 1500, 1500, open, out _) || gripper.Sample(.01f, 1500, 1500, open, out _))
+                throw new InvalidOperationException("Gripper moved before deliberate trigger input.");
+            gripper.Sample(.25f, 1500, 1500, open, out _);
+            foreach (float pressure in new[] { 0f, .25f, .5f, .75f, 1f })
+            {
+                double expected = open + (1500 - open) * pressure;
+                if (!gripper.Sample(pressure, expected, 1500, open, out double pulse) || pulse != expected ||
+                    ArmTwinPulseView.OpeningForPulse(pulse, open, 1500) != 1f - pressure)
+                    throw new InvalidOperationException("Absolute trigger or estimated jaw opening failed.");
+            }
+            gripper.Reset();
+            if (gripper.Sample(0, 1500, 1500, open, out _))
+                throw new InvalidOperationException("Reset gripper input resumed movement.");
+        }
         map.Release();
         if (map.Sample(gesture, .8f, settings, min, max, .02f, pulses))
             throw new InvalidOperationException("Released grip still generated motion.");

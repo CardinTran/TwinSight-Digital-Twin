@@ -21,9 +21,9 @@ public sealed class ArmVrTeleoperation : MonoBehaviour
     public Transform tcpMarker;
     public Transform chassisDeck;
     public ArmVrJointSettings settings = new ArmVrJointSettings();
-    public double[] virtualMinimum = { 1000, 1000, 1500, 1500, 1000, 1500 };
-    public double[] virtualMaximum = { 3000, 2500, 3000, 3000, 3000, 2500 };
-    public double virtualGripperCradle = 2500;
+    public double[] virtualMinimum = { 1000, 1000, 1500, 1500, 1000, ArmTwinPulseView.DefaultGripperOpenUs };
+    public double[] virtualMaximum = { 3000, 2500, 3000, 3000, 3000, ArmTwinPulseView.DefaultGripperClosedUs };
+    public double virtualGripperCradle = ArmTwinPulseView.DefaultGripperOpenUs;
 
     readonly ArmVrJointMapping mapping = new ArmVrJointMapping();
     readonly ArmVrGripper gripper = new ArmVrGripper();
@@ -152,7 +152,7 @@ public sealed class ArmVrTeleoperation : MonoBehaviour
         if (Local)
         {
             simulation.Tick(Time.unscaledDeltaTime);
-            twin.Show(simulation.Commanded, virtualMinimum[5], virtualGripperCradle);
+            twin.Show(simulation.Commanded, virtualGripperCradle, virtualMaximum[5]);
             if (!simulation.Enabled && localModes.Mode == VrSubsystemMode.ARM_ONLY) localModes.Hold();
         }
         if (previousReturning && !Returning)
@@ -239,8 +239,9 @@ public sealed class ArmVrTeleoperation : MonoBehaviour
     void UpdateGripper(TeleopInputFrame frame)
     {
         var commanded = Commanded;
-        var references = ros.VrStatus?.pwm?.reference_us;
-        double open = Local ? virtualGripperCradle : references?.Length == 6 ? references[5] : 1500;
+        var state = ros.VrStatus?.pwm;
+        double open = Local ? virtualGripperCradle : state?.gripper_open_us ?? 0;
+        double closed = Local ? virtualMaximum[5] : state?.gripper_closed_us ?? 0;
         bool overPanel = tracked && !rawGrip &&
             PointAtPanel(new Ray(frame.rightPose.position, frame.rightPose.rotation * Vector3.forward), false, out _);
         double pulse = 0;
@@ -250,7 +251,7 @@ public sealed class ArmVrTeleoperation : MonoBehaviour
             gripperPickedUp = false;
         }
         else
-            gripperPickedUp = gripper.Sample(frame.gripper, commanded[5], 1500, open, out pulse);
+            gripperPickedUp = gripper.Sample(frame.gripper, commanded[5], closed, open, out pulse);
         if (Local) simulation.SetGripper(gripperPickedUp, pulse);
         if (Network) ros.SetVrGripper(gripperPickedUp, pulse);
     }
@@ -335,7 +336,8 @@ public sealed class ArmVrTeleoperation : MonoBehaviour
         if (!Local && ros.VrWaiting) return;
         if (!frame.baseClutch && (Local || ros.VrSubsystems.drive_confirmed)) driveGripReady = true;
         driveGripWasHeld = driveGripReady && frame.baseClutch;
-        Vector3 velocity = driveGripWasHeld ? new Vector3(frame.moveStick.y * .07f, 0, 0) : Vector3.zero;
+        float limit = Local ? .05f : ros.VrSubsystems.max_forward_m_s;
+        Vector3 velocity = driveGripWasHeld ? new Vector3(Mathf.Clamp(frame.moveStick.y, -1, 1) * limit, 0, 0) : Vector3.zero;
         if (Local) localModes.TrackDrive(velocity, Time.unscaledDeltaTime);
         else if (Time.realtimeSinceStartupAsDouble >= nextDrive)
         {
@@ -538,6 +540,10 @@ public sealed class ArmVrTeleoperation : MonoBehaviour
         string drive = Local ? (localModes.ChassisVelocity.x == 0 ? "Simulated command zero" : "Simulated command nonzero") :
             wheelStatus?.wheel_output ?? "Wheel feedback unavailable";
         string wheelGuard = wheelStatus?.chassis_state ?? (Driving ? "Grip + stick · X stops" : "");
+        var duties = wheelStatus?.wheel_duty_pct;
+        if (duties?.Length == 4)
+            wheelGuard += $"\nDuty %  M1 {duties[0]:F1}  M2 {duties[1]:F1}  M3 {duties[2]:F1}  M4 {duties[3]:F1}" +
+                (wheelStatus.wheel_test_motor > 0 ? $"  ·  TEST M{wheelStatus.wheel_test_motor}" : "");
         float distance = Local ? localModes.ChassisDistance : wheelStatus?.chassis_distance_m ?? 0;
         string baseInfo = Local || wheelStatus != null ? $"Base travel (command estimate): {distance:F2} m" : "Base travel unavailable";
         string coordinates = known ? $"Est. TCP mm  X {tcp.x*1000:F1}  Y {tcp.y*1000:F1}  Z {tcp.z*1000:F1}" : "Est. TCP: unknown";
@@ -576,9 +582,9 @@ public sealed class ArmVrTeleoperation : MonoBehaviour
             $"{(frame.leftTracked ? "OK" : "Lost")}  |  Grip: {grip}\n{coordinates}\n" +
             "Grip: move · A: recenter · B: Stop & Hold\n" +
             (Enabled ? (gripperPickedUp ? "Trigger: gripper active\n" :
-                Local || arm?.pwm?.reference_us?.Length == 6 && arm.pwm.reference_us[5] > 1500
-                    ? "Trigger: point away from panel and match current jaw position\n" :
-                      "Trigger: verify CH5 open endpoint in desktop calibration\n") : "") +
+                Local || arm?.pwm?.gripper_open_us > 0 && arm.pwm.gripper_open_us != arm.pwm.gripper_closed_us
+                    ? "Trigger: point away from panel and move the trigger to take control\n" :
+                      "Trigger: no calibrated CH5 range reported\n") : "") +
             (Network && !string.IsNullOrEmpty(ros.TaughtSummary) ? ros.TaughtSummary + "\n" : "") + detail +
             (diagnostics ? $"\n{values}\n{rateText}\nProfile: {(Local ? simulation.Profile : arm?.pwm?.vr_profile)}" +
                 (Network && ros.VrGripRoundTripMs > 0 ? $"\nGrip feedback: {ros.VrGripRoundTripMs:F0} ms round trip" : "") +

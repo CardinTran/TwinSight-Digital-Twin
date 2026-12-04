@@ -103,38 +103,29 @@ public sealed class ArmVrJointMapping
         Mathf.Sign(input) * Mathf.Max(0, Mathf.Abs(input) - Mathf.Max(0, deadZone));
 }
 
-// Match the current jaw command before allowing the absolute trigger to take over.
+// Wait for deliberate trigger input. The motion controller ramps from the held position.
 public sealed class ArmVrGripper
 {
-    float? previousPressure;
-    float initialPressure;
+    float? initialPressure;
     bool pickedUp;
 
-    public void Reset() { previousPressure = null; pickedUp = false; }
+    public void Reset() { initialPressure = null; pickedUp = false; }
 
     public bool Sample(float pressure, double commanded, double closed, double open, out double target)
     {
         target = commanded;
-        if (!ArmVrJointMapping.ValidTrigger(pressure) || !(closed < open && commanded >= closed && commanded <= open))
+        if (!ArmVrJointMapping.ValidTrigger(pressure) || !(open != closed &&
+            commanded >= Math.Min(open, closed) && commanded <= Math.Max(open, closed)))
         {
             Reset();
             return false;
         }
-        if (!previousPressure.HasValue)
+        if (!initialPressure.HasValue)
         {
-            previousPressure = initialPressure = pressure;
+            initialPressure = pressure;
             return false;
         }
-        double match = (open - commanded) / (open - closed);
-        if (!pickedUp && Mathf.Abs(pressure - initialPressure) >= .02f &&
-            (Math.Abs(initialPressure - match) <= .018 || Math.Abs(pressure - match) <= .018 ||
-                (previousPressure.Value - match) * (pressure - match) <= 0))
-        {
-            pickedUp = true;
-            previousPressure = pressure;
-            return false; // The pickup sample itself holds the current command.
-        }
-        previousPressure = pressure;
+        pickedUp |= Mathf.Abs(pressure - initialPressure.Value) >= .02f;
         if (!pickedUp) return false;
         target = open + (closed - open) * pressure;
         return true;

@@ -51,10 +51,16 @@ class SubsystemModes:
         if self.mobile and (len(values) != 3 or values[1:] != [0, 0]):
             self.hold_drive('stopped: mobile demo permits forward/backward only')
             raise ValueError('Only forward/backward chassis motion is enabled')
+        if self.mobile:
+            limit = self.chassis.maximum[0]
+            if abs(values[0]) <= limit + 1e-7:  # Unity's float32 representation of the advertised cap.
+                values = [max(-limit, min(limit, values[0])), 0., 0.]
         # The authorization grant uses the Pi's monotonic timer. The guard gets
         # that same clock for its source, receive and enable-boundary checks.
         try:
             self.chassis.command(values, now, now, now-age)
+            if not any(values):
+                self.chassis.velocity = self.chassis.target
         except (ValueError, TypeError, OverflowError):
             self.hold_drive('stopped invalid-command')
             raise ValueError('Chassis target rejected by base guard') from None
@@ -85,7 +91,7 @@ class SubsystemModes:
         velocity = self.chassis.tick(now, dt)
         # The mobile launch has no measured odometry. Integrate only while
         # the UART receiver reports nonzero output (or in the ROS mock).
-        if not self.mobile or not self.mobile.zero:
+        if not self.mobile or (not self.mobile.zero and getattr(self.mobile, 'test_motor', None) is None):
             self.chassis_distance += velocity[0] * min(dt, .1)
         if not self.chassis.enabled:
             self.hold_drive(self.chassis.status)
@@ -102,5 +108,8 @@ class SubsystemModes:
                         ('Simulated command nonzero' if any(self.chassis.velocity) else 'Simulated command zero')
                         if self.chassis else 'No wheel receiver',
                     chassis_distance_m=self.chassis_distance,
+                    max_forward_m_s=self.chassis.maximum[0] if self.mobile else .05,
+                    wheel_duty_pct=getattr(self.mobile, 'duties', None),
+                    wheel_test_motor=getattr(self.mobile, 'test_motor', None) or 0,
                     chassis_state=self.chassis.status if self.chassis else 'inhibited (real drive unavailable)',
                     chassis_velocity=self.chassis.velocity if self.chassis else (0.0, 0.0, 0.0))

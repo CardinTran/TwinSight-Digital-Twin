@@ -39,7 +39,9 @@ class WheelLinkTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Unauthenticated'):
             receiver.receive('drive', packet[:-1] + '0')
         with self.assertRaisesRegex(ValueError, 'limits'):
-            receiver.receive('drive', sender.send('drive', [50, 50, 50, 50]))
+            WheelLink(key, duty_limit=50).receive('drive', sender.send('drive', [51, 50, 50, 50]))
+        self.assertEqual(receiver.receive('drive', sender.send('drive', [-100, 100, -100, 100])),
+                         [-100, 100, -100, 100])
         with patch('ros_robot_controller.wheel_interlock.time.monotonic_ns', return_value=1_000_000_000):
             old = sender.send('ack', True)
         with patch('ros_robot_controller.wheel_interlock.time.monotonic_ns', return_value=1_200_000_000):

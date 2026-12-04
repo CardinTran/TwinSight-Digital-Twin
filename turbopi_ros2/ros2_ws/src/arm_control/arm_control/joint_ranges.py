@@ -6,7 +6,7 @@ import math
 import os
 from tempfile import NamedTemporaryFile
 
-from .desktop_config import CRADLE_US
+from .desktop_config import CRADLE_US, GRIPPER_CLOSED_US, PROTOTYPE_GRIPPER_OPEN_US
 from .lifecycle import State
 
 
@@ -32,9 +32,15 @@ def load_joint_ranges(path, electrical, entries, joints, timing, commissioned):
             _bounds(low, high, timing)
         except ValueError as exc:
             raise ValueError(f'CH{key} electrical review: {exc}') from exc
+        if key == '5' and low >= GRIPPER_CLOSED_US:
+            # The retired upper-side trial did not verify any of the corrected opening travel.
+            ranges.ignored.append(5)
+            continue
         if commissioned and entry['verified'] and path:
             signature = hashlib.sha256(json.dumps([entry, {k: v for k, v in review.items() if k != 'travel'}],
                                                   sort_keys=True).encode()).hexdigest()
+            if key == '5':
+                low, high = max(low, PROTOTYPE_GRIPPER_OPEN_US), GRIPPER_CLOSED_US
             ranges.electrical[int(key)] = (low, high, signature)
             # Never retain an old endpoint outside a newly reviewed electrical envelope.
             name = entry['name']
@@ -42,10 +48,7 @@ def load_joint_ranges(path, electrical, entries, joints, timing, commissioned):
             if fallback[0] == fallback[1]:
                 if int(key) != 5:
                     raise ValueError(f'CH{key}: new electrical review leaves no usable legacy range; import its tested travel')
-                # Only the closed command overlaps. Allow its one electrical count
-                # until an imported endpoint or a supervised opening trial is saved.
-                closed_count = math.ceil(CRADLE_US / timing.tick_us)
-                fallback = (CRADLE_US, min(high, math.nextafter(closed_count * timing.tick_us, math.inf)))
+                raise ValueError('CH5: electrical review excludes the existing usable gripper range')
             _bounds(*fallback, timing)
             joints[name] = replace(joints[name], min_pulse_us=fallback[0], max_pulse_us=fallback[1])
             if 'travel' in review:
@@ -53,6 +56,9 @@ def load_joint_ranges(path, electrical, entries, joints, timing, commissioned):
                 if (not isinstance(travel, dict) or set(travel) - {'reference_us'} != {'minimum_us', 'maximum_us', 'verified'}
                         or travel['verified'] is not True):
                     raise ValueError(f'CH{key}: configured travel requires verified minimum and maximum')
+                if key == '5' and travel.get('minimum_us') == GRIPPER_CLOSED_US:
+                    ranges.ignored.append(5)
+                    continue
                 ranges.imported.add(int(key))
                 ranges.apply_record(joints, entry, travel, timing, review_key='reference_us')
     if path and path.exists():
@@ -67,8 +73,13 @@ def load_joint_ranges(path, electrical, entries, joints, timing, commissioned):
             if int(key) in ranges.imported:
                 continue
             verified = ranges.electrical.get(int(key))
+            if key == '5' and isinstance(record, dict) and record.get('minimum_us') == GRIPPER_CLOSED_US:
+                if 5 not in ranges.ignored:
+                    ranges.ignored.append(5)
+                continue
             if (not verified or not isinstance(record, dict) or record.get('review') != verified[2]):
-                ranges.ignored.append(int(key))
+                if int(key) not in ranges.ignored:
+                    ranges.ignored.append(int(key))
                 continue
             ranges.apply_record(joints, entries[int(key)], record, timing, review_key='open_reference_us')
             ranges.saved[key] = record
@@ -101,12 +112,13 @@ class JointRanges:
         if low < electrical_low or high > electrical_high:
             raise ValueError(f'CH{channel}: mechanical range {low:g}–{high:g} us exceeds reviewed electrical '
                              f'{electrical_low:g}–{electrical_high:g} us')
-        reference = record.get(review_key, high if channel == 5 and review_key == 'reference_us' else CRADLE_US)
+        reference = record.get(review_key, low if channel == 5 and review_key == 'reference_us' else CRADLE_US)
         if type(reference) not in (int, float) or (reference != CRADLE_US and
-                (channel != 5 or low != CRADLE_US or reference != high)):
-            raise ValueError(f'CH{channel}: reference must remain 1500 us, or for CH5 the verified open maximum')
-        if channel == 5 and review_key == 'reference_us' and (low != CRADLE_US or reference != high):
-            raise ValueError('CH5 imported travel requires closed minimum 1500 us and open maximum as reference')
+                (channel != 5 or high != GRIPPER_CLOSED_US or reference != low)):
+            raise ValueError(f'CH{channel}: reference must remain 1500 us, or for CH5 the verified open minimum')
+        if channel == 5 and (not PROTOTYPE_GRIPPER_OPEN_US <= low < high == GRIPPER_CLOSED_US or
+                             review_key == 'reference_us' and reference != low):
+            raise ValueError('CH5 travel must use the calibrated 1000–1500 us interval and 1500 us closed')
         joints[name] = replace(joints[name], min_pulse_us=low, max_pulse_us=high, reference_us=reference)
         self.saved[str(channel)] = dict(minimum_us=low, maximum_us=high, reference_us=reference, review=signature)
 
@@ -150,10 +162,6 @@ class JointRanges:
             if packet.get('clearance') is not True:
                 raise ValueError('Confirm support and clearance to start calibration')
             low, high = self.electrical[channel][:2]
-            if channel == 5:
-                low = CRADLE_US
-                if high <= low:
-                    raise ValueError('CH5: electrical review does not include any opening travel above 1500 us')
             if not low <= pose[channel] <= high:
                 raise ValueError(f'CH{channel}: commanded {pose[channel]:g} us outside trial {low:g}–{high:g} us; move inside the trial range first')
             self.channel = channel
@@ -181,17 +189,16 @@ class JointRanges:
             life.move_setpoint(route._angles(pose), now, age, 10)
             route.accepted = pose
         elif action == 'cal_min':
+            if channel != 5 and current > route.cradle[channel]:
+                raise ValueError(f'CH{channel}: minimum {current:g} us is above cradle {route.cradle[channel]:g} us')
+            self.minimum = current
+        elif action == 'cal_max':
             if channel == 5:
                 timing = life.hardware.timing
                 bounds = route.bounds[channel]
-                if timing.pulse_to_count(current, *bounds) != timing.pulse_to_count(CRADLE_US, *bounds):
-                    raise ValueError(f'CH5: close to 1500 us before capturing the minimum (commanded {current:g} us)')
-                self.minimum = CRADLE_US
-            else:
-                if current > route.cradle[channel]:
-                    raise ValueError(f'CH{channel}: minimum {current:g} us is above cradle {route.cradle[channel]:g} us')
-                self.minimum = current
-        elif action == 'cal_max':
+                if timing.pulse_to_count(current, *bounds) != timing.pulse_to_count(GRIPPER_CLOSED_US, *bounds):
+                    raise ValueError(f'CH5: close to 1500 us before capturing the maximum (commanded {current:g} us)')
+                current = GRIPPER_CLOSED_US
             if current < route.cradle[channel] and channel != 5:
                 raise ValueError(f'CH{channel}: maximum {current:g} us is below cradle {route.cradle[channel]:g} us')
             self.maximum = current
@@ -205,15 +212,15 @@ class JointRanges:
             _bounds(self.minimum, self.maximum, life.hardware.timing)
             reference = route.joints[channel].reference_us
             if action == 'cal_save_open':
-                if channel != 5 or self.minimum != CRADLE_US or self.maximum <= CRADLE_US:
-                    raise ValueError('CH5 requires tested closed at 1500 us and a tested open endpoint above 1500 us')
-                reference = self.maximum
+                if channel != 5 or self.maximum != GRIPPER_CLOSED_US or self.minimum >= GRIPPER_CLOSED_US:
+                    raise ValueError('CH5 requires tested closed at 1500 us and a tested lower open endpoint')
+                reference = self.minimum
             elif not self.minimum <= reference <= self.maximum:
                 raise ValueError('The tested range must include the current cradle reference')
             record = dict(minimum_us=self.minimum, maximum_us=self.maximum,
                           review=self.electrical[channel][2])
             if channel == 5 and reference != CRADLE_US:
-                if self.minimum != CRADLE_US or self.maximum != reference:
+                if self.maximum != GRIPPER_CLOSED_US or self.minimum != reference:
                     raise ValueError('Use the reviewed gripper-open save to replace the CH5 cradle endpoint')
                 record['open_reference_us'] = reference
             key = str(channel)

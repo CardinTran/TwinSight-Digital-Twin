@@ -1,5 +1,8 @@
 import math
+import sys
+from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 from controller.base_guard import BaseCommandGuard
 
@@ -7,6 +10,32 @@ from controller.base_guard import BaseCommandGuard
 class BaseGuardTests(unittest.TestCase):
     def setUp(self):
         self.guard = BaseCommandGuard()
+
+    def test_supervised_mixer_uses_factory_motor_ids_and_proportional_duty(self):
+        class Node:
+            def __init__(self, name):
+                pass
+
+            def declare_parameter(self, name, value):
+                return SimpleNamespace(value=value)
+
+        modules = {
+            'rclpy': SimpleNamespace(), 'rclpy.node': SimpleNamespace(Node=Node),
+            'geometry_msgs.msg': SimpleNamespace(Twist=object, TwistStamped=object),
+            'std_msgs.msg': SimpleNamespace(String=object),
+            'std_srvs.srv': SimpleNamespace(SetBool=object, Trigger=object),
+            'ros_robot_controller_msgs.msg': SimpleNamespace(
+                MotorSpeedControl=SimpleNamespace, MotorsSpeedControl=SimpleNamespace),
+        }
+        with patch.dict(sys.modules, modules):
+            from controller.mecanum import MecanumChassis
+            for cap in (50, 100):
+                mixer = MecanumChassis(max_linear_speed=.10, supervised=True, duty_limit_pct=cap)
+                for joystick in (-1, -.5, 0, .5, 1):
+                    message = mixer.set_velocity(mixer.guard.maximum[0] * joystick, 0, 0)
+                    self.assertEqual([motor.id for motor in message.data], [1, 2, 3, 4])
+                    for motor, direction in zip(message.data, (-1, 1, -1, 1)):
+                        self.assertAlmostEqual(motor.speed, direction * cap * joystick)
 
     def test_disabled_start_and_explicit_enable(self):
         with self.assertRaises(ValueError):

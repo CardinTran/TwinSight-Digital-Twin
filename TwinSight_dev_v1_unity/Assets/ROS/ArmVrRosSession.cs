@@ -27,6 +27,9 @@ public sealed partial class ArmIntegrationDesktop
         public string mode, drive_owner, chassis_state, wheel_output;
         public bool drive_available, hold_confirmed, drive_confirmed, drive_pose_ready;
         public float chassis_distance_m;
+        public float max_forward_m_s;
+        public float[] wheel_duty_pct;
+        public int wheel_test_motor;
         public float[] chassis_velocity;
     }
 
