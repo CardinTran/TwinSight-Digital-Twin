@@ -115,7 +115,11 @@ def main():
         inspect_legacy(opts.directory, timing)
     except (ValueError, OSError, TypeError) as exc:
         print(f'Legacy validation warning: {exc}')
-    active = template if opts.mode == 'mock' else opts.directory / 'desktop_pwm.json'
+    if opts.mode == 'mock':
+        mock_config = opts.directory / 'mock_desktop_pwm.json'
+        active = mock_config if mock_config.is_file() else template
+    else:
+        active = opts.directory / 'desktop_pwm.json'
     if not active.is_file():
         if opts.action != 'audit':
             raise ValueError(f'{active} missing. Run desktop.sh migrate first')
@@ -127,6 +131,10 @@ def main():
     print(f'Active {opts.mode.upper()} config: {active}')
     print(f'Channels, references, limits and timing: PASS (bus 1, 0x40, nominal 50 Hz; timer {timing.actual_hz:.3f} Hz)')
     print(f'Effective pulse ranges: {route.bounds}')
+    vr = config['vr_profile']
+    print(f"VR profile: {vr['name']} {vr['limits']}")
+    if not vr['approved']:
+        print(f"Faster VR profile inhibited in REAL. Review fingerprint: {vr['review_sha256']}")
     for profile, positions in config['profiles'].items():
         print(f'{profile}: PASS {route.pulses(positions)} us')
     verified = all(config[key] for key in FLAGS) and all(j.verified for j in joints.values())

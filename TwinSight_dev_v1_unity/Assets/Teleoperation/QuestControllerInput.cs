@@ -46,6 +46,12 @@ namespace TwinSight.Teleoperation
             bool chassisGripAvailable = left.TryGetFeatureValue(CommonUsages.gripButton, out frame.baseClutch);
             frame.chassisInputsValid = stickAvailable && chassisGripAvailable;
             bool clutchAvailable = TryReadButton(right, armClutchButton, out frame.armClutch);
+            if (armClutchButton == InputHelpers.Button.Grip)
+            {
+                frame.analogGripValid = right.TryGetFeatureValue(CommonUsages.grip, out frame.armGripValue) &&
+                    frame.armGripValue >= 0 && frame.armGripValue <= 1;
+                clutchAvailable |= frame.analogGripValid;
+            }
             bool triggerAvailable = right.TryGetFeatureValue(CommonUsages.trigger, out frame.gripper);
             frame.armInputsValid = clutchAvailable && triggerAvailable;
             if (requireLiveArmPose)

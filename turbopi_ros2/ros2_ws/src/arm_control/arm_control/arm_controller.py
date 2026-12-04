@@ -135,6 +135,7 @@ class ArmController(Node):
         self.cutoff_ns = self.wall_clock.now().nanoseconds
         self.last_heartbeat_stamp = 0
         self.last_status_at = float("-inf")
+        self.last_detail_at = float("-inf")
         self.last_rejection_at = float("-inf")
         self.create_timer(1/self.frequency, self._tick, clock=self.steady_clock)
         self.get_logger().info(f"Arm lifecycle {self.mode} UNKNOWN. Hardware opening deferred; motion disabled.")
@@ -187,7 +188,9 @@ class ArmController(Node):
             packet = json.loads(message.data)
             if self.wheel_gate and isinstance(packet, dict) and packet.get('action') in ('activate', 'enable'):
                 self._audit_wheel_gate(force=True)
-            self.desktop.receive(packet, time.monotonic(), self._prepare_desktop_activation)
+            action = self.desktop.receive(packet, time.monotonic(), self._prepare_desktop_activation)
+            if action in ('vr_stream', 'vr_stream_hold'):
+                return  # The control timer publishes commanded feedback.
         except (ValueError, HardwareError) as exc:
             self.desktop.last_result = str(exc)
             self._warn(exc)
@@ -312,7 +315,8 @@ class ArmController(Node):
 
     def _publish_status(self):
         now = time.monotonic()
-        if now-self.last_status_at < 0.2: return
+        vr = self.desktop and self.desktop.owner_kind == 'vr'
+        if now-self.last_status_at < (.06 if vr else .2): return
         self.last_status_at = now
         snapshot = self.lifecycle.snapshot()
         snapshot.update(stamp_sec=time.time(), controller_epoch=self.controller_epoch)
@@ -341,6 +345,9 @@ class ArmController(Node):
         self.status.publish(String(data=self.mode+" "+low_state))
         encoded = json.dumps(snapshot, allow_nan=False)
         self.details["lifecycle"].publish(String(data=encoded))
+        if now-self.last_detail_at < .2:
+            return
+        self.last_detail_at = now
         self.details["feedback_status"].publish(String(data=json.dumps({key: snapshot[key] for key in
             ("joint_names","requested","commanded","estimated","measured","position_source","position_valid",
              "requested_valid","commanded_valid","estimated_valid","measured_valid","measured_available","feedback_age_sec","feedback_fresh")}, allow_nan=False)))

@@ -16,7 +16,7 @@ public static class CreateArmVrTeleoperation
     const string RigScene = "Assets/Scenes/MinimalTeleop.unity";
     static readonly string[] Captions = { "LOCAL SIM", "ROS MOCK", "REAL", "Connect", "Disconnect",
         "Enable Arm", "All Hold", "Stop & Hold", "Return to Cradle", "Reset Fault", "Confirm supported cradle",
-        "Drive Mode", "Next saved pose", "Play selected pose" };
+        "Drive Mode", "Next saved pose", "Play selected pose", "Use Cartesian", "Sensitivity", "Diagnostics", "Local profile" };
 
     [MenuItem("TwinSight/Play VR arm teleoperation")]
     public static void Play()
@@ -159,7 +159,7 @@ public static class CreateArmVrTeleoperation
     {
         var panel = new GameObject("VR status and controls", typeof(RectTransform), typeof(Canvas), typeof(Image));
         var rect = panel.GetComponent<RectTransform>();
-        rect.sizeDelta = new Vector2(760, 800);
+        rect.sizeDelta = new Vector2(760, 950);
         rect.position = new Vector3(.49f, 1.46f, 1.58f);
         rect.localScale = Vector3.one*.00113f;
         var canvas = panel.GetComponent<Canvas>();
@@ -209,7 +209,8 @@ public static class CreateArmVrTeleoperation
         var vr = roots.SelectMany(root => root.GetComponentsInChildren<ArmVrTeleoperation>(true)).Single();
         if (!vr.input.rightController || !vr.headset || vr.input.allowDesktopInput || !vr.input.requireLiveArmPose || !vr.ros.vrInterface ||
             vr.ros.connection.ConnectOnStart ||
-            (vr.buttons.Length != Captions.Length && vr.buttons.Length != (int)ArmVrTeleoperation.Action.NextPose &&
+            (vr.buttons.Length != Captions.Length && vr.buttons.Length != (int)ArmVrTeleoperation.Action.Cartesian &&
+             vr.buttons.Length != (int)ArmVrTeleoperation.Action.NextPose &&
              vr.buttons.Length != (int)ArmVrTeleoperation.Action.ChassisEnable) ||
             !ArmForwardKinematics.TryExtract(vr.twin, out _, out _))
             throw new InvalidOperationException("VR arm scene wiring is invalid.");
@@ -223,6 +224,7 @@ public static class CreateArmVrTeleoperation
                 throw new InvalidOperationException("Missing script on " + item.name);
         }
         ValidateMapping();
+        ValidateDifferential(vr.twin);
         var modes = new ArmVrSubsystemModes();
         if (modes.Enable(VrSubsystemMode.COMBINED, true, true) ||
             !modes.Enable(VrSubsystemMode.ARM_ONLY, true, true) ||
@@ -256,7 +258,7 @@ public static class CreateArmVrTeleoperation
             throw new InvalidOperationException("VR dead zone failed.");
         var gesture = new Pose(new Vector3(.04f, .05f, .03f), Quaternion.Euler(14, 0, 12));
         map.Sample(gesture, .8f, settings, min, max, .02f, pulses);
-        if (pulses.Where((p, i) => p <= source[i]).Any() || pulses[0] >= 1505)
+        if (pulses.Where((p, i) => p <= source[i]).Any() || pulses[0] >= 1521)
             throw new InvalidOperationException("Translation, relative wrist or smoothed trigger mapping failed.");
         map.Release();
         if (map.Sample(gesture, .8f, settings, min, max, .02f, pulses))
@@ -293,6 +295,49 @@ public static class CreateArmVrTeleoperation
         for (int i = 0; i < 1000 && simulation.Returning; i++) simulation.Tick(.02f);
         if (simulation.Enabled || simulation.Commanded.Any(value => Math.Abs(value-1500) > .0001))
             throw new InvalidOperationException("Local cradle did not settle and disable.");
+        if (simulation.Play(held)) throw new InvalidOperationException("Disabled simulator accepted playback.");
+        simulation.Enable();
+        if (!simulation.Play(held)) throw new InvalidOperationException("Local taught playback was rejected.");
+        for (int i = 0; i < 1000 && simulation.Playing; i++) simulation.Tick(.02f);
+        if (simulation.Playing || !simulation.Commanded.SequenceEqual(held))
+            throw new InvalidOperationException("Local playback did not reach the taught pose.");
         Debug.Log("ARM_VR_MAPPING_AND_SIMULATION_VALIDATED");
+    }
+
+    static void ValidateDifferential(ArmTwinPulseView twin)
+    {
+        for (int i = 0; i < 50; i++)
+        {
+            if (ArmVrJointMapping.Grip(false, .43f, .45f, .25f) ||
+                !ArmVrJointMapping.Grip(false, .48f, .45f, .25f) ||
+                !ArmVrJointMapping.Grip(true, .30f, .45f, .25f) ||
+                ArmVrJointMapping.Grip(true, .20f, .45f, .25f))
+                throw new InvalidOperationException("VR grip hysteresis failed.");
+            var map = new ArmVrJointMapping();
+            var seed = ArmTwinPulseView.CradlePulses();
+            if (!map.Capture(Pose.identity, Quaternion.identity, .7f, seed))
+                throw new InvalidOperationException("Repeated grip capture failed.");
+            map.Release();
+            if (map.Captured) throw new InvalidOperationException("Released grip stayed captured.");
+        }
+        if (!ArmForwardKinematics.TryExtract(twin, out var fk, out _))
+            throw new InvalidOperationException("Cartesian demo has no CAD model.");
+        var solver = new ArmVrDifferentialIk(fk);
+        var current = new double[] { 1450, 1250, 1750, 1700, 1500, 1300 };
+        var min = new double[] { 1000, 1000, 1500, 1500, 1000, 1000 };
+        var max = new double[] { 2000, 1500, 2000, 2000, 2000, 1500 };
+        fk.TryEvaluatePwm(current, out var tcp);
+        foreach (var axis in new[] { Vector3.right, Vector3.left, Vector3.up, Vector3.down, Vector3.forward, Vector3.back })
+        {
+            var output = (double[])current.Clone();
+            if (!solver.Solve(tcp+axis*.006f, current, min, max, output) ||
+                solver.ResidualMetres > .003f || output.Skip(3).Where((p, i) => p != current[i+3]).Any())
+                throw new InvalidOperationException($"Differential Cartesian jog {axis} failed, residual {solver.ResidualMetres}.");
+        }
+        var saturated = (double[])current.Clone();
+        if (!solver.Solve(tcp + Vector3.up, current, current, current, saturated) ||
+            !solver.WorkspaceLimited || !saturated.SequenceEqual(current))
+            throw new InvalidOperationException("Cartesian workspace saturation did not hold bounds.");
+        Debug.Log("ARM_VR_GRIP_50_AND_CARTESIAN_VALIDATED");
     }
 }

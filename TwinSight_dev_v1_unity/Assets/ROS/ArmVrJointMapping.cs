@@ -4,17 +4,19 @@ using UnityEngine;
 [Serializable] public sealed class ArmVrJointSettings
 {
     [Tooltip("Signed microseconds per metre. Positive follows operator right, up and forward.")]
-    public Vector3 translationGain = new Vector3(420, 420, 320);
+    public Vector3 translationGain = new Vector3(620, 600, 650);
     [Tooltip("Signed microseconds per degree of relative pitch and roll.")]
-    public Vector2 wristGain = new Vector2(1.8f, 1.8f);
+    public Vector2 wristGain = new Vector2(2.5f, 2.5f);
     [Tooltip("Signed microseconds per full trigger travel; reverse after checking the actual gripper.")]
-    public float triggerGain = 360;
-    [Min(0)] public float positionDeadZone = .008f, rotationDeadZone = 2, triggerDeadZone = .025f;
-    [Min(0)] public float smoothingSeconds = .09f;
+    public float triggerGain = 500;
+    [Min(0)] public float positionDeadZone = .005f, rotationDeadZone = 2, triggerDeadZone = .02f;
+    [Min(0)] public float smoothingSeconds = .045f;
     [Range(0, 2)] public float sensitivity = 1;
-    [Range(10, 20)] public float updatesPerSecond = 20;
+    [Range(10, 40)] public float updatesPerSecond = 30;
     [Min(0)] public float maxPositionJump = .12f, maxRotationJump = 35;
-    [Min(0)] public float maxPulseChange = 160;
+    [Range(.1f, .95f)] public float gripOn = .45f;
+    [Range(0, .9f)] public float gripOff = .25f;
+    [Range(.05f, 1)] public float cartesianScale = .5f;
 }
 
 // Maps relative controller motion to targets. Target backends retain their own motion authority.
@@ -26,6 +28,13 @@ public sealed class ArmVrJointMapping
     double[] seed;
     readonly double[] filtered = new double[6];
     public bool Captured => seed != null;
+    public int LimitChannel { get; private set; } = -1;
+    public static bool Grip(bool previous, float value, float on, float off)
+    {
+        if (!ValidTrigger(value) || !Finite(on) || !Finite(off)) return false;
+        on = Mathf.Clamp(on, .1f, .95f);
+        return value >= (previous ? Mathf.Clamp(off, 0, on-.03f) : on);
+    }
     public static bool ValidPose(Pose pose) => Finite(pose.position.x) && Finite(pose.position.y) && Finite(pose.position.z) &&
         ValidRotation(pose.rotation);
 
@@ -70,6 +79,7 @@ public sealed class ArmVrJointMapping
         var degrees = magnitude < .000001f ? Vector3.zero :
             axis * (2 * Mathf.Atan2(magnitude, rotation.w) * Mathf.Rad2Deg / magnitude);
         float smoothing = settings.smoothingSeconds <= 0 ? 1 : 1 - Mathf.Exp(-Mathf.Min(dt, .05f) / settings.smoothingSeconds);
+        LimitChannel = -1;
         for (int i = 0; i < 6; i++)
         {
             float delta;
@@ -77,15 +87,15 @@ public sealed class ArmVrJointMapping
             else if (i < 5) delta = DeadZone(i == 3 ? degrees.x : degrees.z, settings.rotationDeadZone) * settings.wristGain[i-3];
             else delta = DeadZone(trigger - triggerAtClutch, settings.triggerDeadZone) * settings.triggerGain;
             delta *= settings.sensitivity;
-            if (!Finite(delta) || !Finite(smoothing) || !Finite(settings.maxPulseChange) ||
-                settings.maxPulseChange < 0 || !Finite(minimum[i]) || !Finite(maximum[i]) ||
+            if (!Finite(delta) || !Finite(smoothing) || !Finite(minimum[i]) || !Finite(maximum[i]) ||
                 seed[i] < minimum[i] || seed[i] > maximum[i])
             {
                 Release();
                 return false;
             }
-            double target = Math.Max(minimum[i], Math.Min(maximum[i],
-                seed[i] + Mathf.Clamp(delta, -settings.maxPulseChange, settings.maxPulseChange)));
+            double requested = seed[i] + delta;
+            double target = Math.Max(minimum[i], Math.Min(maximum[i], requested));
+            if (target != requested) LimitChannel = i;
             filtered[i] += (target - filtered[i]) * smoothing;
             output[i] = filtered[i];
         }

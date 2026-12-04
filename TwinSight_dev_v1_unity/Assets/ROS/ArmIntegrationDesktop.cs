@@ -19,6 +19,9 @@ public sealed partial class ArmIntegrationDesktop : MonoBehaviour
         public float cradle_return_progress;
         public bool vr_supported;
         public long vr_clutch, vr_sequence;
+        public bool vr_stream_supported;
+        public long vr_samples, vr_rejected;
+        public string vr_profile;
         public ArmVrSubsystemStatus subsystems;
         public TaughtPoseStatus taught_poses;
         public CartesianStatus cartesian;
@@ -46,6 +49,7 @@ public sealed partial class ArmIntegrationDesktop : MonoBehaviour
         public long clutch;
         public float[] chassis_velocity;
         public string pose_name;
+        public string stream_window;
     }
 
     public ROSConnection connection;
@@ -111,6 +115,7 @@ public sealed partial class ArmIntegrationDesktop : MonoBehaviour
             }
             status = value;
             SyncCommandedPose(Fresh);
+            if (vrInterface) ObserveGripFeedback();
             SyncTaughtPose();
             UpdateCartesianFeedback();
             if (target == null && Owned && seededFeedback)
@@ -176,6 +181,11 @@ public sealed partial class ArmIntegrationDesktop : MonoBehaviour
             {
                 grant = value;
                 grantReceived = Now;
+                if (!string.IsNullOrEmpty(value.stream_window))
+                {
+                    vrWindow = value.stream_window;
+                    vrWindowAt = Now;
+                }
             }
         }
         catch (ArgumentException) { }
@@ -208,6 +218,7 @@ public sealed partial class ArmIntegrationDesktop : MonoBehaviour
         }
         if (cartesianReply != 0 && Now >= cartesianReplyDeadline)
             InvalidateCartesian("No Cartesian acknowledgement. Check controller status and preview again.");
+        if (vrInterface && Owned && SendVrInput()) return;
         if (!HasGrant) return;
         if (vrInterface && SendVrSubsystem()) return;
         if (enableRequested && !enableSent && status.state == "READY")
@@ -220,7 +231,6 @@ public sealed partial class ArmIntegrationDesktop : MonoBehaviour
             Send("heartbeat");
         else if (Owned && target != null)
         {
-            if (vrInterface && SendVrInput()) return;
             if (SendTaughtPose()) return;
             if (SendQueuedCartesian()) return;
             if (returnQueued)

@@ -12,14 +12,40 @@ CRADLE_US = 1500
 PULSE_BOUNDS = ((1000, 2000), (1000, 1500), (1500, 2000),
                 (1500, 2000), (1000, 2000), (1000, 1500))
 FLAGS = ('physically_verified', 'hardware_commissioned', 'activation_validated')
+VR_PROFILES = {'current': (50, 100), 'moderate': (100, 200), 'responsive': (200, 400)}
 
 
 def commissioning_fingerprint(data):
     # A return path has its own per-use approval. Editing it does not change
     # actuator commissioning, bounds or activation.
-    record = {key: value for key, value in data.items() if key not in ('commissioning_sha256', 'return_path', 'cartesian')}
+    record = {key: value for key, value in data.items()
+              if key not in ('commissioning_sha256', 'return_path', 'cartesian', 'vr_motion')}
     return hashlib.sha256(json.dumps(record, sort_keys=True, separators=(',', ':'),
                                      allow_nan=False).encode()).hexdigest()
+
+
+def load_vr_profile(data, baseline):
+    profile = data.get('vr_motion')
+    if profile is None:
+        return {'name': 'current', 'limits': baseline, 'approved': True}
+    if not isinstance(profile, dict) or set(profile) - {'profile', 'joint_limits', 'review_sha256'}:
+        raise ValueError('vr_motion requires profile, optional joint_limits and optional review_sha256')
+    name = profile.get('profile', 'current')
+    if not isinstance(name, str) or name not in VR_PROFILES:
+        raise ValueError('Unknown VR motion profile')
+    limits = profile.get('joint_limits', baseline if name == 'current' else [VR_PROFILES[name]]*6)
+    if not isinstance(limits, list) or len(limits) != 6:
+        raise ValueError('VR joint_limits must contain six [velocity, acceleration] pairs')
+    for pair in limits:
+        if (not isinstance(pair, (list, tuple)) or len(pair) != 2 or
+                any(type(value) not in (int, float) or not 0 < value <= cap
+                    for value, cap in zip(pair, (200, 400)))):
+            raise ValueError('VR rates must be positive and no higher than 200 us/s and 400 us/s²')
+    record = [commissioning_fingerprint(data), name, limits]
+    digest = hashlib.sha256(json.dumps(record, separators=(',', ':')).encode()).hexdigest()
+    faster = any(v > bv or a > ba for (v, a), (bv, ba) in zip(limits, baseline))
+    return dict(name=name, limits=limits, approved=not faster or profile.get('review_sha256') == digest,
+                review_sha256=digest)
 
 
 @dataclass(frozen=True)
@@ -57,7 +83,7 @@ class PulseJoint:
 def load_desktop_config(path, timing_defaults, timing):
     with open(path, encoding='utf-8') as stream:
         data = json.load(stream)
-    if not isinstance(data, dict) or set(data) - {'commissioning_sha256', 'return_path', 'cartesian'} != {'schema_version', 'joints', *FLAGS} or type(data['schema_version']) is not int or data['schema_version'] != 1:
+    if not isinstance(data, dict) or set(data) - {'commissioning_sha256', 'return_path', 'cartesian', 'vr_motion'} != {'schema_version', 'joints', *FLAGS} or type(data['schema_version']) is not int or data['schema_version'] != 1:
         raise ValueError('desktop PWM configuration requires schema_version 1 and commissioning flags')
     if any(type(data[key]) is not bool for key in FLAGS):
         raise ValueError('desktop commissioning flags must be boolean')
@@ -95,6 +121,7 @@ def load_desktop_config(path, timing_defaults, timing):
     validate_config(config, joints)
     config['desktop_return_path'] = data.get('return_path')
     config['desktop_cartesian'] = data.get('cartesian')
+    config['vr_profile'] = load_vr_profile(data, list(zip(config['max_velocity_rad_s'], acceleration)))
     return joints, config
 
 

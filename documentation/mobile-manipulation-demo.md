@@ -31,6 +31,14 @@ On Windows, set Meta Horizon Link as the active OpenXR runtime, connect the Ques
 
 Stop the previous arm-only session and any factory/legacy motor or chassis launch through its owner first. Use the demo’s own stop command for demo-managed processes. Do not start a second UART owner.
 
+For an occupied `/dev/rrc` or an unfenced UART warning, inspect the owning process on the Pi before retrying:
+
+```bash
+docker exec TurboPi bash -lc 'ps -eo pid,ppid,args | grep -E "[r]os2 launch|[r]os_robot_controller"; if command -v fuser >/dev/null; then fuser -v /dev/rrc; fi'
+```
+
+Follow the listed PPID to the owning launch. In an interactive launch use Ctrl+C in its original terminal; for a service use its existing service manager to stop that specific unit. Recheck the UART before starting the mobile stack. Deployment leaves the original launch files and commissioned arm config in place. After a clean `stop-mobile`, the original owning launch can be restarted as needed.
+
 ```bash
 bash ~/twinsight-demo/desktop.sh stop
 bash ~/twinsight-demo/desktop.sh run-mobile real
@@ -49,8 +57,10 @@ bash ~/twinsight-demo/desktop.sh run-mobile real
 
 1. Set the lightweight object on a stable surface to the robot’s left and mark the forward travel endpoint. Keep hands outside the arm workspace and the physical power cutoff accessible. Start recording the Unity Game view or the Meta Link mirror.
 2. With the arm secured at its cradle, select **REAL → Connect → Confirm supported cradle → Drive Mode**. Verify **DRIVE_ONLY**. Hold left grip and push the stick forward briefly. Release the grip and press **X** to stop.
-3. Wait until **ALL_HOLD** is acknowledged and the wheels have physically stopped. Select **Enable Arm**. If the controller is still in UNKNOWN, confirm the supported cradle before initialization. The right hand can now use grip-held sideways/up/depth motion for base/shoulder/elbow, relative pitch and roll for the wrist, and the trigger for the gripper. A clears the reference for the next grip. B stops and holds.
-4. Turn and approach the object from the left. Use the right trigger to close gently and lift slightly. If the mapping is difficult, play the individually reviewed taught poses or use **LEFT_APPROACH** and finish by hand. Recheck physical clearance before each playback.
+3. Select **Arm Mode** while driving, or **Enable Arm** if you already stopped with X or grip release. The pending switch waits for the zero-wheel acknowledgement; also verify the wheels have physically stopped. If this session has never activated the physical arm, confirm the supported cradle when the HUD asks. Hold right grip to capture the command reference. Sideways/up/depth control base/shoulder/elbow, pitch and roll control the wrist, and the trigger controls the gripper. A holds and recenters. B stops and holds. Regripping does not require another enable.
+4. Turn the arm left and approach the object. Do small individual movements first. If forward hand travel saturates the elbow, use **LEFT_APPROACH**, then adjust with the right controller. Coordinate shoulder and elbow as needed. Use the trigger to close gently, lift slightly, then release grip to hold the grasp. Recheck physical clearance before each taught playback. Continuous Cartesian is available in LOCAL SIM and MOCK; the physical demo stays in Direct Joint.
 5. Select **All Hold**, confirm zero wheels and that the arm is holding, then end recording. Support the arm before power removal. On the Pi stop with `bash ~/twinsight-demo/desktop.sh stop-mobile`. If it reports missing zero confirmation, the motor watch path stays up and the physical cutoff remains available.
 
 The software interlock limits commanded motion and does not establish electrical safety. Keep COMBINED disabled. Battery, regulator, wiring, connectors and current draw must be verified independently.
+
+Rehearse in **LOCAL SIM** or **ROS MOCK** before recording. Toggle **Diagnostics** to check grip feedback timing, sends/accepts per second, rejected samples, current PWM and the rate profile. At the default 50 µs/s, large physical motions will still take several seconds. Use the [VR rate-profile workflow](arm-vr-teleoperation.md#motion-profiles) for separately reviewed increases. Record the live demonstration only after checking grip release, X/B stop, fallback poses and battery stability on the installed robot.

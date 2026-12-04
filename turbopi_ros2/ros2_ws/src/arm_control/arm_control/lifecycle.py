@@ -324,6 +324,11 @@ class ArmLifecycle:
         self.requested = held
         self.hardware.hold()
 
+    def set_stream_limits(self, limits):
+        """Install the reviewed VR limits on a newly enabled stream only."""
+        self._stream.maximum_velocity = [limit[0] for limit in limits]
+        self._stream.acceleration = [limit[1] for limit in limits]
+
     def move_setpoint(self, target, now, age, maximum_velocity):
         """Run one smooth leg under the active teleoperation lease."""
         self._time(now)

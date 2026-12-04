@@ -213,9 +213,11 @@ def start(ros, mode, arm_only=False, desktop=False, mobile=False):
     if mobile:
         if not (mode == 'real' and desktop and arm_only):
             raise RuntimeError('Mobile demo requires real desktop PWM')
-        if motor_processes() or '/ros_robot_controller' in ros.nodes() or any(
+        uart_pids = motor_processes()
+        if uart_pids or '/ros_robot_controller' in ros.nodes() or any(
                 owned(registry().get(key, {})) for key in ('arm', 'base', 'motor')):
-            raise RuntimeError('Stop previous arm, base and UART processes through their owners before run-mobile')
+            raise RuntimeError(f'Stop previous arm, base and UART processes through their owners before run-mobile. '
+                               f'Detected UART PIDs: {uart_pids or "see ROS nodes and the /dev/rrc owner"}')
         if ros.wait(lambda: ros.arm is not None, .5):
             raise RuntimeError('Stop the existing arm controller before run-mobile')
         from std_msgs.msg import String
@@ -252,6 +254,8 @@ def start(ros, mode, arm_only=False, desktop=False, mobile=False):
             if not path.is_file():
                 raise RuntimeError('Run desktop.sh migrate before starting real desktop control')
             command.append('desktop_config_path:=' + str(path))
+        elif (CONFIG / 'mock_desktop_pwm.json').is_file():
+            command.append('desktop_config_path:=' + str(CONFIG / 'mock_desktop_pwm.json'))
     if not ros.wait(lambda: ros.arm is not None, 1): launch('arm', command, mode, mobile_env)
     if not ros.wait(lambda: ros.arm is not None, 8):
         if mobile:

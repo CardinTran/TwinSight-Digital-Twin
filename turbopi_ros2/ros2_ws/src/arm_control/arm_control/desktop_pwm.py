@@ -20,6 +20,13 @@ class DesktopPwm:
         self.owner_kind = ''
         self.vr_clutch = 0
         self.vr_until = 0.0
+        self.vr_stream_id = 0
+        self.vr_reference = []
+        self.stream_windows = {}
+        self.stream_window = ''
+        self.vr_samples = 0
+        self.vr_rejected = 0
+        self.vr_profile_label = 'current'
         self.session = ''
         self.sequence = 0
         self.retired = set()
@@ -154,6 +161,10 @@ class DesktopPwm:
         self.owner = ''
         self.owner_kind = ''
         self.vr_clutch = 0
+        self.vr_stream_id = 0
+        self.vr_reference = []
+        self.stream_windows.clear()
+        self.stream_window = ''
         self.accepted = []
         self.cartesian.clear()
         self.taught.interrupted()
@@ -186,6 +197,49 @@ class DesktopPwm:
         if self.vr_clutch and now >= self.vr_until:
             self._vr_hold()
             self.last_result = 'VR input expired; held last commanded PWM'
+
+    def _vr_stream(self, packet, now, age):
+        if (self.owner_kind != 'vr' or self.owner != self.session or self.lifecycle.state != State.TELEOPERATION):
+            raise ValueError('VR stream needs an enabled arm session')
+        grip = packet.get('clutch')
+        if type(grip) is not int or not 0 < grip <= 2**63-1:
+            raise ValueError('Invalid VR grip reference')
+        if packet['action'] == 'vr_stream_hold':
+            if grip >= self.vr_stream_id:
+                self._vr_hold()
+                self.vr_stream_id = grip
+                self.lifecycle.renew_command(now, age)
+            return
+        if self.return_state == 'returning' or self.cartesian.moving or self.taught.moving:
+            raise ValueError('Pose movement must finish or be stopped before gripping')
+        if grip < self.vr_stream_id or (grip == self.vr_stream_id and not self.vr_clutch):
+            raise ValueError('Grip ended or expired; release and squeeze again')
+        delta = packet.get('pulse_us')
+        if (not isinstance(delta, list) or len(delta) != 6 or
+                any(type(value) not in (int, float) or not -1000 <= value <= 1000 for value in delta)):
+            self._vr_hold()
+            raise ValueError('Invalid VR displacement; prior PWM held')
+        if grip > self.vr_stream_id:
+            # Capture on the robot, independent of feedback and acknowledgement latency.
+            self._vr_hold()
+            self.vr_reference = self.pulses(self.lifecycle.hardware.commanded)
+            self.validate(self.vr_reference, 'VR grip start')
+            if not self.lifecycle.hardware.estimate_valid:
+                raise ValueError('Arm commanded pose is unavailable')
+            self.vr_clutch = self.vr_stream_id = grip
+            self.return_state = 'idle'
+            self.accepted = list(self.vr_reference)
+            self.lifecycle.renew_command(now, 0)
+        else:
+            pulses = [max(lo, min(hi, origin + change))
+                      for (lo, hi), origin, change in zip(self.bounds, self.vr_reference, delta)]
+            self.lifecycle.command(self.lifecycle.names, self._angles(pulses), now)
+            self.accepted = pulses
+        self.vr_samples += 1
+        # Transport freshness uses the window's issue timestamp; motion expiry uses
+        # the most recent admitted sample and is independent of ordinary heartbeats.
+        self.vr_until = now + min(.24, self.lifecycle.config['command_timeout_sec'])
+        self.last_result = 'VR grip active'
 
     def _vr_command(self, action, packet, now, age):
         if self.owner_kind != 'vr' or not self.owner or self.owner != self.session:
@@ -222,6 +276,8 @@ class DesktopPwm:
 
     def invalidate_grants(self):
         self.grants.clear()
+        self.stream_windows.clear()
+        self.stream_window = ''
 
     def open_session(self, session):
         if session == self.session:
@@ -249,7 +305,15 @@ class DesktopPwm:
             return None
         token = uuid.uuid4().hex
         self.grants[token] = now
-        return dict(version=2, epoch=self.epoch, session=self.session, authorization=token)
+        grant = dict(version=2, epoch=self.epoch, session=self.session, authorization=token)
+        if self.owner_kind == 'vr' and self.owner == self.session:
+            self.stream_windows = {key: issued for key, issued in self.stream_windows.items()
+                                   if 0 <= now-issued < self.grant_lifetime}
+            if now-self.stream_windows.get(self.stream_window, float('-inf')) >= .07:
+                self.stream_window = uuid.uuid4().hex
+                self.stream_windows[self.stream_window] = now
+            grant['stream_window'] = self.stream_window
+        return grant
 
     def receive(self, packet, now, prepare_activate=lambda: None):
         if not isinstance(packet, dict) or packet.get('version') != 2 or packet.get('epoch') != self.epoch:
@@ -271,8 +335,12 @@ class DesktopPwm:
         token = packet.get('authorization')
         if not isinstance(token, str):
             raise ValueError('missing desktop PWM authorization')
+        streaming = action in ('vr_stream', 'vr_stream_hold')
         self.prune_grants(now)
-        issued = self.grants.pop(token, None)
+        issued = self.stream_windows.get(token) if streaming else self.grants.pop(token, None)
+        if streaming and (issued is None or not 0 <= now-issued < self.grant_lifetime):
+            self.vr_rejected += 1
+            raise ValueError('VR stream window expired; waiting for a fresh permit')
         if issued is None:
             raise ValueError('expired, replayed or unauthorized desktop PWM grant')
         self.sequence = seq
@@ -283,6 +351,13 @@ class DesktopPwm:
         if self.owner and self.lifecycle.teleop_expired(now):
             raise ValueError('desktop command watchdog expired; wait for hold and explicitly enable')
         self.expire_vr(now)
+        if streaming:
+            try:
+                self._vr_stream(packet, now, age)
+            except ValueError:
+                self.vr_rejected += 1
+                raise
+            return action
         if action == 'all_hold':
             self.all_hold(now)
         elif action == 'drive_enable':
@@ -322,6 +397,14 @@ class DesktopPwm:
             if owner_kind not in ('desktop', 'vr'):
                 raise ValueError('Unknown desktop owner kind')
             self.lifecycle.request('enable', now)
+            self.vr_profile_label = 'current'
+            profile = self.lifecycle.config.get('vr_profile')
+            if owner_kind == 'vr' and profile:
+                if self.lifecycle.hardware.mock or profile['approved']:
+                    self.lifecycle.set_stream_limits(profile['limits'])
+                    self.vr_profile_label = profile['name']
+                else:
+                    self.vr_profile_label = 'current (faster profile unreviewed)'
             self.owner = session
             self.owner_kind = owner_kind
             self.activation_session = ''
@@ -397,7 +480,9 @@ class DesktopPwm:
             progress = (self.return_index + leg_progress) / len(self.return_stops)
         return dict(protocol_version=2, connection_session=self.session, owner=self.owner, minimum_us=[lo for lo, _ in self.bounds],
                     subsystems=self.subsystems.snapshot(),
-                    vr_supported=True, owner_kind=self.owner_kind, vr_clutch=self.vr_clutch, vr_sequence=self.sequence,
+                    vr_supported=True, vr_stream_supported=True, owner_kind=self.owner_kind, vr_clutch=self.vr_clutch,
+                    vr_sequence=self.sequence, vr_samples=self.vr_samples, vr_rejected=self.vr_rejected,
+                    vr_profile=self.vr_profile_label,
                     maximum_us=[hi for _, hi in self.bounds], accepted_us=self.accepted,
                     reference_us=self.cradle,
                     cradle_return_supported=True, cradle_return_state=self.return_state,

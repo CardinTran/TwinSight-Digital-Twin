@@ -2,6 +2,7 @@ using RosMessageTypes.Std;
 using TwinSight.Teleoperation;
 using System;
 using UnityEngine;
+using Unity.Robotics.ROSTCPConnector;
 
 // The VR input surface uses the same status, lifecycle, grants and ROS connection as desktop.
 public sealed partial class ArmIntegrationDesktop
@@ -9,9 +10,11 @@ public sealed partial class ArmIntegrationDesktop
     public bool vrInterface;
     string vrRequiredMode;
     double[] vrSeed, vrLatest;
-    double vrLatestAt, vrBeginAt;
-    bool vrHoldPending;
-    long vrExpected;
+    double vrLatestAt, vrBeginAt, vrWindowAt, vrHoldUntil;
+    long vrExpected, vrGripCounter, vrHolding;
+    string vrWindow;
+    public long VrTargetsSent { get; private set; }
+    public double VrGripRoundTripMs { get; private set; }
     bool driveEnableQueued, allHoldQueued;
     long subsystemSequence;
     double subsystemDeadline, driveAt;
@@ -26,8 +29,10 @@ public sealed partial class ArmIntegrationDesktop
 
     bool ModeMatches => !vrInterface || (vrRequiredMode != null && status?.mode == vrRequiredMode);
     public bool VrConnectionRequested => connection && connection.HasConnectionThread;
-    public bool VrOnline => Fresh && status.pwm.vr_supported && status.pwm.subsystems != null;
+    public bool VrOnline => Fresh && status.pwm.vr_stream_supported && status.pwm.subsystems != null;
     public bool VrEnabled => VrOnline && Owned;
+    public bool VrArmMoving => VrEnabled && status.commanded_valid &&
+        Valid(status.pwm.accepted_us) && !SamePulses(status.pwm.commanded_us, status.pwm.accepted_us);
     public bool VrReturning => Returning || ReturnPending;
     public bool VrWaiting => Waiting || initializing || driveEnableQueued || allHoldQueued ||
         (subsystemSequence != 0 && Fresh && status.pwm.vr_sequence < subsystemSequence && Now < subsystemDeadline);
@@ -36,8 +41,11 @@ public sealed partial class ArmIntegrationDesktop
     public bool VrHoldConfirmed => VrSubsystems?.mode == "ALL_HOLD" && VrSubsystems.hold_confirmed && !VrWaiting;
     public bool VrActivationPending => initializing || enableRequested && !VrEnabled;
     public bool VrGripAcknowledged => VrEnabled && vrExpected != 0 && status.pwm.vr_clutch == vrExpected;
-    public bool VrGripPending => vrSeed != null || (vrExpected != 0 && Now - vrBeginAt < .35 &&
-        (!Fresh || status.pwm.vr_sequence < vrExpected));
+    public bool VrGripPending => VrEnabled && vrExpected != 0 && !VrGripAcknowledged && Now - vrBeginAt < .42;
+    public string VrGripReason => !VrOnline ? VrNotice : !VrEnabled ? "Enable Arm first." :
+        VrReturning || TaughtBusy ? "Pose playback is active." : VrCommanded == null ? "Commanded PWM is unavailable." :
+        !StreamPermit ? "Waiting for a fresh stream permit." : status.pwm.result;
+    bool StreamPermit => !string.IsNullOrEmpty(vrWindow) && Now-vrWindowAt < .16;
     public ArmStatus VrStatus => StatusReceiving ? status : null;
     public double[] VrCommanded => VrOnline && seededFeedback ? status.pwm.commanded_us : null;
     public string VrNotice => StatusReceiving && !ModeMatches ? $"Selected {vrRequiredMode}, controller is {status.mode}." :
@@ -145,7 +153,7 @@ public sealed partial class ArmIntegrationDesktop
 
     public void VrReturn(bool clearance)
     {
-        if (!VrEnabled || VrWaiting || VrReturning || vrExpected != 0 || vrHoldPending || vrSeed != null ||
+        if (!VrEnabled || VrWaiting || VrReturning || vrExpected != 0 || Now < vrHoldUntil ||
             !string.IsNullOrEmpty(status.pwm.cradle_return_block) || (status.mode == "real" && !clearance)) return;
         returnConfirmed = clearance;
         returnQueued = true;
@@ -153,53 +161,83 @@ public sealed partial class ArmIntegrationDesktop
 
     public bool BeginVrGrip(double[] seed)
     {
-        if (!VrEnabled || VrWaiting || VrReturning || vrHoldPending || vrExpected != 0 || !SamePulses(seed, VrCommanded) || !Valid(seed))
+        if (!VrEnabled || VrWaiting || VrReturning || TaughtBusy || vrExpected != 0 || !Valid(seed))
             return false;
         vrSeed = (double[])seed.Clone();
         vrBeginAt = Now;
+        VrGripRoundTripMs = 0;
+        vrExpected = ++vrGripCounter;
+        vrHolding = 0;
+        vrHoldUntil = 0;
+        vrLatest = new double[6]; // First sample captures on the Pi without moving.
+        vrLatestAt = Now;
         return true;
     }
 
     public void SetVrTarget(double[] pulses)
     {
-        if (!VrGripAcknowledged || !Valid(pulses)) return;
-        vrLatest = pulses;
+        if (!VrEnabled || vrExpected == 0 || !Valid(pulses)) return;
+        vrLatest = new double[6];
+        for (int i = 0; i < vrLatest.Length; i++) vrLatest[i] = pulses[i] - vrSeed[i];
         vrLatestAt = Now;
     }
 
     public void EndVrGrip()
     {
-        vrHoldPending |= VrEnabled && (vrExpected != 0 || vrSeed != null);
+        if (VrEnabled && vrExpected != 0)
+        {
+            vrHolding = vrExpected;
+            vrHoldUntil = Now + .12;
+            if (StreamPermit) SendStream("vr_stream_hold", vrHolding, null);
+        }
         vrExpected = 0;
         vrSeed = vrLatest = null;
     }
 
     bool SendVrInput()
     {
-        if (vrHoldPending)
+        if (Now < vrHoldUntil)
         {
-            if (Send("vr_hold")) vrHoldPending = false;
+            if (StreamPermit && Now >= nextHoldSend)
+            {
+                SendStream("vr_stream_hold", vrHolding, null);
+                nextHoldSend = Now + .04;
+            }
             return true;
         }
-        if (vrSeed != null)
+        if (vrExpected != 0)
         {
-            if (Now - vrBeginAt <= .15 && Send("vr_begin", vrSeed)) vrExpected = sequence;
-            vrSeed = null;
-            return true;
-        }
-        if (VrGripAcknowledged && vrLatest != null && Now - vrLatestAt <= .10)
-        {
-            if (Send("vr_target", vrLatest)) vrLatest = null;
+            if (StreamPermit && vrLatest != null && Now-vrLatestAt <= .08)
+            {
+                SendStream("vr_stream", vrExpected, vrLatest);
+                vrLatest = null;
+                VrTargetsSent++;
+            }
             return true;
         }
         return false;
     }
 
+    double nextHoldSend;
+    void ObserveGripFeedback()
+    {
+        if (VrGripRoundTripMs == 0 && VrGripAcknowledged)
+            VrGripRoundTripMs = (Now - vrBeginAt)*1000;
+    }
+    void SendStream(string action, long grip, double[] delta)
+    {
+        if (!VrEnabled || !StreamPermit) return;
+        var packet = new PwmPacket { action = action, epoch = status.controller_epoch, session = session,
+            authorization = vrWindow, sequence = ++sequence, clutch = grip, pulse_us = delta };
+        connection.Publish("/arm/pwm_commands", new StringMsg(JsonUtility.ToJson(packet)));
+    }
+
     void ResetVrInput()
     {
         vrSeed = vrLatest = null;
-        vrExpected = 0;
-        vrHoldPending = false;
+        vrExpected = vrHolding = 0;
+        vrWindow = null;
+        vrHoldUntil = nextHoldSend = 0;
         driveEnableQueued = allHoldQueued = false;
         driveTarget = null;
         subsystemSequence = 0;

@@ -7,9 +7,21 @@ public sealed class ArmVrSimulation
     readonly double[] target = ArmTwinPulseView.CradlePulses();
     readonly double[] velocity = new double[6];
     readonly double[] minimum, maximum;
+    double streamVelocity = 50, streamAcceleration = 100;
+    public string Profile { get; private set; } = "Current";
     public bool Enabled { get; private set; }
     public bool Returning { get; private set; }
+    public bool Playing { get; private set; }
     public bool CradleReached { get; private set; }
+    public bool Moving
+    {
+        get
+        {
+            for (int i = 0; i < target.Length; i++)
+                if (Math.Abs(target[i]-Commanded[i]) > .01 || Math.Abs(velocity[i]) > .01) return true;
+            return false;
+        }
+    }
 
     public ArmVrSimulation(double[] minimum, double[] maximum)
     {
@@ -22,11 +34,19 @@ public sealed class ArmVrSimulation
     }
 
     public void Enable() { if (!Returning) Enabled = true; }
+    public void CycleProfile()
+    {
+        if (Enabled) return;
+        streamVelocity = streamVelocity == 50 ? 100 : streamVelocity == 100 ? 200 : 50;
+        streamAcceleration = 2*streamVelocity;
+        Profile = streamVelocity == 50 ? "Current" : streamVelocity == 100 ? "Moderate" : "Responsive";
+    }
     public void Hold()
     {
         Array.Copy(Commanded, target, 6);
         Array.Clear(velocity, 0, 6);
         Returning = false;
+        Playing = false;
     }
     public void Disable() { Hold(); Enabled = false; }
     public void Return()
@@ -40,18 +60,28 @@ public sealed class ArmVrSimulation
 
     public void SetTarget(double[] pulses)
     {
-        if (!Enabled || Returning || pulses?.Length != 6) return;
+        if (!Enabled || Returning || Playing || pulses?.Length != 6) return;
         for (int i = 0; i < 6; i++)
             if (!(pulses[i] >= minimum[i] && pulses[i] <= maximum[i])) { Disable(); return; }
         Array.Copy(pulses, target, 6);
+    }
+
+    public bool Play(double[] pulses)
+    {
+        if (!Enabled || Moving || Returning || Playing || pulses?.Length != 6) return false;
+        for (int i = 0; i < 6; i++)
+            if (!(pulses[i] >= minimum[i] && pulses[i] <= maximum[i])) return false;
+        Array.Copy(pulses, target, 6);
+        Playing = true;
+        return true;
     }
 
     public void Tick(float elapsed)
     {
         if (!Enabled || !(elapsed > 0)) return;
         double dt = Math.Min(elapsed, .05);
-        const double acceleration = 100;
-        double limit = Returning ? 20 : 50;
+        double acceleration = Returning || Playing ? 100 : streamAcceleration;
+        double limit = Returning || Playing ? 20 : streamVelocity;
         bool settled = true;
         for (int i = 0; i < 6; i++)
         {
@@ -68,5 +98,6 @@ public sealed class ArmVrSimulation
             settled &= Commanded[i] == target[i] && velocity[i] == 0;
         }
         if (Returning && settled) { CradleReached = true; Disable(); }
+        if (Playing && settled) Playing = false;
     }
 }

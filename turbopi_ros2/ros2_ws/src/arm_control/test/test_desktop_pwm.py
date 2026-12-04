@@ -5,13 +5,14 @@ import json
 import math
 import re
 import shutil
+import time
 import unittest
 from unittest.mock import MagicMock, patch
 
 from arm_control.calibration import load_calibration
 from arm_control.cartesian import Geometry
 from arm_control.desktop_cli import migrate
-from arm_control.desktop_config import load_desktop_config, probe_pca, PULSE_BOUNDS, FLAGS, commissioning_fingerprint
+from arm_control.desktop_config import load_desktop_config, load_vr_profile, probe_pca, PULSE_BOUNDS, FLAGS, commissioning_fingerprint
 from arm_control.desktop_pwm import DesktopPwm
 from arm_control.hardware import ServoHardware
 from arm_control.lifecycle import ArmLifecycle, State, load_lifecycle_config
@@ -43,6 +44,80 @@ class DesktopTests(unittest.TestCase):
             self.arm.heartbeat(self.now)
             self.arm.tick(self.now)
         self.assertEqual(self.arm.state, State.READY)
+
+    def stream(self, grip, delta=None, *, hold=False, step=1/30, permit=None, renew=True):
+        self.now += step
+        self.seq += 1
+        if renew:
+            permit = self.route.issue(self.now-.002)['stream_window']
+        return self.route.receive(dict(version=2, action='vr_stream_hold' if hold else 'vr_stream',
+                                       session=self.token, epoch='epoch', sequence=self.seq, authorization=permit,
+                                       pulse_us=delta, clutch=grip), self.now)
+
+    def test_continuous_stream_reuses_permit_while_moving_and_releases_50_times(self):
+        self.ready()
+        self.send('enable', owner_kind='vr')
+        run_start = time.perf_counter()
+        for grip in range(1, 51):
+            seed = list(self.hardware.commanded)
+            permit = self.route.issue(self.now)['stream_window']
+            self.stream(grip, [300, -50, 80, 80, 80, -40], permit=permit, renew=False)
+            self.assertEqual(self.hardware.commanded, seed)
+            self.stream(grip, [220, -50, 80, 80, 80, -40], permit=permit, renew=False)
+            self.arm.tick(self.now)
+            previous = self.arm._stream.velocity[0]
+            self.stream(grip, [250, -40, 100, 80, 80, -60], permit=permit, renew=False)
+            self.arm.tick(self.now)
+            self.assertGreater(self.arm._stream.velocity[0], previous)
+            self.assertLessEqual(self.arm._stream.velocity[0]-previous, 100/30+1e-8)
+            self.stream(grip, hold=True, permit=permit, renew=False)
+            held = list(self.hardware.commanded)
+            self.arm.tick(self.now)
+            self.assertEqual(self.hardware.commanded, held)
+            self.assertEqual(self.route.owner, self.token)
+        self.assertEqual(self.route.vr_samples, 150)
+        print(f'VR streaming harness: 50 grips / 200 frames at synthetic 30 Hz in '
+              f'{(time.perf_counter()-run_start)*1000:.1f} ms local compute (no ROS transport)')
+
+    def test_expired_stream_and_old_release_cannot_revive_or_stop_new_grip(self):
+        self.ready()
+        self.send('enable', owner_kind='vr')
+        permit = self.route.issue(self.now)['stream_window']
+        self.stream(1, [0]*6, permit=permit, renew=False)
+        self.stream(1, [220, 0, 0, 0, 0, 0], permit=permit, renew=False)
+        self.arm.tick(self.now)
+        with self.assertRaisesRegex(ValueError, 'window expired'):
+            self.stream(1, [220, 0, 0, 0, 0, 0], step=.21, permit=permit, renew=False)
+        self.route.expire_vr(self.now+.04)
+        with self.assertRaisesRegex(ValueError, 'Grip ended'):
+            self.stream(1, [180, 0, 0, 0, 0, 0], step=.06)
+        self.stream(2, [0]*6)
+        self.stream(1, hold=True)
+        self.assertEqual(self.route.vr_clutch, 2)
+        self.stream(2, [350, 0, 0, 0, 0, 0])
+        self.assertGreater(self.route.accepted[0], self.route.vr_reference[0]+160)
+
+    def test_faster_profile_requires_specific_review_and_preserves_commissioning(self):
+        data = json.loads(self.template.read_text())
+        baseline = [(50, 100)]*6
+        base_digest = commissioning_fingerprint(data)
+        data['vr_motion'] = {'profile': 'moderate', 'joint_limits': [[100, 200], [50, 100], [50, 100],
+                                                                    [100, 200], [100, 200], [100, 200]]}
+        profile = load_vr_profile(data, baseline)
+        self.assertFalse(profile['approved'])
+        self.assertEqual(base_digest, commissioning_fingerprint(data))
+        self.arm.config['vr_profile'] = profile
+        self.ready()
+        with patch.object(self.hardware, 'mock', False):
+            self.send('enable', owner_kind='vr')
+            self.assertEqual(self.arm._stream.maximum_velocity, [50]*6)
+            self.send('all_hold')
+            data['vr_motion']['review_sha256'] = profile['review_sha256']
+            self.arm.config['vr_profile'] = load_vr_profile(data, baseline)
+            self.send('enable', owner_kind='vr')
+            self.assertEqual(self.arm._stream.maximum_velocity, [100, 50, 50, 100, 100, 100])
+        data['vr_motion']['joint_limits'][0][0] = 110
+        self.assertFalse(load_vr_profile(data, baseline)['approved'])
 
     def send(self, action, pulse=None, token=None, authorization=None, epoch='epoch',
              sequence=None, supported=False, return_confirmed=False, **fields):

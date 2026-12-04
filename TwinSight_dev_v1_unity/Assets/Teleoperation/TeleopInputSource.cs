@@ -9,6 +9,8 @@ namespace TwinSight.Teleoperation
         public Vector2 moveStick, turnStick;
         public bool armClutch, baseClutch;
         public bool armInputsValid;
+        public bool analogGripValid;
+        public float armGripValue;
         public bool chassisInputsValid;
         public float gripper;
         public bool enable, stop, switchMode, switchView, recenter;
