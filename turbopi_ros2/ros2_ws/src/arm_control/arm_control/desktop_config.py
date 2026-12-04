@@ -1,5 +1,6 @@
 """Native PWM configuration for desktop control, independent of CAD and angles."""
 from dataclasses import dataclass
+import hashlib
 import json
 import math
 
@@ -11,6 +12,12 @@ CRADLE_US = 1500
 PULSE_BOUNDS = ((1000, 2000), (1000, 1500), (1500, 2000),
                 (1500, 2000), (1000, 2000), (1000, 1500))
 FLAGS = ('physically_verified', 'hardware_commissioned', 'activation_validated')
+
+
+def commissioning_fingerprint(data):
+    record = {key: value for key, value in data.items() if key != 'commissioning_sha256'}
+    return hashlib.sha256(json.dumps(record, sort_keys=True, separators=(',', ':'),
+                                     allow_nan=False).encode()).hexdigest()
 
 
 @dataclass(frozen=True)
@@ -48,7 +55,7 @@ class PulseJoint:
 def load_desktop_config(path, timing_defaults, timing):
     with open(path, encoding='utf-8') as stream:
         data = json.load(stream)
-    if not isinstance(data, dict) or set(data) != {'schema_version', 'joints', *FLAGS} or type(data['schema_version']) is not int or data['schema_version'] != 1:
+    if not isinstance(data, dict) or set(data) - {'commissioning_sha256'} != {'schema_version', 'joints', *FLAGS} or type(data['schema_version']) is not int or data['schema_version'] != 1:
         raise ValueError('desktop PWM configuration requires schema_version 1 and commissioning flags')
     if any(type(data[key]) is not bool for key in FLAGS):
         raise ValueError('desktop commissioning flags must be boolean')
@@ -69,14 +76,16 @@ def load_desktop_config(path, timing_defaults, timing):
             raise ValueError(f'{name}: pulse limits, speed and acceleration must be finite numbers')
         if not low <= minimum <= CRADLE_US <= maximum <= high or minimum >= maximum:
             raise ValueError(f'{name}: range must contain {CRADLE_US} us and remain within {low}–{high} us')
-        if speed <= 0 or accel <= 0:
-            raise ValueError(f'{name}: PWM velocity and acceleration must be positive')
+        if not 0 < speed <= 50 or not 0 < accel <= 100:
+            raise ValueError(f'{name}: PWM rate must be within 50 us/s and 100 us/s²')
         timing.pulse_to_count(CRADLE_US, minimum, maximum)
         joints[name] = PulseJoint(name, channel, entry['servo_model'], minimum, maximum, speed, entry['verified'])
         acceleration.append(accel)
     with open(timing_defaults, encoding='utf-8') as stream:
         config = json.load(stream)
     config.update({key: data[key] for key in FLAGS})
+    if any(data[key] for key in FLAGS) and data.get('commissioning_sha256') != commissioning_fingerprint(data):
+        config.update({key: False for key in FLAGS})
     config.update(units='pwm_delta_us', simulation_only=False,
                   profiles={name: [0] * 6 for name in ('PARK', 'HOME', 'TEST')},
                   max_velocity_rad_s=[joint.max_velocity_rad_s for joint in joints.values()],

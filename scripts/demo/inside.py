@@ -205,7 +205,7 @@ def start_base(ros, mode):
             raise RuntimeError('Expected exactly one motor publisher and one UART subscriber, with no duplicate motor process in the container')
 
 
-def start(ros, mode, arm_only=False):
+def start(ros, mode, arm_only=False, desktop=False):
     # Mode cannot silently switch while any owned process is running.
     if any(owned(r) and r['mode'] != mode for r in registry().values()):
         raise RuntimeError('Run stop.sh before changing real/mock mode')
@@ -213,12 +213,23 @@ def start(ros, mode, arm_only=False):
         print('ARM-only: immobilize the chassis. Existing motor services are left under their current owner.')
     else:
         start_base(ros, mode)
-    if not ros.wait(lambda: ros.arm is not None, 1): launch('arm', arm_command(mode), mode)
+    command = arm_command(mode)
+    if desktop:
+        command = ['ros2', 'launch', 'arm_control', 'arm.launch.py',
+                   'hardware:=' + mode, 'desktop_pwm:=true']
+        if mode == 'real':
+            path = CONFIG / 'desktop_pwm.json'
+            if not path.is_file():
+                raise RuntimeError('Run desktop.sh migrate before starting real desktop control')
+            command.append('desktop_config_path:=' + str(path))
+    if not ros.wait(lambda: ros.arm is not None, 1): launch('arm', command, mode)
     if not ros.wait(lambda: ros.arm is not None, 8):
         if arm_only: raise RuntimeError('Arm controller unavailable; inspect arm.log')
         print('ARM BLOCKED: no lifecycle status; inspect arm.log. Independent DRIVE remains available.')
     else:
         if ros.arm['mode'] != mode: raise RuntimeError('Existing arm hardware mode does not match')
+        if desktop and (ros.arm.get('pwm') or {}).get('protocol_version') != 2:
+            raise RuntimeError('Existing arm is not running the matching desktop protocol; stop its owning launch first')
         if ros.arm['outputs_enabled'] or ros.arm['state'] not in ('UNKNOWN', 'PARKED', 'READY'):
             raise RuntimeError('Existing arm may be holding/moving/faulted; inspect status before reuse')
     try:
@@ -229,7 +240,8 @@ def start(ros, mode, arm_only=False):
         launch('endpoint', ['ros2', 'launch', 'ros_tcp_endpoint', 'endpoint.py'], mode)
         if not ros.wait(lambda: '/UnityEndpoint' in ros.nodes(), 8): raise RuntimeError('Endpoint failed; see endpoint.log')
     status(ros)
-    print('Started with motion disabled. ARM requires commissioned files and ready.sh.')
+    if desktop: print('Desktop arm and endpoint started with motion disabled. Open ArmIntegration to enable explicitly.')
+    else: print('Started with motion disabled. ARM requires commissioned files and ready.sh.')
     if not arm_only: print('DRIVE requires X then left grip in Unity.')
 
 
@@ -245,6 +257,11 @@ def status(ros):
     try:
         with socket.create_connection(('127.0.0.1', 10000), timeout=1): print('TCP 10000: listening')
     except OSError as exc: print('TCP 10000:', exc)
+    if ros.arm and ros.arm.get('pwm'):
+        pwm = ros.arm['pwm']
+        print('Desktop configuration:', pwm.get('config_path', 'unknown'))
+        print('Controller commissioning:', 'ready' if ros.arm.get('calibration_ready') else 'required')
+        return
     try:
         _, _, problems = configuration()
         print('Saved REAL calibration:', '; '.join(problems) if problems else 'validated schema and commissioning declarations (not a physical measurement)')
@@ -370,6 +387,7 @@ def main():
     parser.add_argument('action', choices=('check', 'start', 'calibrate', 'ready', 'status', 'stop'))
     parser.add_argument('--mock', action='store_true')
     parser.add_argument('--arm-only', action='store_true', help='Operate the arm and endpoint without a base controller')
+    parser.add_argument('--desktop-pwm', action='store_true')
     parser.add_argument('--joint')
     parser.add_argument('--pulse-us', type=float)
     parser.add_argument('--min-us', type=float)
@@ -380,10 +398,16 @@ def main():
     ros = Ros()
     try:
         if opts.joint: bench(opts, ros)
-        elif opts.action == 'start': start(ros, 'mock' if opts.mock else 'real', opts.arm_only)
+        elif opts.action in ('start', 'stop'):
+            import fcntl
+            with (HERE / 'start.lock').open('a') as lock:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                if opts.action == 'start':
+                    start(ros, 'mock' if opts.mock else 'real', opts.arm_only, opts.desktop_pwm)
+                else:
+                    stop(ros, opts.arm_only)
         elif opts.action == 'ready': ready(ros, opts.arm_only)
         elif opts.action == 'status': status(ros)
-        elif opts.action == 'stop': stop(ros, opts.arm_only)
     finally: ros.close()
 
 

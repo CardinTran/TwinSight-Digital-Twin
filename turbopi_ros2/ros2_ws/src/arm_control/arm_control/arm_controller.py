@@ -35,6 +35,7 @@ class ArmController(Node):
         self.hardware = None
         self.pca_lock = None
         self.controller_epoch = str(uuid.uuid4())
+        self.status_sequence = 0
         try:
             self._configure()
         except Exception:
@@ -84,6 +85,8 @@ class ArmController(Node):
         if self.desktop:
             self.hardware.pulse_limits = self.desktop.bounds
             self.create_subscription(String, "pwm_commands", self._desktop_command, 1)
+            self.desktop_authorization = self.create_publisher(String, "desktop_authorization", 1)
+            self.create_timer(.05, self._issue_desktop_grant, clock=self.steady_clock)
             self.check_desktop_pca()
             self.get_logger().info(f"Desktop file {self.desktop_path}; pulse bounds {self.desktop.bounds}; {self.pca_status}")
         self.status = self.create_publisher(String, "status", STATUS_QOS)
@@ -93,7 +96,8 @@ class ArmController(Node):
         if not self.desktop:
             self.create_subscription(JointState, "joint_commands", self._command, 1)
             self.create_subscription(JointState, "joint_references", self._reference, 1)
-        self.create_subscription(String, "heartbeat", self._heartbeat, 1)
+        if not self.desktop:
+            self.create_subscription(String, "heartbeat", self._heartbeat, 1)
         self.create_subscription(String, "mock_fault", self._mock_fault, 1)
         self.create_service(SetBool, "enable", self._enable)
         self.create_service(Trigger, "stop", self._stop)
@@ -156,14 +160,23 @@ class ArmController(Node):
 
     def _desktop_command(self, message):
         try:
-            now_ns = self.wall_clock.now().nanoseconds
-            action = self.desktop.receive(json.loads(message.data), time.monotonic(), now_ns, self.cutoff_ns)
-            if action == "enable":
-                self.cutoff_ns = self.wall_clock.now().nanoseconds
+            self.desktop.receive(json.loads(message.data), time.monotonic(), self._prepare_desktop_activation)
         except (ValueError, HardwareError) as exc:
             self.desktop.last_result = str(exc)
             self._warn(exc)
         self._publish_status()
+
+    def _issue_desktop_grant(self):
+        grant = self.desktop.issue(time.monotonic())
+        if grant:
+            self.desktop_authorization.publish(String(data=json.dumps(grant)))
+
+    def _prepare_desktop_activation(self):
+        if self.mode == "real":
+            if not all(self.lifecycle.config[key] for key in FLAGS) or any(not j.verified for j in self.lifecycle.joints.values()):
+                raise ValueError('Desktop physical commissioning is incomplete; outputs remain inhibited')
+            if not self.check_desktop_pca():
+                raise ValueError(self.pca_status)
 
     def _reference(self, message):
         # References never assert physical support or allow direct servo writes.
@@ -185,19 +198,18 @@ class ArmController(Node):
 
     def _request(self, action, response):
         try:
-            if self.desktop and action == "enable":
-                raise ValueError("Desktop PWM mode requires an explicit desktop session enable")
+            if self.desktop and action in ("enable", "initialize"):
+                raise ValueError("Desktop PWM mode requires an authorized desktop session for activation")
             if self.desktop and self.mode == "real":
                 if action in ("home", "park", "shutdown"):
                     raise ValueError("Desktop return trajectories are unavailable until a safe physical path is commissioned")
-                if action == "initialize":
-                    if not all(self.lifecycle.config[key] for key in FLAGS) or any(not j.verified for j in self.lifecycle.joints.values()):
-                        raise ValueError('Desktop physical commissioning is incomplete; outputs remain inhibited')
-                    if action in self.lifecycle.allowed_actions() and not self.check_desktop_pca():
-                        raise ValueError(self.pca_status)
             if self.desktop and self.desktop.owner and self.lifecycle.state == State.TELEOPERATION and action not in ("disable",):
                 raise ValueError("Disable the desktop PWM session before a lifecycle motion request")
             operation_id = self.lifecycle.request(action, time.monotonic())
+            if self.desktop:
+                self.desktop.invalidate_grants()
+                if action == "disable":
+                    self.desktop.clear_owner()
             self.cutoff_ns = self.wall_clock.now().nanoseconds
             response.success = True
             response.message = f"{action} accepted; operation_id={operation_id}; observe /arm/lifecycle for completion"
@@ -218,6 +230,10 @@ class ArmController(Node):
 
     def _stop(self, request, response):
         self.lifecycle.stop()
+        if self.desktop:
+            self.desktop.invalidate_grants()
+            self.desktop.clear_owner()
+            self.desktop.activation_session = ''
         self.cutoff_ns = self.wall_clock.now().nanoseconds
         response.success = True
         response.message = "Motion stopped; prior PWM held. Lifecycle recovery/enable is explicit."
@@ -281,6 +297,8 @@ class ArmController(Node):
             velocity_rad_s=self.lifecycle.config['max_velocity_rad_s'],
             acceleration_rad_s2=self.lifecycle.config['max_acceleration_rad_s2'])
         if self.desktop:
+            self.status_sequence += 1
+            snapshot["status_sequence"] = self.status_sequence
             snapshot["pwm"] = self.desktop.snapshot(snapshot)
             snapshot["pwm"].update(config_path=self.desktop_path, pca_status=self.pca_status)
             snapshot["coordinate_units"] = "pwm_delta_us"

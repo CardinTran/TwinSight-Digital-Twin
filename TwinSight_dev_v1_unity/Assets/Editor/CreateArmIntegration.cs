@@ -137,9 +137,10 @@ public static class CreateArmIntegration
             listener.twin = view;
             var report = new ArmIntegrationDesktop.ArmStatus
             {
+                mode = "real",
                 controller_epoch = "editor-validation",
                 position_valid = true,
-                stamp_sec = RosCoordinates.UtcNow,
+                stamp_sec = RosCoordinates.UtcNow - 1.8,
                 pwm = new ArmIntegrationDesktop.PwmStatus
                 {
                     estimated_us = new double[] { 1600, 1500, 1500, 1500, 1500, 1500 },
@@ -155,7 +156,32 @@ public static class CreateArmIntegration
             AssertRotation(reportedRotation, first.pivot.localRotation);
         }
         finally { UnityEngine.Object.DestroyImmediate(scratch); }
+        ValidateDesktopTiming();
         Debug.Log("ARM_INTEGRATION_SCENE_VALIDATED");
+    }
+
+    public static void ValidateDesktopTiming()
+    {
+        const double remote = 1_750_000_000;
+        var status = new DesktopArmStatusTiming();
+        if (!status.Accept("epoch", 1, remote, 10) || !status.Fresh(true, 10.59) ||
+            status.Fresh(true, 10.61) || status.Fresh(false, 10.1) ||
+            status.Accept("epoch", 1, remote, 11) || status.Fresh(true, 11))
+            throw new InvalidOperationException("Lifecycle liveness or stale/replayed frame handling failed.");
+        status.Invalidate();
+        if (status.Fresh(true, 10.2) || !status.Accept("epoch", 2, remote - 1.8, 11) ||
+            !status.Fresh(true, 11.1))
+            throw new InvalidOperationException("Lifecycle reconnect or clock-step handling failed.");
+
+        foreach (double offset in new[] { -86400, -3600, -1.8, 1.8, 3600, 86400 })
+        {
+            status.Reset();
+            if (!status.Accept("new", 1, remote + offset, 20) || !status.Fresh(true, 20.1) ||
+                !status.Accept("new", 2, 0, 20.2) || !status.Fresh(true, 20.3) ||
+                status.Accept("new", 1, remote, 21) || status.Fresh(true, 21))
+                throw new InvalidOperationException("Wall-clock change or stale sequence affected session liveness.");
+        }
+        Debug.Log("ARM_DESKTOP_TIMING_VALIDATED");
     }
 
     static void AssertRotation(Quaternion expected, Quaternion actual)

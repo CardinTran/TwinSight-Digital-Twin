@@ -11,39 +11,28 @@ bash scripts/demo/deploy.sh
 ssh pi@192.168.149.1
 ```
 
-On the Pi host, check the container, then generate and validate the separate desktop configuration. The validator reads only PCA9685 MODE1 in real mode. It never opens the PWM driver or initializes outputs.
+On the Pi host, stop any previous arm launch under its owner. Use the existing Docker container.
 
 ```bash
-docker ps -a --filter name=TurboPi
 bash ~/twinsight-demo/desktop.sh migrate
-bash ~/twinsight-demo/desktop.sh validate real
 bash ~/twinsight-demo/desktop.sh validate mock
+bash ~/twinsight-demo/desktop.sh run mock
 ```
 
-Start a mock arm on domain 54. Keep this Pi terminal open:
+`run` starts only the desktop arm and ROS-TCP Endpoint in domain 0 on port 10000. It reuses a matching endpoint already running in the container. Do not run this mock command alongside a real domain-0 arm controller. To use a separate test domain and port, use the explicit foreground launches below instead.
 
 ```bash
 ROS_DOMAIN_ID=54 bash ~/twinsight-demo/desktop.sh start mock
-```
-
-In a second Pi terminal, start its ROS-TCP Endpoint on port 10001. This port must already be reachable from Windows through the container's networking. Host networking usually exposes it directly. If it is unavailable, use the container's existing exposed port during a test window when no other endpoint occupies it.
-
-```bash
 docker exec -it -e ROS_DOMAIN_ID=54 TurboPi bash -lc 'source /opt/ros/humble/setup.bash && source /home/ubuntu/ros2_ws/install/setup.bash && ros2 run ros_tcp_endpoint default_server_endpoint --ros-args -p ROS_IP:=0.0.0.0 -p ROS_TCP_PORT:=10001'
 ```
 
-On Windows, in PowerShell, confirm the TCP path:
+Run those two foreground commands in separate terminals. Stop them with Ctrl+C. For managed startup use `bash ~/twinsight-demo/desktop.sh stop`.
 
-```powershell
-Test-NetConnection 192.168.149.1 -Port 10001
-```
+On Windows, open `TwinSight_dev_v1_unity` in Unity 6000.5.9f1. Choose **TwinSight → Play desktop arm controls** or open only `Assets/Scenes/ArmIntegration.unity` and press Play. In the **Game** view, set **Host** to `192.168.149.1`, **Port** to `10000` (or `10001` for the separate mock endpoint), then click **Connect**.
 
-Open `TwinSight_dev_v1_unity` in Unity 6000.5.9f1. Choose **TwinSight → Play desktop arm controls** or open only `Assets/Scenes/ArmIntegration.unity` and press Play. In the **Game** view, set **Host** to `192.168.149.1`, **Port** to `10001`, and click **Connect**. No headset or chassis controller is needed. Sliders shown before connecting are a local preview with no effect on the robot or reported-state twin.
-
-1. Check **Mock hardware · UNKNOWN**. Press **Confirm supported PARK**, then **Initialize arm**. Wait for **READY**.
-2. Select **Enable desktop control**. The sliders load the last reported commanded pulses. Start with one small change and click **Apply pulses**. A mock all-channel example is 1600, 1400, 1600, 1600, 1400, 1400 µs. The mock configuration covers the full preliminary ranges.
-3. Turn on **Show feedback**. Requested is the edited UI value. Accepted is the validated target. Commanded is the last PWM setpoint before quantization. Estimated is the controller or mock estimate. The twin follows only reported feedback. Neither accepted nor commanded proves physical arrival.
-4. Press **Disable & hold** and confirm READY before re-enabling. Test communication loss with mock. The watchdog faults and holds if the command stream expires. Reconnecting needs a fresh enable. Ctrl+C in both mock terminals before changing to real.
+1. Check **ROS online · MOCK · Arm disabled** and select **Enable arm**. Unity requests a supported mock startup, waits for READY, and acquires control. No physical hardware is used.
+2. Stage one slider change and click **Apply pulses**. A mock all-channel example is 1600, 1400, 1600, 1600, 1400, 1400 µs. Requested changes are local until Apply. The CAD view follows controller feedback.
+3. **Reset sliders** copies the most recent commanded pulses into the editor controls without sending motion. **Disable & hold** ends control and holds PWM. **Stop & hold** latches a fault and holds PWM. Try disconnecting in mock while controlling the arm. The watchdog holds, and reconnection requires a new explicit enable.
 
 ## Why the old HOME failed and what migration does
 
@@ -79,29 +68,22 @@ Each visual pivot computes `cradleLocalRotation * Quaternion.AngleAxis(displacem
 
 Start real even before commissioning to inspect status and configuration without activating PWM. A structurally invalid file is rejected. A valid uncommissioned file starts in UNKNOWN with real motion inhibited. No options select mock implicitly.
 
-1. Stop the isolated mock test. Stop any previous real controller or bench writer using its existing terminal or service. For a previous demo wrapper, use `bash ~/twinsight-demo/stop.sh --arm-only` after securing the arm. The included ROS node and bench tool share a PCA advisory lock in the container. Ensure external writers or other containers are stopped too.
-2. Establish a mechanically supported, repeatable cradle. Verify all six channel assignments, polarity, common ground, voltage and supply current under representative loading, mechanical clearance, direction and safe limits. Use the existing [physical commissioning procedure](physical-commissioning.md) for isolated single-joint checks. Use a physical cutoff and gravity support for the shoulder and elbow. A read from the PCA9685 establishes communication only.
-3. Edit with `nano ~/twinsight-demo/config/desktop_pwm.json`. For each channel enter verified narrower bounds where needed, and measured/approved `max_us_s` and `max_us_s2`. Keep 1500 µs in each interval. Compare with any existing verified legacy calibration and bench records. Set a joint's `verified` only after testing it. Set `physically_verified`, `hardware_commissioned` and `activation_validated` only after verifying the full assembled supported activation procedure, electrical supply and clearance. The shipped values of 50 µs/s and 100 µs/s² are provisional settings. No visual mapping authorizes them.
-4. Rerun preflight. Start the real controller in a dedicated Pi terminal, then use or start a ROS-TCP Endpoint in another terminal on the same ROS domain.
+1. Stop the mock demo and any existing real arm process or bench writer. The Pi host command `bash ~/twinsight-demo/desktop.sh stop` stops only demo-owned processes after asking the arm to stop and hold. Use the owning terminal for an older foreground launch.
+2. Once per hardware configuration, check the six channel assignments, supply and shared ground, wiring and current under representative load, physical cutoff, supported 1500 µs cradle, safe assembled activation, and the permitted range of each joint. Reuse recorded manual evidence for what was actually tested. If needed, test one joint at a time with the arm supported and the other actuators isolated under the existing [commissioning procedure](physical-commissioning.md). Narrow `min_us` and `max_us` in `~/twinsight-demo/config/desktop_pwm.json` to the verified ranges. The velocity and acceleration caps stay at 50 µs/s and 100 µs/s². Record the completed checks with the interactive command below. It sends no hardware commands and preserves a backup. Changes to the config invalidate the saved verification on restart. Recommission if the physical assembly or power arrangement changes.
+3. Validate and start the managed real deployment. It starts in UNKNOWN and only probes PCA communication. That probe does not establish servo power or clearance.
 
 ```bash
+bash ~/twinsight-demo/desktop.sh commission
 bash ~/twinsight-demo/desktop.sh validate real
-ROS_DOMAIN_ID=0 bash ~/twinsight-demo/desktop.sh start real
+bash ~/twinsight-demo/desktop.sh run real
 ```
+
+4. In Unity connect to `192.168.149.1:10000` and check **ROS online · REAL · Arm disabled**. Physically confirm the arm is supported in its verified cradle and the cutoff is accessible. Tick the support box and click **Enable arm**. Wait for **Arm enabled**. The controller still validates the configuration and, on the first initialization, explicitly resets and initializes PCA9685 outputs. Keep the arm supported throughout. Test each actuator with a small approved change and **Apply pulses**.
+5. Press **Disable & hold** for normal pauses. **Stop & hold** latches a fault, and is not a physical cutoff. There is no automatic move to PARK or release of torque. Secure the arm before removing power. Stop demo-owned services on the Pi:
 
 ```bash
-docker exec -it -e ROS_DOMAIN_ID=0 TurboPi bash -lc 'source /opt/ros/humble/setup.bash && source /home/ubuntu/ros2_ws/install/setup.bash && ros2 launch ros_tcp_endpoint endpoint.py'
+bash ~/twinsight-demo/desktop.sh stop
 ```
-
-The equivalent real launch inside the sourced container is:
-
-```bash
-ros2 launch arm_control arm.launch.py hardware:=real desktop_pwm:=true desktop_config_path:=/home/ubuntu/twinsight-demo/config/desktop_pwm.json i2c_bus:=1 i2c_address:=64 pwm_frequency_hz:=50.0
-```
-
-5. Connect Unity to port **10000** and verify **Physical hardware · UNKNOWN**. With the arm actually supported in the known cradle, check the support confirmation, click **Confirm supported PARK**, wait for PARKED, then click **Initialize arm**. The real driver initializes only after this explicit preflight. Even with HOME equal to PARK, initialization resets the board and writes all six outputs sequentially. Do not proceed until the actual safe activation procedure and power supply are verified. After READY, verify the physical hold and clearance before enabling.
-6. Press **Enable desktop control**. Test one actuator at a time with a small approved change and **Apply pulses**. Verify the physical direction and feedback labels. Staging or dragging changes only a local requested value. An active desktop session streams the last applied target and renews the existing lease.
-7. Use **Disable & hold** for a normal controlled stop. **Stop & hold** latches a software fault and holds the last PWM. It is not a hardware cutoff. Controller exit may leave the PCA outputs active. Secure the arm before removing power, and stop foreground launches with Ctrl+C. No real desktop return-to-cradle trajectory is exposed during this phase.
 
 For a fault holding PWM, fix the cause and support the arm first. Only then explicitly request support confirmation in FAULT. **This operation releases PWM.** When the lifecycle permits a reset and outputs are inactive, use **Reset fault** in Unity. It returns to UNKNOWN and requires renewed cradle confirmation.
 
@@ -121,18 +103,9 @@ bash ~/twinsight-demo/ros.sh topic echo /arm/lifecycle --once
 bash ~/twinsight-demo/ros.sh topic echo /arm/fault --once
 ```
 
-Unity sends staged targets to `/arm/pwm_commands` as JSON in `std_msgs/msg/String` through the existing TCP endpoint. The controller checks epoch, session owner, increasing UTC timestamps, command age and pulse limits. It updates the existing rate-limited hardware path. Unity reads `/arm/lifecycle`, also a periodic JSON String. Its desktop extension contains effective bounds, references, accepted targets, commanded/estimated pulses, configuration path and PCA probe diagnostics. Lifecycle setup uses `/arm/confirm_parked` (SetBool) and `/arm/initialize`, `/arm/stop`, `/arm/reset_fault` (Trigger). Disable-and-hold uses `/arm/enable` with false. The endpoint's existing Humble Trigger compatibility handling remains in use.
+Desktop protocol 2 sends session handshake, activation, commands and authorized heartbeats through `/arm/pwm_commands` (JSON in `std_msgs/msg/String`). `/arm/desktop_authorization` supplies one-use grants bound to the current connection session and controller epoch. The Pi expires grants on its own monotonic clock within 200 ms or half the configured command watchdog, whichever is shorter. The Pi checks every command's increasing sequence, epoch, owner, grant and bounds. A connection or grant never activates the arm by itself. The existing streaming limiter retains the last applied target while authorized heartbeats renew its watchdog. `/arm/enable` false and `/arm/stop` retain their hold/stop roles. The old UTC-based arm heartbeat and angle commands remain available in legacy mode.
 
-Compare UTC epoch times. Run the samples close together. For other machines, bracket the SSH call between two local timestamps to bound network/SSH delay. The source stamp must strictly follow the last boundary and be no later than Pi receipt, so even a small Windows clock lead can matter on a fast network.
-
-| Where | Commands |
-|---|---|
-| Pi host | `date -u +%s.%N` and `timedatectl status` |
-| Docker | `docker exec TurboPi date -u +%s.%N` |
-| Windows PowerShell | `[DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()` and `w32tm /query /status` |
-| MacBook | `date -u +%s` and `ssh pi@192.168.149.1 'date -u +%s.%N'` |
-
-Use the authorized time synchronization mechanism for each system and repeat the checks. A wrong Pi clock also affects the container. The deployment and controller do not change system time.
+The original Unity code compared the Pi's status timestamp against Windows UTC and dropped status at 600 ms apparent age. The reported 1800 ms could include clock offset and delivery delay. The desktop panel now uses only Unity's monotonic receive time for fresh ordered status in the current session. Neither desktop commands nor status freshness requires synchronized wall clocks, even after a wall-clock jump. ROS UTC timestamps remain available for diagnostics. Late or replayed commands are rejected after a grant is used, expires or its session is replaced. An already in-flight command can still arrive inside its short live grant window. The watchdog holds if renewals stop.
 
 ## Troubleshooting and rollback
 
@@ -145,8 +118,8 @@ Use the authorized time synchronization mechanism for each system and repeat the
 | Invalid HOME or legacy path error | Run `desktop.sh migrate` and use `desktop_config_path` with native PWM mode. Preserve old angular files for the legacy mode. |
 | Missing commissioning | Check the active config path and all three global flags plus six per-channel flags. Complete the physical procedure before marking any as verified. |
 | ROS-TCP refused | `Test-NetConnection 192.168.149.1 -Port 10000`. Check the endpoint terminal, published port and ROS domain. |
-| Timestamp rejection | Compare clocks above. Keep freshness and replay checks enabled. |
-| UI connected but no state | Inspect `/arm/lifecycle` from the endpoint's domain. Check the control process, clock and new desktop mode. |
+| Expired grant or session mismatch | Check Unity frame rate, TCP delay, endpoint logs and the controller protocol version. Reconnect and explicitly re-enable after recovery. |
+| UI connected but no state | Inspect `/arm/lifecycle` from the endpoint's domain. Check status order, schema, lifecycle publish rate and receive gaps. |
 | Invalid ownership | Stop the prior session, verify READY and enable again. Do not run another real controller or raw bench writer. |
 | Unexpected digital twin rotation | Check the correct prefab, captured cradle rotations, local axes, direction and jaw parentage. Choose no hardware action while adjusting. |
 | Power instability | Stop, physically support the arm and use the approved cutoff if needed. Measure voltage/current and check supply, grounding, wiring and connectors before resuming. |
@@ -155,4 +128,4 @@ To return to the manual or VR path, safely stop the desktop process and use the 
 
 ## Software verification
 
-The local regression run passed 61 arm tests and 5 base guard tests. The tests exercise limit and profile validation, the real commissioning gate with a fake driver factory, read-only PCA probing, six-channel mock motion, ownership and expiry, and migration backups. Every demo shell script passed syntax checking. Unity's **Validate desktop arm integration** passed inside the Editor. It checks the imported scale, fixed base and downstream hierarchy, independent jaws, nonzero cradle rotations, no rotation drift and synthetic ROS status through the desktop receiver. Disconnected Play Mode showed all six sliders and local staging without moving the twin. Live ROS-TCP, Pi deployment, visual commissioning persistence on a user-captured pose and physical movement were not run in this verification.
+The current local regression run passed 65 arm tests and 5 base guard tests. This includes six-channel mock motion, session ownership, grant expiry and replay, watchdog holding, and commissioning invalidation after editing limits. The demo shell scripts passed syntax checking. The Unity runtime and Editor code compiled. The desktop status regression ran in a C# harness with clock offsets from 1.8 seconds through a day, a wall-clock step, dropped and replayed status, and reconnect. Use **TwinSight → Validate desktop arm integration** for the Editor’s CAD and synthetic feedback checks. Live ROS-TCP, Pi deployment and physical movement require the on-device procedure.

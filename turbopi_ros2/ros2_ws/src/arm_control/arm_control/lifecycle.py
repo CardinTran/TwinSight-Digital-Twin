@@ -296,6 +296,12 @@ class ArmLifecycle:
             raise
         self.requested = target
         self._stream.retarget(target)
+        self.renew_command(now, age)
+
+    def renew_command(self, now, age):
+        """Renew an authorized stream without changing its target."""
+        if self.state != State.TELEOPERATION or not 0 <= age < self.config['command_timeout_sec']:
+            raise ValueError('inactive or expired teleoperation lease')
         self.last_command_at = now-age
         self.heartbeat(now)
 

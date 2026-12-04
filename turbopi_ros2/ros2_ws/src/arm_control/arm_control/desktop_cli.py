@@ -8,7 +8,7 @@ import tempfile
 import time
 
 from .calibration import load_calibration
-from .desktop_config import CRADLE_US, FLAGS, load_desktop_config, probe_pca
+from .desktop_config import CRADLE_US, FLAGS, commissioning_fingerprint, load_desktop_config, probe_pca
 from .desktop_pwm import DesktopPwm
 from .hardware import ServoHardware
 from .lifecycle import ArmLifecycle, load_lifecycle_config
@@ -76,7 +76,7 @@ def migrate(directory, template, timing_defaults, timing):
 def main():
     from ament_index_python.packages import get_package_share_directory
     parser = argparse.ArgumentParser()
-    parser.add_argument('action', choices=('migrate', 'audit', 'validate'))
+    parser.add_argument('action', choices=('migrate', 'audit', 'validate', 'commission'))
     parser.add_argument('--directory', type=Path, required=True)
     parser.add_argument('--mode', choices=('mock', 'real'), default='real')
     opts = parser.parse_args()
@@ -85,6 +85,31 @@ def main():
     timing = PwmTiming(50, 25_000_000)
     if opts.action == 'migrate':
         migrate(opts.directory, template, defaults, timing)
+        return
+    if opts.action == 'commission':
+        if opts.mode != 'real':
+            raise ValueError('commissioning records apply only to the real configuration')
+        path = opts.directory / 'desktop_pwm.json'
+        load_desktop_config(path, defaults, timing)
+        data = json.loads(path.read_text(encoding='utf-8'))
+        print('Record checks already completed under physical supervision. This tool sends no motion commands.')
+        for joint in data['joints']:
+            answer = input(f"Verify CH{joint['channel']} {joint['name']} wiring and safe {joint['min_us']}–{joint['max_us']} us range. Type VERIFIED: ")
+            if answer != 'VERIFIED':
+                raise ValueError('No verification changes saved')
+            joint['verified'] = True
+        for key, question in (
+            ('physically_verified', 'Supported mechanical cradle matches the six 1500 us references'),
+            ('hardware_commissioned', 'Supply, shared ground, current under verified load and accessible physical cutoff checked'),
+            ('activation_validated', 'Supported activation and holding at 1500 us tested with sufficient clearance')):
+            if input(question + '. Type VERIFIED: ') != 'VERIFIED':
+                raise ValueError('No verification changes saved')
+            data[key] = True
+        data['commissioning_sha256'] = commissioning_fingerprint(data)
+        output = path.with_suffix('.commissioned.json')
+        with output.open('x', encoding='utf-8') as stream:
+            json.dump(data, stream, indent=2)
+        print('Recorded explicit operator verification for this exact configuration.')
         return
     try:
         inspect_legacy(opts.directory, timing)
@@ -125,5 +150,5 @@ def main():
 if __name__ == '__main__':
     try:
         main()
-    except (OSError, ValueError, TypeError) as exc:
+    except (OSError, ValueError, TypeError, EOFError) as exc:
         raise SystemExit(f'Preflight failed: {exc}') from exc

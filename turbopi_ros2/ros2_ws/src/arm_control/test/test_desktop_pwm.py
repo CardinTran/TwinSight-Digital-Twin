@@ -8,7 +8,7 @@ from unittest.mock import MagicMock
 
 from arm_control.calibration import load_calibration
 from arm_control.desktop_cli import migrate
-from arm_control.desktop_config import load_desktop_config, probe_pca, PULSE_BOUNDS
+from arm_control.desktop_config import load_desktop_config, probe_pca, PULSE_BOUNDS, FLAGS, commissioning_fingerprint
 from arm_control.desktop_pwm import DesktopPwm
 from arm_control.hardware import ServoHardware
 from arm_control.lifecycle import ArmLifecycle, State, load_lifecycle_config
@@ -27,8 +27,9 @@ class DesktopTests(unittest.TestCase):
         self.route = DesktopPwm(self.arm, 'epoch')
         self.hardware.pulse_limits = self.route.bounds
         self.now = 0.0
-        self.boundary = 9_000_000_000
         self.token = 'a' * 32
+        self.route.open_session(self.token)
+        self.seq = 0
 
     def ready(self):
         self.arm.request('confirm_parked', self.now)
@@ -39,14 +40,16 @@ class DesktopTests(unittest.TestCase):
             self.arm.tick(self.now)
         self.assertEqual(self.arm.state, State.READY)
 
-    def send(self, action, pulse=None, token=None, stamp=None, epoch='epoch'):
+    def send(self, action, pulse=None, token=None, authorization=None, epoch='epoch',
+             sequence=None, supported=False):
         self.now += .02
-        wall = 10_000_000_000 + round(self.now * 1e9)
-        stamp = wall - 1_000_000 if stamp is None else stamp
-        sec, nano = divmod(stamp, 1_000_000_000)
-        return self.route.receive(dict(action=action, session=token or self.token,
-                                       epoch=epoch, sec=sec, nanosec=nano, pulse_us=pulse),
-                                  self.now, wall, self.boundary)
+        self.seq += 1
+        if authorization is None:
+            authorization = self.route.issue(self.now - .01)['authorization']
+        return self.route.receive(dict(version=2, action=action, session=token or self.token,
+                                       epoch=epoch, sequence=self.seq if sequence is None else sequence,
+                                       authorization=authorization, pulse_us=pulse, supported=supported),
+                                  self.now)
 
     def test_opening_inactive_and_invalid_enable(self):
         self.assertIsNone(self.hardware.driver)
@@ -71,16 +74,16 @@ class DesktopTests(unittest.TestCase):
             self.assertNotEqual(state['estimated_us'][n], 1500, n)
             self.assertLess(abs(values[n] - commanded), 100, n)
 
-    def test_owner_epoch_and_timestamp_replay(self):
+    def test_owner_epoch_sequence_and_grant_replay(self):
         self.ready()
         self.send('enable')
         pulse = [1500] * 6
-        with self.assertRaisesRegex(ValueError, 'ownership'):
+        with self.assertRaisesRegex(ValueError, 'session mismatch'):
             self.send('target', pulse, token='b' * 32)
         with self.assertRaisesRegex(ValueError, 'epoch'):
             self.send('target', pulse, epoch='old')
         with self.assertRaisesRegex(ValueError, 'duplicate or out-of-order'):
-            self.send('target', pulse, stamp=self.route.last_stamp)
+            self.send('target', pulse, sequence=self.route.sequence)
         self.assertEqual(self.arm.state, State.TELEOPERATION)
 
     def test_bad_target_faults_and_watchdog_holds_on_disconnect(self):
@@ -107,16 +110,15 @@ class DesktopTests(unittest.TestCase):
         self.ready()
         self.send('enable')
         self.send('target', [1500] * 6)
-        queued_stamp = self.route.last_stamp
+        queued = self.route.issue(self.now)['authorization']
         self.now += .55
         self.arm.tick(self.now)
         self.assertEqual(self.arm.state, State.FAULT)
         self.assertIn('watchdog', self.arm.fault_reason)
         self.assertTrue(self.hardware.outputs_enabled)
         self.assertEqual(self.route.snapshot(self.arm.snapshot())['owner'], '')
-        self.boundary = 10_000_000_000 + round(self.now * 1e9)
         with self.assertRaises(ValueError):
-            self.send('target', [1500] * 6, stamp=queued_stamp)
+            self.send('target', [1500] * 6, authorization=queued)
 
     def test_legacy_home_detected_and_native_cradle_profiles_exact(self):
         joints = load_calibration(self.directory / 'arm_calibration.yaml', self.timing)
@@ -181,7 +183,7 @@ class DesktopTests(unittest.TestCase):
     def test_disable_holds_and_second_desktop_cannot_claim_live_owner(self):
         self.ready()
         self.send('enable')
-        with self.assertRaisesRegex(ValueError, 'unowned READY'):
+        with self.assertRaisesRegex(ValueError, 'session mismatch'):
             self.send('enable', token='b' * 32)
         self.arm.request('disable', self.now)
         state = self.route.snapshot(self.arm.snapshot())
@@ -190,3 +192,63 @@ class DesktopTests(unittest.TestCase):
         self.assertTrue(self.hardware.outputs_enabled)
         with self.assertRaises(ValueError):
             self.send('target', [1500] * 6)
+
+    def test_wall_clock_changes_do_not_touch_stream_and_expired_grants_fail(self):
+        from unittest.mock import patch
+        self.ready()
+        self.send('enable')
+        for offset in (1.8, -1.8, 3600.0, -86400.0):
+            with patch('time.time', return_value=1_750_000_000 + offset):
+                self.assertEqual(self.send('target', [1500] * 6), 'target')
+                self.assertEqual(self.send('heartbeat'), 'heartbeat')
+        expired = self.route.issue(self.now - .3)['authorization']
+        with self.assertRaisesRegex(ValueError, 'expired'):
+            self.send('target', [1500] * 6, authorization=expired)
+
+    def test_issued_grant_is_one_shot_and_connection_change_retires_old_session(self):
+        self.ready()
+        enable_grant = self.route.issue(self.now)['authorization']
+        other_grant = self.route.issue(self.now)['authorization']
+        self.send('enable', authorization=enable_grant)
+        with self.assertRaisesRegex(ValueError, 'expired'):
+            self.send('target', [1500] * 6, authorization=other_grant)
+        grant = self.route.issue(self.now)['authorization']
+        self.send('target', [1500] * 6, authorization=grant)
+        with self.assertRaisesRegex(ValueError, 'replayed'):
+            self.send('target', [1500] * 6, authorization=grant)
+        with self.assertRaisesRegex(ValueError, 'another desktop'):
+            self.route.open_session('b' * 32)
+        self.arm.request('disable', self.now)
+        self.route.snapshot(self.arm.snapshot())
+        self.route.open_session('b' * 32)
+        self.assertEqual(self.arm.state, State.READY)
+        with self.assertRaisesRegex(ValueError, 'old desktop'):
+            self.route.open_session(self.token)
+
+    def test_one_supported_activation_action_and_heartbeat(self):
+        with self.assertRaisesRegex(ValueError, 'explicitly confirm'):
+            self.send('activate')
+        self.assertIsNone(self.hardware.driver)
+        self.send('activate', supported=True)
+        for _ in range(65):
+            self.send('heartbeat')
+            self.arm.tick(self.now)
+        self.assertEqual(self.arm.state, State.READY)
+        self.assertEqual(self.route.pulses(self.hardware.commanded), [1500] * 6)
+        self.send('enable')
+        self.assertEqual(self.arm.state, State.TELEOPERATION)
+
+    def test_calibration_edit_invalidates_commissioning(self):
+        data = json.loads(self.template.read_text())
+        for key in FLAGS:
+            data[key] = True
+        data['commissioning_sha256'] = commissioning_fingerprint(data)
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / 'commissioned.json'
+            path.write_text(json.dumps(data))
+            _, config = load_desktop_config(path, self.defaults, self.timing)
+            self.assertTrue(config['activation_validated'])
+            data['joints'][0]['max_us'] = 1900
+            path.write_text(json.dumps(data))
+            _, config = load_desktop_config(path, self.defaults, self.timing)
+            self.assertFalse(config['activation_validated'])
