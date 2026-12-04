@@ -57,6 +57,9 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
     bool confirmed, initializing, enableRequested, enableSent, hasPoseFeedback, seededFeedback;
     int generation;
     Vector2 scroll;
+    ArmForwardKinematics forwardKinematics;
+    Vector3 tcpBaseMetres;
+    bool tcpKnown;
 
     double Now => Time.realtimeSinceStartupAsDouble;
     bool Link => connection.HasConnectionThread && !connection.HasConnectionError;
@@ -135,12 +138,16 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
         if (!currentSession || !status.commanded_valid || !Valid(pulses))
         {
             seededFeedback = false;
+            tcpKnown = false;
             return;
         }
         if (!seededFeedback) Array.Copy(pulses, staged, staged.Length);
         seededFeedback = true;
         twin.Show(pulses);
         hasPoseFeedback = true;
+        if (forwardKinematics == null)
+            ArmForwardKinematics.TryExtract(twin, out forwardKinematics, out _);
+        tcpKnown = forwardKinematics != null && forwardKinematics.TryEvaluatePwm(pulses, out tcpBaseMetres);
     }
 
     void ReceiveGrant(StringMsg message)
@@ -300,6 +307,7 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
         pendingUntil = 0;
         confirmed = false;
         seededFeedback = false;
+        tcpKnown = false;
         notice = reason;
     }
 
@@ -423,8 +431,47 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
                 Fresh ? "Position unknown · visualization is a reference only" :
                 hasPoseFeedback ? "Last reported pose · no fresh feedback" : "Waiting for controller pose";
             GUI.Label(new Rect(x, 36, viewWidth - x - 12, 28), viewState, mutedStyle);
+            DrawBaseAndTcp(new Rect(x, 74, viewWidth - x - 8, viewHeight - 82), scale);
         }
         GUI.matrix = oldMatrix;
+    }
+
+    void DrawBaseAndTcp(Rect region, float scale)
+    {
+        var camera = Camera.main;
+        if (!camera || !twin.RobotBase) return;
+        var robotBase = twin.RobotBase;
+        Vector3 origin = robotBase.position;
+        GUI.BeginGroup(region);
+        DrawBaseAxis(camera, region, scale, origin, robotBase.TransformPoint(Vector3.forward * .09f), "X", new Color(1f, .4f, .35f));
+        DrawBaseAxis(camera, region, scale, origin, robotBase.TransformPoint(Vector3.left * .09f), "Y", new Color(.4f, 1f, .45f));
+        DrawBaseAxis(camera, region, scale, origin, robotBase.TransformPoint(Vector3.up * .09f), "Z", new Color(.35f, .7f, 1f));
+        if (Fresh && tcpKnown && Project(camera, region, scale,
+                robotBase.TransformPoint(ArmForwardKinematics.ToUnityLocal(tcpBaseMetres)), out var marker))
+        {
+            Fill(new Rect(marker.x - 5, marker.y - 5, 10, 10), Panel);
+            Fill(new Rect(marker.x - 3, marker.y - 3, 6, 6), Accent);
+            GUI.Label(new Rect(marker.x + 7, marker.y - 10, 40, 20), "TCP", smallStyle);
+        }
+        GUI.EndGroup();
+    }
+
+    void DrawBaseAxis(Camera camera, Rect region, float scale, Vector3 start, Vector3 end, string label, Color color)
+    {
+        if (!Project(camera, region, scale, start, out var a) || !Project(camera, region, scale, end, out var b)) return;
+        var delta = b - a;
+        var matrix = GUI.matrix;
+        GUIUtility.RotateAroundPivot(Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg, a);
+        Fill(new Rect(a.x, a.y - 1, delta.magnitude, 2), color);
+        GUI.matrix = matrix;
+        GUI.Label(new Rect(b.x + 3, b.y - 10, 18, 20), label, smallStyle);
+    }
+
+    static bool Project(Camera camera, Rect region, float scale, Vector3 world, out Vector2 point)
+    {
+        var pixel = camera.WorldToScreenPoint(world);
+        point = new Vector2(pixel.x / scale - region.x, (Screen.height - pixel.y) / scale - region.y);
+        return pixel.z > 0;
     }
 
     void DrawConnection()
@@ -474,6 +521,9 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
             status.state == "READY" ? "Arm ready · holding" : status.state == "FAULT" ? "Fault" :
             initializing ? "Activating at supported cradle" : "Arm disabled";
         GUILayout.Label($"ROS online · {mode} · {state}", textStyle);
+        var mm = tcpBaseMetres * 1000f;
+        GUILayout.Label(tcpKnown ? $"Estimated TCP · X {mm.x:F1}   Y {mm.y:F1}   Z {mm.z:F1} mm" :
+            seededFeedback ? "Estimated TCP unavailable · check CAD references" : "Estimated TCP unknown · waiting for valid commanded PWM", mutedStyle);
 
         if (status.state == "FAULT")
         {

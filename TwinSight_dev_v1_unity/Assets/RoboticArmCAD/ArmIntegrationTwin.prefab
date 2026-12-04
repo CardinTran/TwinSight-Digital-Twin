@@ -81,6 +81,7 @@ MonoBehaviour:
     cradleLocalRotation: {x: -0.5, y: 0.5, z: 0.5, w: -0.5}
     degreesPerUs: 0.09
     increasingPulseClockwise: 0
+  toolTip: {fileID: 3577369763110053882}
   drivenFinger: {fileID: 1426328040538759755}
   followerFinger: {fileID: 6352782830850943669}
   drivenCradle: {x: -0, y: -0.7071068, z: -0.7071068, w: 0}
@@ -166,6 +167,12 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 20ef67ad46d4e2c4eaae260ba8a1a6a9, type: 3}
+--- !u!4 &3577369763110053882 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 7385563296249363343, guid: 20ef67ad46d4e2c4eaae260ba8a1a6a9,
+    type: 3}
+  m_PrefabInstance: {fileID: 4203126356361465425}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &1426328040538759755 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 2999349992641801242, guid: 20ef67ad46d4e2c4eaae260ba8a1a6a9,

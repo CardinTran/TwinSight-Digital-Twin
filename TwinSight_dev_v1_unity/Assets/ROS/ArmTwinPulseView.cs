@@ -24,12 +24,17 @@ public sealed class ArmTwinPulseView : MonoBehaviour
         [Tooltip("Display direction around this Unity local axis. Verify against the physical viewing direction.")]
         [Min(0)] public float degreesPerUs = .09f;
         public bool increasingPulseClockwise;
+        [Tooltip("Provisional visual angle at the cradle pulse relative to the captured CAD rotation.")]
+        public float angularOffsetDegrees;
 
+        public float SignedDegreesPerUs => increasingPulseClockwise ? degreesPerUs : -degreesPerUs;
         public float RelativeDegrees(double pulseUs) =>
-            (float)(pulseUs - CradlePulseUs) * degreesPerUs * (increasingPulseClockwise ? 1 : -1);
+            ArmForwardKinematics.PulseDegrees(pulseUs, SignedDegreesPerUs, angularOffsetDegrees);
     }
 
     public RotaryJoint[] rotaryJoints;
+    public Transform toolTip;
+    public Transform RobotBase => rotaryJoints?.Length > 0 ? rotaryJoints[0]?.pivot?.parent : null;
     public Transform drivenFinger, followerFinger;
     [FormerlySerializedAs("drivenRest")] public Quaternion drivenCradle = Quaternion.identity;
     [FormerlySerializedAs("followerRest")] public Quaternion followerCradle = Quaternion.identity;

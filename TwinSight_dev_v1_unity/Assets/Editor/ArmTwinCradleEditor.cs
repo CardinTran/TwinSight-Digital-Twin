@@ -46,7 +46,8 @@ public sealed class ArmTwinCradleEditor : Editor
         {
             Undo.RecordObject(twin, "Capture visual cradle");
             foreach (var joint in twin.rotaryJoints)
-                joint.cradleLocalRotation = joint.pivot.localRotation;
+                joint.cradleLocalRotation = joint.pivot.localRotation *
+                    Quaternion.AngleAxis(-joint.angularOffsetDegrees, joint.localAxis.normalized);
             twin.drivenCradle = twin.drivenFinger.localRotation;
             twin.followerCradle = twin.followerFinger.localRotation;
             twin.visualCradleCaptured = true;

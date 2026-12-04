@@ -103,6 +103,7 @@ public static class CreateArmIntegration
         {
             var view = scratch.GetComponent<ArmTwinPulseView>();
             if (!view.ValidateReferences(out var problem)) throw new InvalidOperationException(problem);
+            ValidateForwardKinematics(view);
             var basePlate = Array.Find(scratch.GetComponentsInChildren<MeshFilter>(), mesh => mesh.name == "Base_Plate");
             var upperArm = Array.Find(scratch.GetComponentsInChildren<MeshFilter>(), mesh => mesh.name == "Upper_Arm_Link");
             if (!basePlate || !upperArm || basePlate.transform.IsChildOf(view.rotaryJoints[0].pivot) ||
@@ -136,6 +137,7 @@ public static class CreateArmIntegration
             // Exercise desktop status parsing and pose synchronization without opening a socket.
             var listener = scratch.AddComponent<ArmIntegrationDesktop>();
             listener.twin = view;
+            listener.connection = desktop.connection;
             var report = new ArmIntegrationDesktop.ArmStatus
             {
                 mode = "real",
@@ -152,18 +154,23 @@ public static class CreateArmIntegration
                 }
             };
             const BindingFlags privateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
-            var sync = typeof(ArmIntegrationDesktop).GetMethod("SyncCommandedPose", privateInstance);
-            var staged = (double[])typeof(ArmIntegrationDesktop).GetField("staged", privateInstance).GetValue(listener);
-            var seeded = typeof(ArmIntegrationDesktop).GetField("seededFeedback", privateInstance);
-            listener.SendMessage("ReceiveStatus", new StringMsg(JsonUtility.ToJson(report)));
+            var desktopType = typeof(ArmIntegrationDesktop);
+            var receive = desktopType.GetMethod("ReceiveStatus", privateInstance);
+            var sync = desktopType.GetMethod("SyncCommandedPose", privateInstance);
+            var staged = (double[])desktopType.GetField("staged", privateInstance).GetValue(listener);
+            var seeded = desktopType.GetField("seededFeedback", privateInstance);
+            var tcpKnown = desktopType.GetField("tcpKnown", privateInstance);
+            receive.Invoke(listener, new object[] { new StringMsg(JsonUtility.ToJson(report)) });
             sync.Invoke(listener, new object[] { true });
-            if ((bool)seeded.GetValue(listener)) throw new InvalidOperationException("Unknown position seeded the sliders.");
+            if ((bool)seeded.GetValue(listener) || (bool)tcpKnown.GetValue(listener))
+                throw new InvalidOperationException("Unknown position seeded the sliders or TCP.");
             AssertRotation(expected, first.pivot.localRotation);
 
             report.commanded_valid = true;
             report.stamp_sec += .001;
-            listener.SendMessage("ReceiveStatus", new StringMsg(JsonUtility.ToJson(report)));
+            receive.Invoke(listener, new object[] { new StringMsg(JsonUtility.ToJson(report)) });
             sync.Invoke(listener, new object[] { true });
+            if (!(bool)tcpKnown.GetValue(listener)) throw new InvalidOperationException("Valid commanded feedback did not populate the TCP.");
             var reportedRotation = first.cradleLocalRotation * Quaternion.AngleAxis(-18, first.localAxis);
             AssertRotation(reportedRotation, first.pivot.localRotation);
             for (int i = 0; i < staged.Length; i++)
@@ -173,10 +180,11 @@ public static class CreateArmIntegration
             sync.Invoke(listener, new object[] { true });
             if (staged[0] != 1900) throw new InvalidOperationException("Feedback overwrote a staged manual edit.");
             sync.Invoke(listener, new object[] { false });
-            if ((bool)seeded.GetValue(listener)) throw new InvalidOperationException("Disconnected position still showed as current.");
+            if ((bool)seeded.GetValue(listener) || (bool)tcpKnown.GetValue(listener))
+                throw new InvalidOperationException("Disconnected position or TCP still showed as current.");
             report.stamp_sec += .001;
             report.pwm.result = "Rejected target";
-            listener.SendMessage("ReceiveStatus", new StringMsg(JsonUtility.ToJson(report)));
+            receive.Invoke(listener, new object[] { new StringMsg(JsonUtility.ToJson(report)) });
             sync.Invoke(listener, new object[] { true });
             if (staged[0] != 1700) throw new InvalidOperationException("Reconnect did not reseed from commanded PWM.");
             AssertRotation(reportedRotation, first.pivot.localRotation);
@@ -184,6 +192,69 @@ public static class CreateArmIntegration
         finally { UnityEngine.Object.DestroyImmediate(scratch); }
         ValidateDesktopTiming();
         Debug.Log("ARM_INTEGRATION_SCENE_VALIDATED");
+    }
+
+    static void ValidateForwardKinematics(ArmTwinPulseView view)
+    {
+        if (!ArmForwardKinematics.TryExtract(view, out var model, out string problem))
+            throw new InvalidOperationException(problem);
+        AssertTcp(view, model, ArmTwinPulseView.CradlePulses(), new Vector3(.3366974f, -.016f, .1614401f));
+        var combined = new double[] { 1700, 1400, 1600, 1600, 1400, 1400 };
+        AssertTcp(view, model, combined, new Vector3(.2987183f, -.1169258f, .1431903f));
+        model.TryEvaluatePwm(combined, out var beforeGrip);
+        combined[5] = 1000;
+        AssertTcp(view, model, combined, beforeGrip);
+
+        var original = view.transform.rotation;
+        view.transform.rotation = Quaternion.Euler(14, 52, 7) * original;
+        var random = new System.Random(1092);
+        for (int sample = 0; sample < 64; sample++)
+        {
+            var pulses = ArmTwinPulseView.CradlePulses();
+            for (int i = 0; i < pulses.Length; i++)
+            {
+                int min = ArmTwinPulseView.MinimumPreviewPulse(i);
+                int max = ArmTwinPulseView.MaximumPreviewPulse(i);
+                pulses[i] = min + random.NextDouble() * (max - min);
+            }
+            AssertTcp(view, model, pulses);
+        }
+        view.transform.rotation = original;
+
+        var shoulder = view.rotaryJoints[1];
+        bool originalDirection = shoulder.increasingPulseClockwise;
+        float originalOffset = shoulder.angularOffsetDegrees;
+        shoulder.increasingPulseClockwise = !originalDirection;
+        shoulder.angularOffsetDegrees = 9;
+        if (!ArmForwardKinematics.TryExtract(view, out var calibrated, out problem))
+            throw new InvalidOperationException(problem);
+        AssertTcp(view, calibrated, combined);
+        calibrated.TryEvaluatePwm(combined, out var offsetTcp);
+        if (Vector3.Distance(beforeGrip, offsetTcp) < .001f)
+            throw new InvalidOperationException("Changing joint calibration did not affect FK.");
+        shoulder.increasingPulseClockwise = originalDirection;
+        shoulder.angularOffsetDegrees = originalOffset;
+        if (model.TryEvaluatePwm(new double[] { 1500 }, out _) ||
+            model.TryEvaluatePwm(new double[] { 1500, 1500, 1500, 1500, 1500, double.NaN }, out _))
+            throw new InvalidOperationException("FK accepted incomplete/non-finite PWM input.");
+        Debug.Log("ARM_FORWARD_KINEMATICS_VALIDATED");
+    }
+
+    static void AssertTcp(ArmTwinPulseView view, ArmForwardKinematics model, double[] pulses, Vector3? expected = null)
+    {
+        var previous = view.toolTip.position;
+        if (!model.TryEvaluatePwm(pulses, out var calculated, out var rotation) || view.toolTip.position != previous)
+            throw new InvalidOperationException("FK evaluation failed or moved the scene.");
+        view.Show(pulses);
+        var cadLocal = view.RobotBase.InverseTransformPoint(view.toolTip.position);
+        var cadFlu = new Vector3(cadLocal.z, -cadLocal.x, cadLocal.y);
+        if (Vector3.Distance(calculated, cadFlu) > .0001f ||
+            (expected.HasValue && Vector3.Distance(calculated, expected.Value) > .0001f))
+            throw new InvalidOperationException($"FK TCP {calculated} differs from CAD TCP {cadFlu} or the extracted reference.");
+        var cadForward = view.RobotBase.InverseTransformDirection(view.toolTip.forward);
+        var forwardFlu = new Vector3(cadForward.z, -cadForward.x, cadForward.y);
+        if (Vector3.Distance(rotation * Vector3.right, forwardFlu) > .0001f)
+            throw new InvalidOperationException("FK tool direction does not match the CAD TCP.");
     }
 
     public static void ValidateDesktopTiming()
@@ -226,6 +297,7 @@ public static class CreateArmIntegration
         var geometry = nested.GetComponent<ArmPreviewIK>();
         var follower = nested.GetComponent<CadGripperFollower>();
         var view = root.AddComponent<ArmTwinPulseView>();
+        view.toolTip = geometry.toolTip;
         view.rotaryJoints = new ArmTwinPulseView.RotaryJoint[5];
         for (int i = 0; i < 5; i++)
         {
