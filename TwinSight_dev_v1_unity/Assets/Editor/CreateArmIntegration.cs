@@ -1,0 +1,153 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using Unity.Robotics.ROSTCPConnector;
+
+public static class CreateArmIntegration
+{
+    const string ScenePath = "Assets/Scenes/ArmIntegration.unity";
+    const string PrefabPath = "Assets/RoboticArmCAD/ArmIntegrationTwin.prefab";
+
+    [MenuItem("TwinSight/Open desktop arm controls", priority = 0)]
+    public static void Open() => OpenDesktop();
+
+    [MenuItem("TwinSight/Play desktop arm controls", priority = 1)]
+    public static void Play()
+    {
+        if (OpenDesktop()) EditorApplication.EnterPlaymode();
+    }
+
+    static bool OpenDesktop()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode ||
+            !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return false;
+        EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        EditorApplication.ExecuteMenuItem("Window/General/Game");
+        return true;
+    }
+
+    [MenuItem("TwinSight/Create desktop arm integration")]
+    public static void Create()
+    {
+        if (File.Exists(ScenePath)) throw new InvalidOperationException("ArmIntegration already exists.");
+        var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,
+            Application.isBatchMode ? NewSceneMode.Single : NewSceneMode.Additive);
+        SceneManager.SetActiveScene(scene);
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+        if (!prefab) prefab = CreateTwin(scene);
+        var twin = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
+
+        var camera = new GameObject("Desktop camera", typeof(Camera)).GetComponent<Camera>();
+        camera.tag = "MainCamera";
+        camera.stereoTargetEye = StereoTargetEyeMask.None;
+        camera.clearFlags = CameraClearFlags.SolidColor;
+        camera.backgroundColor = new Color(.15f, .18f, .22f);
+        camera.rect = new Rect(.55f, 0, .45f, 1);
+        camera.transform.position = new Vector3(.68f, .48f, -.78f);
+        camera.transform.LookAt(new Vector3(0, .19f, 0));
+        camera.fieldOfView = 38;
+        camera.nearClipPlane = .02f;
+
+        AddLight("Key light", new Vector3(55, -40, 0), 2);
+        AddLight("Fill light", new Vector3(25, 145, 0), .65f);
+        var floor = GameObject.CreatePrimitive(PrimitiveType.Plane);
+        floor.name = "Visualization ground";
+        floor.transform.position = new Vector3(0, -.01f, 0);
+        floor.transform.localScale = new Vector3(.18f, 1, .18f);
+        UnityEngine.Object.DestroyImmediate(floor.GetComponent<Collider>());
+
+        var connectionObject = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("ROSConnectionPrefab"));
+        connectionObject.name = "ROS Connection";
+        var ros = connectionObject.GetComponent<ROSConnection>();
+        ros.ConnectOnStart = false;
+        ros.ShowHud = false;
+        var settings = new SerializedObject(ros);
+        settings.FindProperty("listenForTFMessages").boolValue = false;
+        settings.ApplyModifiedPropertiesWithoutUndo();
+        var desktop = new GameObject("Arm desktop controls").AddComponent<ArmIntegrationDesktop>();
+        desktop.connection = ros;
+        desktop.twin = twin.GetComponent<ArmTwinPulseView>();
+        if (!desktop.twin || !desktop.connection) throw new InvalidOperationException("ArmIntegration scene wiring failed.");
+        EditorSceneManager.SaveScene(scene, ScenePath);
+        AssetDatabase.SaveAssets();
+        Validate();
+        Debug.Log("ARM_INTEGRATION_CREATED " + ScenePath);
+    }
+
+    [MenuItem("TwinSight/Validate desktop arm integration")]
+    public static void Validate()
+    {
+        var scene = SceneManager.GetSceneByPath(ScenePath);
+        if (!scene.isLoaded && Application.isBatchMode)
+            scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        if (!scene.isLoaded) throw new InvalidOperationException("Open ArmIntegration first.");
+        ArmIntegrationDesktop desktop = null;
+        foreach (var root in scene.GetRootGameObjects())
+        {
+            if (root.TryGetComponent<ArmIntegrationDesktop>(out var found)) desktop = found;
+            foreach (var child in root.GetComponentsInChildren<Transform>(true))
+                if (GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(child.gameObject) != 0)
+                    throw new InvalidOperationException("Missing script on " + child.name);
+        }
+        if (!desktop || !desktop.connection || desktop.connection.ConnectOnStart || !desktop.twin ||
+            desktop.twin.rotaryJoints.Length != 5 || !desktop.twin.drivenFinger || !desktop.twin.followerFinger)
+            throw new InvalidOperationException("Desktop scene wiring or disconnected startup failed.");
+        var scratch = UnityEngine.Object.Instantiate(desktop.twin.gameObject);
+        try
+        {
+            var view = scratch.GetComponent<ArmTwinPulseView>();
+            view.Show(new double[] { 2000, 1500, 1500, 1500, 1500, 1000 });
+            var first = view.rotaryJoints[0];
+            var expected = first.cadRest * Quaternion.AngleAxis(-45, first.localAxis);
+            if (Quaternion.Angle(expected, first.pivot.localRotation) > .01f || view.Opening != 1)
+                throw new InvalidOperationException("Reported-pulse visualization did not apply calibrated display settings.");
+        }
+        finally { UnityEngine.Object.DestroyImmediate(scratch); }
+        Debug.Log("ARM_INTEGRATION_SCENE_VALIDATED");
+    }
+
+    static GameObject CreateTwin(Scene scene)
+    {
+        var cad = AssetDatabase.LoadAssetAtPath<GameObject>(ImportRoboticArmCad.PrefabPath);
+        if (!cad) throw new InvalidOperationException("TwinSight CAD prefab is missing.");
+        var root = new GameObject("TwinSight CAD arm — estimated pulse visualization");
+        var nested = (GameObject)PrefabUtility.InstantiatePrefab(cad, scene);
+        nested.transform.SetParent(root.transform, false);
+        var geometry = nested.GetComponent<ArmPreviewIK>();
+        var follower = nested.GetComponent<CadGripperFollower>();
+        var view = root.AddComponent<ArmTwinPulseView>();
+        view.rotaryJoints = new ArmTwinPulseView.RotaryJoint[5];
+        for (int i = 0; i < 5; i++)
+        {
+            var joint = geometry.joints[i];
+            view.rotaryJoints[i] = new ArmTwinPulseView.RotaryJoint
+            {
+                pivot = joint.pivot,
+                localAxis = joint.axis,
+                cadRest = joint.restRotation
+            };
+        }
+        view.drivenFinger = geometry.joints[5].pivot;
+        view.drivenRest = geometry.joints[5].restRotation;
+        view.drivenAxis = geometry.joints[5].axis;
+        view.followerFinger = follower.follower;
+        view.followerRest = follower.followerRestRotation;
+        view.followerAxis = follower.axis;
+        geometry.enabled = false;
+        follower.enabled = false;
+        var prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
+        UnityEngine.Object.DestroyImmediate(root);
+        return prefab;
+    }
+
+    static void AddLight(string name, Vector3 direction, float intensity)
+    {
+        var light = new GameObject(name, typeof(Light)).GetComponent<Light>();
+        light.type = LightType.Directional;
+        light.transform.rotation = Quaternion.Euler(direction);
+        light.intensity = intensity;
+    }
+}

@@ -19,6 +19,7 @@ from std_msgs.msg import String
 from std_srvs.srv import SetBool, Trigger
 
 from .calibration import load_calibration
+from .desktop_pwm import DesktopPwm, mock_joints
 from .hardware import ServoHardware
 from .lifecycle import ArmLifecycle, State, load_lifecycle_config
 from .motion import DEFAULTS, command_age
@@ -52,19 +53,31 @@ class ArmController(Node):
         self.steady_clock = Clock(clock_type=ClockType.STEADY_TIME)
         timing = PwmTiming(settings["pwm_frequency_hz"], settings["oscillator_hz"])
         share = Path(get_package_share_directory("arm_control"))
+        desktop = self.declare_parameter("desktop_pwm", False, ParameterDescriptor(read_only=True)).value
         joints = load_calibration(settings["calibration_path"] or share/"config"/"arm_calibration.yaml", timing)
         lifecycle_path = self.declare_parameter("lifecycle_path", "", ParameterDescriptor(read_only=True)).value
-        config = load_lifecycle_config(lifecycle_path or share/"config"/"arm_lifecycle.simulation.json", joints)
+        default_profile = share/"config"/"arm_lifecycle.simulation.json"
+        if desktop and self.mode == "mock" and not settings["calibration_path"] and not lifecycle_path:
+            config = load_lifecycle_config(default_profile, joints)
+            joints = mock_joints(joints)
+            config["profiles"] = {name: [0.0] * 6 for name in config["profiles"]}
+        else:
+            config = load_lifecycle_config(lifecycle_path or default_profile, joints)
         self.hardware = ServoHardware(joints, timing, mock=self.mode == "mock",
                                       bus_id=settings["i2c_bus"], address=settings["i2c_address"])
         self.base_stop = self.create_client(Trigger, "/base/stop")
-        self.lifecycle = ArmLifecycle(joints, self.hardware, config, stop_base=self._stop_base)
+        self.lifecycle = ArmLifecycle(joints, self.hardware, config, stop_base=None if desktop else self._stop_base)
+        self.desktop = DesktopPwm(self.lifecycle, self.controller_epoch) if desktop else None
+        if self.desktop:
+            self.hardware.pulse_limits = self.desktop.bounds
+            self.create_subscription(String, "pwm_commands", self._desktop_command, 1)
         self.status = self.create_publisher(String, "status", STATUS_QOS)
         self.states = self.create_publisher(JointState, "joint_states", 1)
         self.details = {topic: self.create_publisher(String, topic, STATUS_QOS) for topic in
                         ("lifecycle", "feedback_status", "hardware_capabilities", "power", "fault", "trajectory_progress")}
-        self.create_subscription(JointState, "joint_commands", self._command, 1)
-        self.create_subscription(JointState, "joint_references", self._reference, 1)
+        if not self.desktop:
+            self.create_subscription(JointState, "joint_commands", self._command, 1)
+            self.create_subscription(JointState, "joint_references", self._reference, 1)
         self.create_subscription(String, "heartbeat", self._heartbeat, 1)
         self.create_subscription(String, "mock_fault", self._mock_fault, 1)
         self.create_service(SetBool, "enable", self._enable)
@@ -114,6 +127,17 @@ class ArmController(Node):
             self._warn(exc)
         self._publish_status()
 
+    def _desktop_command(self, message):
+        try:
+            now_ns = self.wall_clock.now().nanoseconds
+            action = self.desktop.receive(json.loads(message.data), time.monotonic(), now_ns, self.cutoff_ns)
+            if action == "enable":
+                self.cutoff_ns = self.wall_clock.now().nanoseconds
+        except (ValueError, HardwareError) as exc:
+            self.desktop.last_result = str(exc)
+            self._warn(exc)
+        self._publish_status()
+
     def _reference(self, message):
         # References never assert physical support or allow direct servo writes.
         try:
@@ -134,6 +158,10 @@ class ArmController(Node):
 
     def _request(self, action, response):
         try:
+            if self.desktop and action == "enable":
+                raise ValueError("Desktop PWM mode requires an explicit desktop session enable")
+            if self.desktop and self.desktop.owner and self.lifecycle.state == State.TELEOPERATION and action not in ("disable",):
+                raise ValueError("Disable the desktop PWM session before a lifecycle motion request")
             operation_id = self.lifecycle.request(action, time.monotonic())
             self.cutoff_ns = self.wall_clock.now().nanoseconds
             response.success = True
@@ -217,6 +245,8 @@ class ArmController(Node):
             maximum_rad=[j.max_angle_rad for j in self.lifecycle.joints.values()],
             velocity_rad_s=self.lifecycle.config['max_velocity_rad_s'],
             acceleration_rad_s2=self.lifecycle.config['max_acceleration_rad_s2'])
+        if self.desktop:
+            snapshot["pwm"] = self.desktop.snapshot(snapshot)
         low_state = "enabled" if snapshot["motion_enabled"] else "faulted" if self.lifecycle.state == State.FAULT else "disabled"
         self.status.publish(String(data=self.mode+" "+low_state))
         encoded = json.dumps(snapshot, allow_nan=False)

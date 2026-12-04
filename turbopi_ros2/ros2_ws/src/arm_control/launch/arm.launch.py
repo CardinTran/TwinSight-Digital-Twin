@@ -31,6 +31,9 @@ def generate_launch_description():
     arguments.append(DeclareLaunchArgument("lifecycle_path", default_value="",
         description="Lifecycle JSON; default is simulation-only and cannot activate real servos"))
     parameters["lifecycle_path"] = ParameterValue(LaunchConfiguration("lifecycle_path"), value_type=str)
+    arguments.append(DeclareLaunchArgument("desktop_pwm", default_value="false",
+        description="Use exclusive desktop PWM targets instead of legacy joint-command publishers"))
+    parameters["desktop_pwm"] = ParameterValue(LaunchConfiguration("desktop_pwm"), value_type=bool)
     return LaunchDescription([
         *arguments,
         Node(package="arm_control", executable="arm_controller",

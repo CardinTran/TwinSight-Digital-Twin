@@ -66,6 +66,7 @@ class ServoHardware:
         self.feedback = feedback or OptionalPositionInterface()
         self.driver_factory = driver_factory
         self.driver = None
+        self.pulse_limits = None  # Optional, narrower validated desktop commissioning bounds.
         self.outputs_enabled = False
         self.outputs_known = bool(mock)  # Existing real outputs are unknown until a supported reset.
         self.commanded = []
@@ -117,7 +118,12 @@ class ServoHardware:
             if type(value) not in (int, float) or not math.isfinite(value):
                 raise ValueError("joint angles must be finite")
             joint = self.joints[name]
-            pulses.append((joint, joint.pulse_for_angle(value)))
+            pulse = joint.pulse_for_angle(value)
+            if self.pulse_limits:
+                low, high = self.pulse_limits[len(pulses)]
+                if not low <= pulse <= high:
+                    raise HardwareError(f"{name}: generated pulse outside desktop PWM limits")
+            pulses.append((joint, pulse))
         return pulses
 
     def activate(self, start):
@@ -137,10 +143,12 @@ class ServoHardware:
             self.outputs_enabled = True  # Prior/partial PWM may be active; support required before reset.
             raise HardwareError("simulated PWM write failure; prior output may persist")
         try:
-            for joint, pulse in pulses:
+            for index, (joint, pulse) in enumerate(pulses):
                 self.outputs_enabled = True
                 self.outputs_known = False
-                self.driver.set_pulse_us(joint.channel, pulse, joint.min_pulse_us, joint.max_pulse_us)
+                low, high = (self.pulse_limits[index] if self.pulse_limits else
+                             (joint.min_pulse_us, joint.max_pulse_us))
+                self.driver.set_pulse_us(joint.channel, pulse, low, high)
         except HardwareError:
             self.estimate_valid = False
             raise
