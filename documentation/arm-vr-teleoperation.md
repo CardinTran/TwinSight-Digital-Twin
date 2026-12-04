@@ -11,10 +11,45 @@ Open **TwinSight → Play VR arm teleoperation** in Unity 6000.5.9f1. The scene 
 ## Local simulation
 
 1. Select **LOCAL SIM** and **Enable Arm**. ROS remains disconnected. The twin begins at the virtual cradle and uses separate virtual limits.
+   The scene's virtual maxima by channel are **3000 / 2500 / 3000 / 3000 / 3000 / 2500 µs**. Edit **Virtual Maximum** on the arm teleoperation component to tune the virtual workspace.
 2. Verify **ARM_ONLY**. Hold right grip to capture the hand and current virtual PWM. Test all six motions individually. Release to hold the setpoint. Reposition the hand and squeeze again without re-enabling.
 3. **A** holds and recenters the reference. If you are gripping, leave your hand still while the reference is captured again. **B** is **Stop & Hold**. Return with the grip released using **Return to Cradle**, then explicitly enable before another move.
 4. With grip released, choose **Use Cartesian** in LOCAL SIM or MOCK. Hold grip to capture the current estimated TCP. Hand travel requests XYZ travel in the CAD base frame. Pitch, roll, and trigger retain direct control. Use **Use Direct Joint** to switch back while stopped. REAL selects Direct Joint only.
 5. To test saved-pose playback locally, move to a virtual pose, release grip, choose a slot with **Next saved pose** and select **Teach virtual pose**. Move elsewhere, release grip, and play that slot. Local slots are cleared on exiting Play Mode and never read or write Raspberry Pi poses.
+
+## Recover an arm fault
+
+1. Release the grip, stop the chassis and read the fault code and reason in the VR HUD or desktop status panel. Resolve the reported cause. Avoid using another stop request to diagnose an existing fault.
+2. For a routine software stop or rejected command with valid held PWM, select **Reset Fault**. The controller keeps the issued PWM and enters **READY**. Select **Enable Arm** to re-acquire control. Test one joint at a time in the desktop scene if needed. For a cradle return, release the grip, check the whole return path, confirm physical clearance and select **Return to Cradle**.
+3. For a power fault, interrupted actuator write or unknown pose, mechanically support the arm and isolate servo power before working on it. Correct the underlying failure. When the controller says the PWM output or position is untrusted, explicitly confirm support using the Pi command below. This deliberate support operation may remove PWM. Keep the arm supported. Select **Reset Fault**, physically establish the known cradle, confirm supported initialization in Unity and explicitly **Enable Arm**.
+
+On the Pi, read the latest fault using:
+
+```bash
+bash ~/twinsight-demo/ros.sh topic echo --once /arm/lifecycle
+```
+
+If the Unity service response is unavailable, request the same guarded reset from the Pi.
+
+```bash
+bash ~/twinsight-demo/ros.sh service call /arm/reset_fault std_srvs/srv/Trigger '{}'
+```
+
+Only after mechanically supporting the arm and securing servo power for the unknown-pose recovery:
+
+```bash
+bash ~/twinsight-demo/ros.sh service call /arm/confirm_support std_srvs/srv/SetBool '{data: true}'
+```
+
+The **Reset Fault** action itself performs no servo writes or torque release. A reachable controller is necessary for reset. For this encoderless arm, READY still represents a controller-commanded estimate. If the mechanism shifted or lost power, use the supported recovery procedure even if the last reported PWM looks plausible.
+
+To rehearse recovery in ROS mock, enable the arm, move one joint off the reference and select **Stop & Hold**. Note the fault reason and commanded values. Select **Reset Fault** and check that **READY** retains those values. Explicitly enable, then confirm clearance and return to the cradle. To test an untrusted pose in mock, publish a simulated restart, check that no commanded pose is available after reset and reinitialize at the supported cradle.
+
+```bash
+bash ~/twinsight-demo/ros.sh topic pub --once /arm/mock_fault std_msgs/msg/String '{data: "{\"restart\":true}"}'
+```
+
+For the desktop procedure to adjust one joint's physical limits, see [Individual joint travel calibration](arm-integration.md#individual-joint-travel-calibration).
 
 ## Deploy and test ROS mock
 
@@ -73,28 +108,41 @@ Holding the arm leaves the servos energized and may still draw current from the 
 | Up and down | CH1 shoulder |
 | Forward and backward | CH2 elbow |
 | Relative pitch / roll | CH3 wrist pitch / CH4 wrist roll |
-| Trigger travel relative to its value at grip | CH5 gripper |
-| Grip | Motion clutch |
+| Index trigger, released to pressed | CH5 open to closed, proportional after pickup |
+| Middle-finger grip | Motion clutch for CH0–CH4 |
 | A / B | Hold and recenter / Stop & Hold |
 
-On **Direct joint VR arm → Arm Vr Teleoperation → Settings**, tune signed gains, axis dead zones, smoothing, sensitivity, jump thresholds, Cartesian scale, and update rate. Start with **30 Hz**, **45 ms** smoothing, and translation gains **620/600/650 µs/m** for side/up/depth. Wrist defaults to **2.5 µs/degree** and trigger to **500 µs/full travel**. The default translation dead zone is **5 mm**, orientation dead zone **2°**, and Cartesian scale **0.5**. The panel cycles sensitivity through 0.65×, 1×, and 1.35× with grip released. Flip a signed gain only after checking the joint's supported physical direction. Direct forward hand travel only rotates the elbow. It can stall at CH2's one-sided calibrated boundary even though other joints have travel; the HUD names the saturated channel.
+On **Direct joint VR arm → Arm Vr Teleoperation → Settings**, tune signed gains, axis dead zones, smoothing, sensitivity, jump thresholds, Cartesian scale, and update rate. Start with **30 Hz**, **45 ms** smoothing, and translation gains **620/600/650 µs/m** for side/up/depth. In **Wrist Gain**, **X** is pitch at **2.5 µs/degree** and **Y** is roll at **5.0 µs/degree**. The default translation dead zone is **5 mm**, orientation dead zone **2°**, and Cartesian scale **0.5**. The panel cycles sensitivity through 0.65×, 1×, and 1.35× with grip released. Flip a signed gain only after checking the joint's supported physical direction. Direct forward hand travel only rotates the elbow. The HUD names the saturated channel.
 
-The analog grip defaults to **0.45 engage / 0.25 release** and uses the configured button when analog grip is unavailable. Trigger pickup is relative to the current gripper pulse and trigger reading. Release grip and recapture at a different trigger position to continue travel. Grip release keeps the current grasp setpoint. Virtual limits stay separate from the ROS limits.
+The analog grip defaults to **0.45 engage / 0.25 release** and uses the configured button when analog grip is unavailable. In ARM_ONLY with the arm enabled, point away from the panel and squeeze or release the trigger through the current jaw position to pick up control. For example, if the jaws are closed when enabling, squeeze fully, then ease off to open. Released, half-pulled, and fully pulled request 2500, 2000, and 1500 µs respectively in LOCAL SIM and ROS MOCK. REAL uses the verified CH5 open reference and holds its existing command until pickup. If the endpoint is still unverified, use the desktop calibration procedure. Grip release holds CH0–CH4 while leaving the index trigger available. Disable, tracking loss, or input expiry holds the commanded grasp. Aiming at the UI with the grip released suspends gripper input while clicking.
 
 ### Motion profiles
 
-In LOCAL SIM, disable the arm and cycle **Current**, **Moderate**, or **Responsive** (50/100, 100/200, or 200/400 µs/s and µs/s²). To try a profile in ROS MOCK, copy the repository's desktop PWM example to `~/twinsight-demo/config/mock_desktop_pwm.json` on the Pi and add `"vr_motion": {"profile": "moderate"}` at the top level. Restart `desktop.sh run mock`. This optional file is used only in mock.
+In LOCAL SIM, **Virtual Roll Velocity** and **Virtual Roll Acceleration** are independent Inspector fields and default to **100 µs/s** and **200 µs/s²**. To exercise the same CH4 candidate through ROS MOCK, copy the deployed desktop PWM example to the separate mock file and add the `vr_motion` entry below to that file.
+
+```bash
+docker cp TurboPi:/home/ubuntu/ros2_ws/src/arm_control/config/desktop_pwm.json ~/twinsight-demo/config/mock_desktop_pwm.json
+nano ~/twinsight-demo/config/mock_desktop_pwm.json
+bash ~/twinsight-demo/desktop.sh stop
+bash ~/twinsight-demo/desktop.sh run mock
+```
 
 REAL defaults to each joint's commissioned rates. In the real `desktop_pwm.json`, use the optional `vr_motion` section for a separately reviewed streaming profile. `joint_limits` optionally gives six `[µs/s, µs/s²]` pairs in CH0–5 order. For example:
 
 ```json
 "vr_motion": {
-  "profile": "moderate",
-  "joint_limits": [[100, 200], [50, 100], [50, 100], [100, 200], [100, 200], [100, 200]]
+  "profile": "current",
+  "joint_limits": [[50, 100], [50, 100], [50, 100], [50, 100], [100, 200], [50, 100]]
 }
 ```
 
-Those are candidate values. Verify speed, stopping distance, joint load, and supply stability for each affected joint before approving an increase. `bash ~/twinsight-demo/desktop.sh validate real` prints the exact profile fingerprint. After separate supervised validation, record that value under `review_sha256` in `vr_motion` and restart. Faster rates without a matching review use the commissioned defaults. Editing the optional VR profile does not invalidate the underlying commissioning; changing its rates or the underlying actuator configuration invalidates that profile's fingerprint. Saved poses, Return to Cradle, and desktop motion use their existing limits.
+For REAL, copy the five unchanged pairs from the deployed joints' `max_us_s` and `max_us_s2` if they differ from this example. Leave all physical position limits intact. Back up and edit `~/twinsight-demo/config/desktop_pwm.json`. Review CH4 under supervision for speed, stopping distance, load, and supply stability. `bash ~/twinsight-demo/desktop.sh validate real` prints the review fingerprint. Once you have validated CH4's candidate, put the exact hash in the `review_sha256` field inside `vr_motion`, validate again, and restart the arm controller. Use a small isolated roll and Stop & Hold to check the installed profile. Remove the hash and restart to fall back to the commissioned rates. Other joints retain their rates when their pairs match the deployed baseline. Saving a CH5 range does not invalidate a CH4-only rate review. Saved poses, Return to Cradle, and desktop motion use the baseline rates.
+
+### Test the gripper and wrist in Unity
+
+1. Open `Assets/Scenes/ArmVRTeleoperation.unity`, select **LOCAL SIM**, and **Enable Arm**. Point away from the panel. Keep middle-finger grip released and ease the index trigger through half and full travel. In **Diagnostics**, CH5 should settle near 2000 and 1500 µs, then return to 2500 µs on release. Watch the CAD jaws and verify the other five PWM values stay fixed.
+2. Close the jaws partway and select **All Hold** or simulate tracking loss. Once you enable again, leave the trigger released. The commanded grasp should hold until you match its position with the trigger and continue past it.
+3. With the grip held, roll the controller a small amount and confirm CH4 changes. Repeat with pitch and confirm CH3 still acts at its original gain. Test **B** to interrupt and **Return to Cradle** with the gripper unloaded. Repeat with ROS MOCK before supervised REAL testing.
 
 ## Motion and validation
 

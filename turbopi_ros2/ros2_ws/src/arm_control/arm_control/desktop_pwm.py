@@ -8,6 +8,7 @@ from .desktop_config import PULSE_BOUNDS
 from .cartesian import CartesianCommands
 from .subsystem_modes import Mode, SubsystemModes
 from .taught_poses import TaughtPoses
+from .joint_ranges import JointRanges
 
 
 class DesktopPwm:
@@ -15,11 +16,13 @@ class DesktopPwm:
         self.lifecycle = lifecycle
         self.epoch = epoch
         self.subsystems = SubsystemModes(chassis, mobile)
+        self.joint_ranges = lifecycle.config.get('desktop_joint_ranges', JointRanges())
         self.joints = tuple(lifecycle.joints.values())
         self.owner = ''
         self.owner_kind = ''
         self.vr_clutch = 0
         self.vr_until = 0.0
+        self.gripper_until = 0.0
         self.vr_stream_id = 0
         self.vr_reference = []
         self.stream_windows = {}
@@ -42,7 +45,10 @@ class DesktopPwm:
         for joint, (low, high) in zip(self.joints, PULSE_BOUNDS):
             calibrated_low, calibrated_high = sorted(
                 (joint.pulse_for_angle(joint.min_angle_rad), joint.pulse_for_angle(joint.max_angle_rad)))
-            low, high = max(low, calibrated_low), min(high, calibrated_high)
+            if getattr(joint, 'coordinate_units', '') == 'pwm_delta_us':
+                low, high = calibrated_low, calibrated_high
+            else:
+                low, high = max(low, calibrated_low), min(high, calibrated_high)
             if low >= high:
                 raise ValueError(f'{joint.name}: reported and calibrated pulse ranges do not overlap')
             lifecycle.hardware.timing.count_bounds(low, high)
@@ -62,6 +68,9 @@ class DesktopPwm:
         self.taught = TaughtPoses(self, pose_path)
 
     def _configure_return(self, path):
+        self.return_speed = 20.0
+        self.return_waypoints = []
+        self.return_plan_error = ''
         if path is None:
             return
         try:
@@ -83,6 +92,8 @@ class DesktopPwm:
             self.return_plan_error = str(exc)
 
     def return_block(self):
+        if self.joint_ranges.active:
+            return 'Finish or cancel individual joint calibration first'
         if self.return_plan_error:
             return self.return_plan_error
         if not self.owner or self.lifecycle.state != State.TELEOPERATION:
@@ -117,6 +128,7 @@ class DesktopPwm:
                 raise ValueError(block)
             if not self.lifecycle.hardware.mock and confirmed is not True:
                 raise ValueError('Confirm physical clearance along the return path before starting')
+            self._hold_gripper()
             self.return_stops = [*self.return_waypoints, self.cradle]
             self.return_index = 0
             self._command_return_stop(now, age)
@@ -161,6 +173,7 @@ class DesktopPwm:
         self.owner = ''
         self.owner_kind = ''
         self.vr_clutch = 0
+        self.gripper_until = 0.0
         self.vr_stream_id = 0
         self.vr_reference = []
         self.stream_windows.clear()
@@ -172,7 +185,7 @@ class DesktopPwm:
             self.subsystems.arm_held()
 
     def arm_held_for_drive(self):
-        return (not self.owner and not self.activation_session and
+        return (not self.joint_ranges.active and not self.owner and not self.activation_session and
                 (self.lifecycle.state == State.READY and self.lifecycle.hardware.estimate_valid
                  or self.lifecycle.state in (State.UNKNOWN, State.PARKED, State.POWER_OFF)
                  and not self.lifecycle.hardware.outputs_enabled))
@@ -189,18 +202,50 @@ class DesktopPwm:
 
     def _vr_hold(self):
         if self.vr_clutch:
-            self.lifecycle.hold_stream()
-            self.accepted = self.pulses(self.lifecycle.hardware.commanded)
+            self.lifecycle.hold_stream(range(5))
+            self.accepted[:5] = self.pulses(self.lifecycle.hardware.commanded)[:5]
         self.vr_clutch = 0
 
     def expire_vr(self, now):
         if self.vr_clutch and now >= self.vr_until:
             self._vr_hold()
             self.last_result = 'VR input expired; held last commanded PWM'
+        if self.gripper_until and now >= self.gripper_until:
+            self._hold_gripper()
+
+    def _hold_gripper(self):
+        if self.gripper_until:
+            self.lifecycle.hold_stream((5,))
+            self.accepted[5] = self.joints[5].pulse_for_angle(self.lifecycle.hardware.commanded[5])
+        self.gripper_until = 0.0
+
+    def _gripper_target(self, packet):
+        value = packet.get('gripper_us')
+        if packet.get('gripper_active') is not True:
+            return None
+        if (self.cradle[5] <= 1500 or type(value) not in (int, float) or
+                not self.bounds[5][0] <= value <= self.cradle[5]):
+            raise ValueError('Gripper target requires a verified open endpoint and an in-range pulse')
+        return value
+
+    def _apply_gripper_target(self, value, now):
+        if value is None:
+            self._hold_gripper()
+            return
+        self.accepted[5] = value
+        self.gripper_until = now + min(.24, self.lifecycle.config['command_timeout_sec'])
 
     def _vr_stream(self, packet, now, age):
         if (self.owner_kind != 'vr' or self.owner != self.session or self.lifecycle.state != State.TELEOPERATION):
             raise ValueError('VR stream needs an enabled arm session')
+        if self.return_state == 'returning' or self.cartesian.moving or self.taught.moving:
+            raise ValueError('Pose movement must finish or be stopped before using VR controls')
+        value = self._gripper_target(packet)
+        if packet['action'] == 'vr_gripper':
+            self._apply_gripper_target(value, now)
+            if value is not None:
+                self.lifecycle.command(self.lifecycle.names, self._angles(self.accepted), now, age)
+            return
         grip = packet.get('clutch')
         if type(grip) is not int or not 0 < grip <= 2**63-1:
             raise ValueError('Invalid VR grip reference')
@@ -210,8 +255,6 @@ class DesktopPwm:
                 self.vr_stream_id = grip
                 self.lifecycle.renew_command(now, age)
             return
-        if self.return_state == 'returning' or self.cartesian.moving or self.taught.moving:
-            raise ValueError('Pose movement must finish or be stopped before gripping')
         if grip < self.vr_stream_id or (grip == self.vr_stream_id and not self.vr_clutch):
             raise ValueError('Grip ended or expired; release and squeeze again')
         delta = packet.get('pulse_us')
@@ -228,13 +271,14 @@ class DesktopPwm:
                 raise ValueError('Arm commanded pose is unavailable')
             self.vr_clutch = self.vr_stream_id = grip
             self.return_state = 'idle'
-            self.accepted = list(self.vr_reference)
+            self.accepted[:5] = self.vr_reference[:5]
             self.lifecycle.renew_command(now, 0)
         else:
             pulses = [max(lo, min(hi, origin + change))
                       for (lo, hi), origin, change in zip(self.bounds, self.vr_reference, delta)]
-            self.lifecycle.command(self.lifecycle.names, self._angles(pulses), now)
-            self.accepted = pulses
+            self.accepted[:5] = pulses[:5]
+        self._apply_gripper_target(value, now)
+        self.lifecycle.command(self.lifecycle.names, self._angles(self.accepted), now, age)
         self.vr_samples += 1
         # Transport freshness uses the window's issue timestamp; motion expiry uses
         # the most recent admitted sample and is independent of ordinary heartbeats.
@@ -266,6 +310,7 @@ class DesktopPwm:
             pulses = packet.get('pulse_us')
             try:
                 self.validate(pulses)
+                pulses = [*pulses[:5], self.accepted[5]]
                 self.lifecycle.command(self.lifecycle.names, self._angles(pulses), now, age)
             except (ValueError, TypeError):
                 if self.lifecycle.state == State.TELEOPERATION:
@@ -335,7 +380,7 @@ class DesktopPwm:
         token = packet.get('authorization')
         if not isinstance(token, str):
             raise ValueError('missing desktop PWM authorization')
-        streaming = action in ('vr_stream', 'vr_stream_hold')
+        streaming = action in ('vr_stream', 'vr_stream_hold', 'vr_gripper')
         self.prune_grants(now)
         issued = self.stream_windows.get(token) if streaming else self.grants.pop(token, None)
         if streaming and (issued is None or not 0 <= now-issued < self.grant_lifetime):
@@ -351,6 +396,9 @@ class DesktopPwm:
         if self.owner and self.lifecycle.teleop_expired(now):
             raise ValueError('desktop command watchdog expired; wait for hold and explicitly enable')
         self.expire_vr(now)
+        calibration = action in ('cal_begin', 'cal_step', 'cal_min', 'cal_max', 'cal_save', 'cal_save_open', 'cal_cancel')
+        if self.joint_ranges.active and not calibration and action not in ('all_hold', 'enable', 'heartbeat'):
+            raise ValueError('Finish or cancel individual joint calibration first')
         if streaming:
             try:
                 self._vr_stream(packet, now, age)
@@ -396,6 +444,8 @@ class DesktopPwm:
             owner_kind = packet.get('owner_kind', 'desktop') or 'desktop'
             if owner_kind not in ('desktop', 'vr'):
                 raise ValueError('Unknown desktop owner kind')
+            if self.joint_ranges.active and owner_kind != 'desktop':
+                raise ValueError('Resume or cancel individual joint calibration from the desktop')
             self.lifecycle.request('enable', now)
             self.vr_profile_label = 'current'
             profile = self.lifecycle.config.get('vr_profile')
@@ -427,6 +477,8 @@ class DesktopPwm:
             self._vr_command(action, packet, now, age)
         elif action in ('teach_pose', 'play_pose'):
             self.taught.command(action, packet, now, age)
+            if action == 'play_pose':
+                self.gripper_until = 0.0
         elif action in ('cartesian_preview', 'cartesian_execute'):
             if self.owner_kind != 'desktop' or self.owner != session or self.lifecycle.state != State.TELEOPERATION:
                 raise ValueError('Cartesian control requires explicit desktop ownership')
@@ -451,8 +503,8 @@ class DesktopPwm:
             try:
                 self.validate(pulses)
                 angles = self._angles(pulses)
-            except (ValueError, TypeError):
-                self.lifecycle.fault('INVALID_PWM', 'Invalid desktop pulse target; holding prior PWM')
+            except (ValueError, TypeError) as exc:
+                self.lifecycle.fault('INVALID_PWM', f'{exc}; holding prior PWM')
                 self.clear_owner()
                 self.invalidate_grants()
                 raise
@@ -460,6 +512,8 @@ class DesktopPwm:
             self.accepted = list(pulses)
             self.return_state = 'idle'
             self.cartesian.clear()
+        elif calibration:
+            self.joint_ranges.command(self, action, packet, now, age)
         elif action == 'combined':
             raise ValueError('COMBINED is reserved and disabled')
         else:
@@ -478,12 +532,14 @@ class DesktopPwm:
             trajectory = self.lifecycle.trajectory
             leg_progress = trajectory.progress if trajectory is not None else 1.0
             progress = (self.return_index + leg_progress) / len(self.return_stops)
-        return dict(protocol_version=2, connection_session=self.session, owner=self.owner, minimum_us=[lo for lo, _ in self.bounds],
+        calibration, bounds = self.joint_ranges.snapshot(self)
+        return dict(protocol_version=2, connection_session=self.session, owner=self.owner, minimum_us=[lo for lo, _ in bounds],
                     subsystems=self.subsystems.snapshot(),
                     vr_supported=True, vr_stream_supported=True, owner_kind=self.owner_kind, vr_clutch=self.vr_clutch,
                     vr_sequence=self.sequence, vr_samples=self.vr_samples, vr_rejected=self.vr_rejected,
                     vr_profile=self.vr_profile_label,
-                    maximum_us=[hi for _, hi in self.bounds], accepted_us=self.accepted,
+                    maximum_us=[hi for _, hi in bounds], accepted_us=self.accepted,
+                    joint_calibration=calibration,
                     reference_us=self.cradle,
                     cradle_return_supported=True, cradle_return_state=self.return_state,
                     cradle_return_sequence=self.return_sequence, cradle_return_block=self.return_block(),

@@ -25,6 +25,15 @@ public sealed partial class ArmIntegrationDesktop : MonoBehaviour
         public ArmVrSubsystemStatus subsystems;
         public TaughtPoseStatus taught_poses;
         public CartesianStatus cartesian;
+        public JointCalibrationStatus joint_calibration;
+    }
+    [Serializable] public class JointCalibrationStatus
+    {
+        public int channel;
+        public int[] available;
+        public double[] electrical_minimum_us, electrical_maximum_us;
+        public bool minimum_captured, maximum_captured;
+        public double minimum_us, maximum_us;
     }
     [Serializable] public class ArmStatus : LifecycleSnapshot
     {
@@ -50,6 +59,9 @@ public sealed partial class ArmIntegrationDesktop : MonoBehaviour
         public float[] chassis_velocity;
         public string pose_name;
         public string stream_window;
+        public int channel, step;
+        public bool gripper_active;
+        public double gripper_us;
     }
 
     public ROSConnection connection;
@@ -77,6 +89,10 @@ public sealed partial class ArmIntegrationDesktop : MonoBehaviour
     ArmForwardKinematics forwardKinematics;
     Vector3 tcpBaseMetres;
     bool tcpKnown;
+    int calibrationChannel = -1, calibrationStep;
+    string calibrationAction;
+    bool calibrationClearance, showCalibration;
+    bool Calibrating => Fresh && status.pwm?.joint_calibration != null && status.pwm.joint_calibration.channel >= 0;
 
     double Now => Time.realtimeSinceStartupAsDouble;
     bool Link => connection.HasConnectionThread && !connection.HasConnectionError;
@@ -113,8 +129,15 @@ public sealed partial class ArmIntegrationDesktop : MonoBehaviour
                 if (previousEpoch != null)
                     RotateSession("Controller restarted. Explicit enable is required.");
             }
+            bool wasCalibrating = Calibrating;
             status = value;
             SyncCommandedPose(Fresh);
+            if (wasCalibrating && !Calibrating && Owned && seededFeedback)
+            {
+                target = (double[])value.pwm.commanded_us.Clone();
+                Array.Copy(target, staged, staged.Length);
+                calibrationClearance = false;
+            }
             if (vrInterface) ObserveGripFeedback();
             SyncTaughtPose();
             UpdateCartesianFeedback();
@@ -155,7 +178,7 @@ public sealed partial class ArmIntegrationDesktop : MonoBehaviour
     void SyncCommandedPose(bool currentSession)
     {
         var pulses = status?.pwm?.commanded_us;
-        if (!currentSession || !status.commanded_valid || !Valid(pulses))
+        if (!currentSession || !status.commanded_valid || !Valid(pulses, commanded: true))
         {
             seededFeedback = false;
             tcpKnown = false;
@@ -163,7 +186,7 @@ public sealed partial class ArmIntegrationDesktop : MonoBehaviour
         }
         if (!seededFeedback) Array.Copy(pulses, staged, staged.Length);
         seededFeedback = true;
-        twin.Show(pulses);
+        twin.Show(pulses, Minimum(5), GripperOpenReference);
         hasPoseFeedback = true;
         if (forwardKinematics == null)
             ArmForwardKinematics.TryExtract(twin, out forwardKinematics, out _);
@@ -231,6 +254,17 @@ public sealed partial class ArmIntegrationDesktop : MonoBehaviour
             Send("heartbeat");
         else if (Owned && target != null)
         {
+            if (calibrationAction != null)
+            {
+                Send(calibrationAction);
+                calibrationAction = null;
+                return;
+            }
+            if (Calibrating)
+            {
+                Send("heartbeat");
+                return;
+            }
             if (SendTaughtPose()) return;
             if (SendQueuedCartesian()) return;
             if (returnQueued)
@@ -262,12 +296,20 @@ public sealed partial class ArmIntegrationDesktop : MonoBehaviour
     bool HasLimits => status?.pwm?.minimum_us?.Length == 6 && status.pwm.maximum_us?.Length == 6;
     double Minimum(int i) => HasLimits ? status.pwm.minimum_us[i] : ArmTwinPulseView.MinimumPreviewPulse(i);
     double Maximum(int i) => HasLimits ? status.pwm.maximum_us[i] : ArmTwinPulseView.MaximumPreviewPulse(i);
+    double GripperOpenReference => status?.pwm?.reference_us?.Length == 6
+        ? status.pwm.reference_us[5] : ArmTwinPulseView.CradlePulseUs;
 
-    bool Valid(double[] values)
+    bool Valid(double[] values, bool commanded = false)
     {
         if (!HasLimits || values == null || values.Length != 6) return false;
         for (int i = 0; i < 6; i++)
-            if (!RobotConfiguration.Finite(values[i]) || values[i] < Minimum(i) || values[i] > Maximum(i)) return false;
+        {
+            var calibration = status.pwm.joint_calibration;
+            bool trial = commanded && Calibrating && i == calibration.channel;
+            double min = trial ? calibration.electrical_minimum_us[i] : Minimum(i);
+            double max = trial ? calibration.electrical_maximum_us[i] : Maximum(i);
+            if (!RobotConfiguration.Finite(values[i]) || values[i] < min || values[i] > max) return false;
+        }
         return true;
     }
 
@@ -290,6 +332,12 @@ public sealed partial class ArmIntegrationDesktop : MonoBehaviour
         }
         packet.preview_token = previewToken;
         packet.clearance = cartesianClearance;
+        if (action.StartsWith("cal_", StringComparison.Ordinal))
+        {
+            packet.channel = Calibrating ? status.pwm.joint_calibration.channel : calibrationChannel;
+            packet.step = calibrationStep;
+            packet.clearance = calibrationClearance;
+        }
         if (action == "teach_pose" || action == "play_pose")
         {
             packet.pose_name = queuedPoseName;
@@ -362,6 +410,8 @@ public sealed partial class ArmIntegrationDesktop : MonoBehaviour
         initializing = enableRequested = enableSent = false;
         pendingUntil = 0;
         confirmed = false;
+        calibrationAction = null;
+        calibrationClearance = false;
         seededFeedback = false;
         tcpKnown = false;
         notice = reason;
@@ -477,15 +527,16 @@ public sealed partial class ArmIntegrationDesktop : MonoBehaviour
             GUILayout.Label(Owned ? "Stage a change, then select Apply pulses." : "Enable the arm to stage and apply PWM values.", mutedStyle);
 
         scroll = GUILayout.BeginScrollView(scroll, GUIStyle.none, GUI.skin.verticalScrollbar);
-        if (showCartesian) DrawCartesian();
+        if (showCartesian && !Calibrating) DrawCartesian();
         else
         {
             for (int i = 0; i < Labels.Length; i++) DrawServo(i, pwm, panel.width >= 455);
-            DrawTeachPoses(pwm);
+            if (!Calibrating) DrawTeachPoses(pwm);
         }
         GUILayout.EndScrollView();
 
         DrawActions(pwm);
+        if (!vrInterface) DrawJointCalibration(pwm);
         GUILayout.EndArea();
 
         if (showTwin)
@@ -604,8 +655,8 @@ public sealed partial class ArmIntegrationDesktop : MonoBehaviour
 
         if (status.state == "FAULT")
         {
-            GUILayout.Label(status.fault_reason, warningStyle);
-            if (status.Can("reset_fault") && !status.outputs_enabled && !Waiting)
+            GUILayout.Label(status.fault_code + ": " + status.fault_reason, warningStyle);
+            if (status.Can("reset_fault") && string.IsNullOrEmpty(status.fault_reset_block) && !Waiting)
             {
                 if (GUILayout.Button("Reset fault", GUILayout.Height(26)))
                 {
@@ -615,8 +666,8 @@ public sealed partial class ArmIntegrationDesktop : MonoBehaviour
                         response => Complete(ticket, response.success, response.message));
                 }
             }
-            else if (status.outputs_enabled)
-                GUILayout.Label("Support the arm before fault recovery. See the operator guide.", mutedStyle);
+            if (!string.IsNullOrEmpty(status.fault_reset_block))
+                GUILayout.Label(status.fault_reset_block, mutedStyle);
         }
         else if (!status.calibration_ready)
             GUILayout.Label("Physical verification required. Run desktop.sh commission on the Pi.", warningStyle);
@@ -629,7 +680,7 @@ public sealed partial class ArmIntegrationDesktop : MonoBehaviour
             if (!ready && status.mode == "real")
                 confirmed = GUILayout.Toggle(confirmed, "Arm is supported at the verified cradle and the cutoff is accessible.");
             GUI.enabled = HasGrant && (ready ? HasLimits && status.outputs_enabled && status.outputs_known &&
-                status.commanded_valid && Valid(pwm.commanded_us) : confirmed || status.mode == "mock");
+                status.commanded_valid && Valid(pwm.commanded_us, commanded: true) : confirmed || status.mode == "mock");
             if (GUILayout.Button("Enable arm", GUILayout.Height(26))) Enable();
             GUI.enabled = true;
         }
@@ -646,7 +697,7 @@ public sealed partial class ArmIntegrationDesktop : MonoBehaviour
         var value = known ? (float)staged[i] : min;
         GUI.Label(new Rect(row.x + 8, row.y + 1, 126, 19), $"CH{i}  {Labels[i]}", smallStyle);
         string number = known ? staged[i].ToString("F1") + " µs" : Fresh ? "Unknown" : "Waiting";
-        if (known && i == 5 && !compact) number += $"  ·  {ArmTwinPulseView.OpeningForPulse(staged[i]):P0} open";
+        if (known && i == 5 && !compact) number += $"  ·  {ArmTwinPulseView.OpeningForPulse(staged[i], Minimum(i), GripperOpenReference):P0} estimated open";
         var label = new Rect(row.x + 136, row.y + 1, compact ? 100 : row.width - 143, 19);
         GUI.Label(label, number, smallStyle);
 
@@ -658,7 +709,7 @@ public sealed partial class ArmIntegrationDesktop : MonoBehaviour
         // Editing only stages a local value. A connected session still needs Apply.
         if (known)
         {
-            GUI.enabled = Owned && !Returning && !ReturnPending && !CartesianBusy;
+            GUI.enabled = Owned && !Calibrating && !Returning && !ReturnPending && !CartesianBusy;
             float edited = GUI.HorizontalSlider(slider, value, min, max, GUIStyle.none, thumbStyle);
             if (edited != value) staged[i] = Math.Max(min, Math.Min(max, edited));
             GUI.enabled = true;
@@ -686,7 +737,7 @@ public sealed partial class ArmIntegrationDesktop : MonoBehaviour
         if (target != null)
             for (int i = 0; i < staged.Length; i++) stagedChanges |= staged[i] != target[i];
         GUILayout.BeginHorizontal();
-        GUI.enabled = !showCartesian && Owned && seededFeedback && !Returning && !ReturnPending &&
+        GUI.enabled = !showCartesian && Owned && !Calibrating && seededFeedback && !Returning && !ReturnPending &&
             !CartesianBusy && !TaughtBusy && stagedChanges && Valid(staged) && pendingTarget == null;
         var old = GUI.backgroundColor;
         GUI.backgroundColor = Accent;
@@ -714,6 +765,49 @@ public sealed partial class ArmIntegrationDesktop : MonoBehaviour
         GUILayout.Label(message, mutedStyle);
         if (showFeedback && !string.IsNullOrEmpty(pwm?.result))
             GUILayout.Label("Controller: " + pwm.result, mutedStyle);
+    }
+
+    void DrawJointCalibration(PwmStatus pwm)
+    {
+        var trial = pwm?.joint_calibration;
+        if (!Fresh || trial?.available == null || trial.available.Length == 0) return;
+        showCalibration = GUILayout.Toggle(showCalibration || Calibrating, "Individual joint calibration");
+        if (!showCalibration) return;
+        bool controls = Owned && seededFeedback && !Waiting && !Returning && !ReturnPending &&
+            !CartesianBusy && !TaughtBusy && pendingTarget == null && calibrationAction == null &&
+            SamePulses(pwm.commanded_us, pwm.accepted_us);
+        if (!Calibrating)
+            foreach (int channel in trial.available)
+                if (GUILayout.Toggle(calibrationChannel == channel, $"CH{channel} {Labels[channel]}", GUI.skin.button))
+                    calibrationChannel = channel;
+        else
+            calibrationChannel = trial.channel;
+        if (calibrationChannel < 0 || Array.IndexOf(trial.available, calibrationChannel) < 0) return;
+        int i = calibrationChannel;
+        GUILayout.Label($"CH{i} {Labels[i]} · reviewed electrical range {trial.electrical_minimum_us[i]:0.#}–{trial.electrical_maximum_us[i]:0.#} µs");
+        calibrationClearance = GUILayout.Toggle(calibrationClearance, "Arm supported, joint path clear, cutoff accessible");
+        bool wasEnabled = GUI.enabled;
+        GUI.enabled = wasEnabled && controls && calibrationClearance;
+        if (!Calibrating)
+        {
+            if (GUILayout.Button("Start individual joint calibration")) calibrationAction = "cal_begin";
+        }
+        else
+        {
+            GUILayout.Label($"Commanded CH{i} · {Pulse(pwm.commanded_us, i)}", mutedStyle);
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("−5 µs")) { calibrationStep = -1; calibrationAction = "cal_step"; }
+            if (GUILayout.Button("+5 µs")) { calibrationStep = 1; calibrationAction = "cal_step"; }
+            GUILayout.EndHorizontal();
+            if (GUILayout.Button("Capture tested minimum")) calibrationAction = "cal_min";
+            if (GUILayout.Button("Capture tested maximum")) calibrationAction = "cal_max";
+            GUILayout.Label($"Captured endpoints · {(trial.minimum_captured ? trial.minimum_us.ToString("0.#") : "—")} / {(trial.maximum_captured ? trial.maximum_us.ToString("0.#") : "—")} µs");
+            if (GUILayout.Button(i == 5 ? "Save tested open as cradle" : "Save tested limits"))
+                calibrationAction = i == 5 ? "cal_save_open" : "cal_save";
+            if (GUILayout.Button("Cancel inside previous limits")) calibrationAction = "cal_cancel";
+        }
+        GUI.enabled = wasEnabled;
+        if (!string.IsNullOrEmpty(pwm.result)) GUILayout.Label(pwm.result, mutedStyle);
     }
 
     void DrawCradleReturn(PwmStatus pwm)

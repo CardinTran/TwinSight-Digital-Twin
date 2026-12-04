@@ -21,8 +21,6 @@ class TaughtPoses:
                 data = json.loads(self.path.read_text(encoding='utf-8'))
                 if not isinstance(data, dict) or set(data) - set(NAMES):
                     raise ValueError('Unknown taught pose names or invalid file')
-                for name, values in data.items():
-                    self._validate(name, values)
                 self.poses = data
             except (OSError, ValueError, TypeError) as exc:
                 self.error = f'Taught pose file rejected: {exc}'
@@ -93,5 +91,13 @@ class TaughtPoses:
         trajectory = self.route.lifecycle.trajectory
         if self.moving and trajectory is None:
             self.state = 'reached'
-        return dict(names=list(self.poses), state=self.state, name=self.name, error=self.error, sequence=self.sequence,
+        names, invalid = [], []
+        for name, values in self.poses.items():
+            try:
+                self._validate(name, values)
+                names.append(name)
+            except ValueError:
+                invalid.append(name)
+        error = self.error or (f'Reteach poses outside current limits: {", ".join(invalid)}' if invalid else '')
+        return dict(names=names, state=self.state, name=self.name, error=error, sequence=self.sequence,
                     progress=trajectory.progress if self.moving else 1.0 if self.state == 'reached' else 0.0)

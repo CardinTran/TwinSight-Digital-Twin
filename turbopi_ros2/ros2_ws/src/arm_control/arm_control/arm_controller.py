@@ -74,7 +74,8 @@ class ArmController(Node):
             if (settings['i2c_bus'], settings['i2c_address'], settings['pwm_frequency_hz']) != (1, 64, 50):
                 raise ValueError('desktop PWM requires I2C bus 1, address 0x40 and nominal 50 Hz')
             self.desktop_path = str(Path(desktop_path) if desktop_path else share/"config"/"desktop_pwm.json")
-            joints, config = load_desktop_config(self.desktop_path, default_profile, timing)
+            joints, config = load_desktop_config(self.desktop_path, default_profile, timing,
+                                                 physical_ranges=self.mode == 'real', mock_gripper=self.mode == 'mock')
         else:
             if desktop_path:
                 raise ValueError('desktop_config_path requires desktop_pwm:=true')
@@ -113,6 +114,8 @@ class ArmController(Node):
             self.create_timer(.05, self._issue_desktop_grant, clock=self.steady_clock)
             self.check_desktop_pca()
             self.get_logger().info(f"Desktop file {self.desktop_path}; pulse bounds {self.desktop.bounds}; {self.pca_status}")
+            if self.desktop.joint_ranges.ignored:
+                self.get_logger().warning(f"Saved joint limits need review for channels {self.desktop.joint_ranges.ignored}; using base limits")
         self.status = self.create_publisher(String, "status", STATUS_QOS)
         self.states = self.create_publisher(JointState, "joint_states", 1)
         self.details = {topic: self.create_publisher(String, topic, STATUS_QOS) for topic in
@@ -189,7 +192,7 @@ class ArmController(Node):
             if self.wheel_gate and isinstance(packet, dict) and packet.get('action') in ('activate', 'enable'):
                 self._audit_wheel_gate(force=True)
             action = self.desktop.receive(packet, time.monotonic(), self._prepare_desktop_activation)
-            if action in ('vr_stream', 'vr_stream_hold'):
+            if action in ('vr_stream', 'vr_stream_hold', 'vr_gripper'):
                 return  # The control timer publishes commanded feedback.
         except (ValueError, HardwareError) as exc:
             self.desktop.last_result = str(exc)
@@ -230,6 +233,12 @@ class ArmController(Node):
         try:
             if self.desktop and action in ("enable", "initialize"):
                 raise ValueError("Desktop PWM mode requires an authorized desktop session for activation")
+            if self.desktop and action == 'reset_fault':
+                self.desktop.subsystems.require_arm()
+                if self.mode == 'real':
+                    self._audit_wheel_gate(force=True)
+                    if not self.check_desktop_pca():
+                        raise ValueError(self.pca_status)
             if self.desktop and action in ('home', 'park', 'shutdown', 'confirm_parked', 'confirm_support'):
                 self.desktop.subsystems.require_arm()
                 if action in ('home', 'park') and self.desktop.subsystems.mode.value != 'ARM_ONLY':
@@ -242,8 +251,13 @@ class ArmController(Node):
             operation_id = self.lifecycle.request(action, time.monotonic())
             if self.desktop:
                 self.desktop.invalidate_grants()
-                if action == "disable":
+                if action in ('disable', 'reset_fault'):
                     self.desktop.clear_owner()
+                if action == 'reset_fault':
+                    self.desktop.activation_session = ''
+                    ranges = self.desktop.joint_ranges
+                    if ranges.active and not self.hardware.outputs_enabled:
+                        ranges.finish(self.desktop, ranges.previous)
             self.cutoff_ns = self.wall_clock.now().nanoseconds
             response.success = True
             response.message = f"{action} accepted; operation_id={operation_id}; observe /arm/lifecycle for completion"

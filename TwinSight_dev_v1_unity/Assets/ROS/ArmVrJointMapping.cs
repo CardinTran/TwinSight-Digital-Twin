@@ -6,10 +6,8 @@ using UnityEngine;
     [Tooltip("Signed microseconds per metre. Positive follows operator right, up and forward.")]
     public Vector3 translationGain = new Vector3(620, 600, 650);
     [Tooltip("Signed microseconds per degree of relative pitch and roll.")]
-    public Vector2 wristGain = new Vector2(2.5f, 2.5f);
-    [Tooltip("Signed microseconds per full trigger travel; reverse after checking the actual gripper.")]
-    public float triggerGain = 500;
-    [Min(0)] public float positionDeadZone = .005f, rotationDeadZone = 2, triggerDeadZone = .02f;
+    public Vector2 wristGain = new Vector2(2.5f, 5f);
+    [Min(0)] public float positionDeadZone = .005f, rotationDeadZone = 2;
     [Min(0)] public float smoothingSeconds = .045f;
     [Range(0, 2)] public float sensitivity = 1;
     [Range(10, 40)] public float updatesPerSecond = 30;
@@ -24,7 +22,6 @@ public sealed class ArmVrJointMapping
 {
     Pose reference, last;
     Quaternion operatorFrame;
-    float triggerAtClutch;
     double[] seed;
     readonly double[] filtered = new double[6];
     public bool Captured => seed != null;
@@ -51,7 +48,6 @@ public sealed class ArmVrJointMapping
         foreach (double pulse in commanded) if (!Finite(pulse)) return false;
         reference = last = pose;
         operatorFrame = frame;
-        triggerAtClutch = trigger;
         seed = (double[])commanded.Clone();
         Array.Copy(seed, filtered, 6);
         return true;
@@ -85,7 +81,7 @@ public sealed class ArmVrJointMapping
             float delta;
             if (i < 3) delta = DeadZone(position[i], settings.positionDeadZone) * settings.translationGain[i];
             else if (i < 5) delta = DeadZone(i == 3 ? degrees.x : degrees.z, settings.rotationDeadZone) * settings.wristGain[i-3];
-            else delta = DeadZone(trigger - triggerAtClutch, settings.triggerDeadZone) * settings.triggerGain;
+            else delta = 0;
             delta *= settings.sensitivity;
             if (!Finite(delta) || !Finite(smoothing) || !Finite(minimum[i]) || !Finite(maximum[i]) ||
                 seed[i] < minimum[i] || seed[i] > maximum[i])
@@ -104,4 +100,42 @@ public sealed class ArmVrJointMapping
 
     static float DeadZone(float input, float deadZone) =>
         Mathf.Sign(input) * Mathf.Max(0, Mathf.Abs(input) - Mathf.Max(0, deadZone));
+}
+
+// Match the current jaw command before allowing the absolute trigger to take over.
+public sealed class ArmVrGripper
+{
+    float? previousPressure;
+    float initialPressure;
+    bool pickedUp;
+
+    public void Reset() { previousPressure = null; pickedUp = false; }
+
+    public bool Sample(float pressure, double commanded, double closed, double open, out double target)
+    {
+        target = commanded;
+        if (!ArmVrJointMapping.ValidTrigger(pressure) || !(closed < open && commanded >= closed && commanded <= open))
+        {
+            Reset();
+            return false;
+        }
+        if (!previousPressure.HasValue)
+        {
+            previousPressure = initialPressure = pressure;
+            return false;
+        }
+        double match = (open - commanded) / (open - closed);
+        if (!pickedUp && Mathf.Abs(pressure - initialPressure) >= .02f &&
+            (Math.Abs(initialPressure - match) <= .018 || Math.Abs(pressure - match) <= .018 ||
+                (previousPressure.Value - match) * (pressure - match) <= 0))
+        {
+            pickedUp = true;
+            previousPressure = pressure;
+            return false; // The pickup sample itself holds the current command.
+        }
+        previousPressure = pressure;
+        if (!pickedUp) return false;
+        target = open + (closed - open) * pressure;
+        return true;
+    }
 }

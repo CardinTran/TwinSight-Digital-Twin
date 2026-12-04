@@ -1,8 +1,9 @@
 """Native PWM configuration for desktop control, independent of CAD and angles."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import hashlib
 import json
 import math
+from pathlib import Path
 
 from .calibration import JOINT_NAMES
 from .lifecycle import validate_config
@@ -19,12 +20,12 @@ def commissioning_fingerprint(data):
     # A return path has its own per-use approval. Editing it does not change
     # actuator commissioning, bounds or activation.
     record = {key: value for key, value in data.items()
-              if key not in ('commissioning_sha256', 'return_path', 'cartesian', 'vr_motion')}
+              if key not in ('commissioning_sha256', 'return_path', 'cartesian', 'vr_motion', 'joint_electrical')}
     return hashlib.sha256(json.dumps(record, sort_keys=True, separators=(',', ':'),
                                      allow_nan=False).encode()).hexdigest()
 
 
-def load_vr_profile(data, baseline):
+def load_vr_profile(data, baseline, ranges=None):
     profile = data.get('vr_motion')
     if profile is None:
         return {'name': 'current', 'limits': baseline, 'approved': True}
@@ -42,7 +43,11 @@ def load_vr_profile(data, baseline):
                     for value, cap in zip(pair, (200, 400)))):
             raise ValueError('VR rates must be positive and no higher than 200 us/s and 400 us/s²')
     record = [commissioning_fingerprint(data), name, limits]
-    digest = hashlib.sha256(json.dumps(record, separators=(',', ':')).encode()).hexdigest()
+    affected_ranges = {str(ch): ranges[str(ch)] for ch, ((v, a), (bv, ba)) in enumerate(zip(limits, baseline))
+                       if ranges and str(ch) in ranges and (v > bv or a > ba)}
+    if affected_ranges:
+        record.append(affected_ranges)
+    digest = hashlib.sha256(json.dumps(record, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
     faster = any(v > bv or a > ba for (v, a), (bv, ba) in zip(limits, baseline))
     return dict(name=name, limits=limits, approved=not faster or profile.get('review_sha256') == digest,
                 review_sha256=digest)
@@ -50,7 +55,7 @@ def load_vr_profile(data, baseline):
 
 @dataclass(frozen=True)
 class PulseJoint:
-    """Reuse the lifecycle joint interface with signed microseconds from PARK."""
+    """Reuse the lifecycle interface with signed microseconds from a fixed 1500 us origin."""
     name: str
     channel: int
     servo_model: str
@@ -58,6 +63,7 @@ class PulseJoint:
     max_pulse_us: float
     max_velocity_rad_s: float  # Legacy interface name. Units here are µs/s.
     verified: bool
+    reference_us: float = CRADLE_US
     coordinate_units = 'pwm_delta_us'
 
     @property
@@ -80,10 +86,10 @@ class PulseJoint:
         return displacement
 
 
-def load_desktop_config(path, timing_defaults, timing):
+def load_desktop_config(path, timing_defaults, timing, *, physical_ranges=True, mock_gripper=False):
     with open(path, encoding='utf-8') as stream:
         data = json.load(stream)
-    if not isinstance(data, dict) or set(data) - {'commissioning_sha256', 'return_path', 'cartesian', 'vr_motion'} != {'schema_version', 'joints', *FLAGS} or type(data['schema_version']) is not int or data['schema_version'] != 1:
+    if not isinstance(data, dict) or set(data) - {'commissioning_sha256', 'return_path', 'cartesian', 'vr_motion', 'joint_electrical'} != {'schema_version', 'joints', *FLAGS} or type(data['schema_version']) is not int or data['schema_version'] != 1:
         raise ValueError('desktop PWM configuration requires schema_version 1 and commissioning flags')
     if any(type(data[key]) is not bool for key in FLAGS):
         raise ValueError('desktop commissioning flags must be boolean')
@@ -114,14 +120,24 @@ def load_desktop_config(path, timing_defaults, timing):
     config.update({key: data[key] for key in FLAGS})
     if any(data[key] for key in FLAGS) and data.get('commissioning_sha256') != commissioning_fingerprint(data):
         config.update({key: False for key in FLAGS})
+    from .joint_ranges import load_joint_ranges
+    ranges, joints = load_joint_ranges(
+        Path(path).with_name('joint_ranges.json') if physical_ranges else None,
+        data.get('joint_electrical', {}), entries, joints, timing,
+        all(config[key] for key in FLAGS))
+    if mock_gripper:
+        gripper = JOINT_NAMES[5]
+        joints[gripper] = replace(joints[gripper], min_pulse_us=CRADLE_US, max_pulse_us=2500, reference_us=2500)
+    cradle = [joint.angle_for_pulse(joint.reference_us) for joint in joints.values()]
     config.update(units='pwm_delta_us', simulation_only=False,
-                  profiles={name: [0] * 6 for name in ('PARK', 'HOME', 'TEST')},
+                  profiles={name: list(cradle) for name in ('PARK', 'HOME', 'TEST')},
                   max_velocity_rad_s=[joint.max_velocity_rad_s for joint in joints.values()],
                   max_acceleration_rad_s2=acceleration)
     validate_config(config, joints)
     config['desktop_return_path'] = data.get('return_path')
     config['desktop_cartesian'] = data.get('cartesian')
-    config['vr_profile'] = load_vr_profile(data, list(zip(config['max_velocity_rad_s'], acceleration)))
+    config['desktop_joint_ranges'] = ranges
+    config['vr_profile'] = load_vr_profile(data, list(zip(config['max_velocity_rad_s'], acceleration)), ranges.saved)
     return joints, config
 
 

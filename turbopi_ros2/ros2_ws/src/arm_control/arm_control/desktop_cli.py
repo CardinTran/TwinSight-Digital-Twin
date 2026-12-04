@@ -99,9 +99,9 @@ def main():
                 raise ValueError('No verification changes saved')
             joint['verified'] = True
         for key, question in (
-            ('physically_verified', 'Supported mechanical cradle matches the six 1500 us references'),
+            ('physically_verified', 'Supported mechanical cradle matches the controller references'),
             ('hardware_commissioned', 'Supply, shared ground, current under verified load and accessible physical cutoff checked'),
-            ('activation_validated', 'Supported activation and holding at 1500 us tested with sufficient clearance')):
+            ('activation_validated', 'Supported activation and holding at the configured cradle tested with sufficient clearance')):
             if input(question + '. Type VERIFIED: ') != 'VERIFIED':
                 raise ValueError('No verification changes saved')
             data[key] = True
@@ -125,12 +125,16 @@ def main():
             raise ValueError(f'{active} missing. Run desktop.sh migrate first')
         print('No desktop config yet. Run desktop.sh migrate before real desktop startup.')
         return
-    joints, config = load_desktop_config(active, defaults, timing)
+    joints, config = load_desktop_config(active, defaults, timing,
+                                         physical_ranges=opts.mode == 'real', mock_gripper=opts.mode == 'mock')
     arm = ArmLifecycle(joints, ServoHardware(joints, timing), config)
     route = DesktopPwm(arm, 'preflight')
     print(f'Active {opts.mode.upper()} config: {active}')
     print(f'Channels, references, limits and timing: PASS (bus 1, 0x40, nominal 50 Hz; timer {timing.actual_hz:.3f} Hz)')
     print(f'Effective pulse ranges: {route.bounds}')
+    print(f'Reviewed electrical limits available for individual calibration: {sorted(route.joint_ranges.electrical)}')
+    if route.joint_ranges.ignored:
+        print(f'Saved ranges ignored for channels {route.joint_ranges.ignored}; review changed or unavailable')
     vr = config['vr_profile']
     print(f"VR profile: {vr['name']} {vr['limits']}")
     if not vr['approved']:

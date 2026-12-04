@@ -225,6 +225,23 @@ public static class CreateArmVrTeleoperation
         }
         ValidateMapping();
         ValidateDifferential(vr.twin);
+        var virtualLimits = new double[] { 3000, 2500, 3000, 3000, 3000, 2500 };
+        if (!vr.virtualMaximum.SequenceEqual(virtualLimits))
+            throw new InvalidOperationException("VR demonstration scene virtual ranges changed.");
+        var expanded = new ArmVrSimulation(vr.virtualMinimum, vr.virtualMaximum, vr.virtualGripperCradle,
+            vr.virtualRollVelocity, vr.virtualRollAcceleration);
+        if (expanded.Commanded[5] != 2500 || vr.settings.wristGain != new Vector2(2.5f, 5f))
+            throw new InvalidOperationException("Incorrect scene gripper cradle or wrist gains.");
+        expanded.Enable();
+        expanded.SetGripper(true, 1500);
+        expanded.HoldSpatial();
+        for (int tick = 0; tick < 450; tick++) expanded.Tick(.05f);
+        if (Math.Abs(expanded.Commanded[5] - 1500) > .001)
+            throw new InvalidOperationException("Grip release prevented gripper motion.");
+        expanded.SetTarget(virtualLimits);
+        for (int tick = 0; tick < 800; tick++) expanded.Tick(.05f);
+        if (!expanded.Commanded.SequenceEqual(virtualLimits))
+            throw new InvalidOperationException("Local simulation did not reach its configured limits.");
         var modes = new ArmVrSubsystemModes();
         if (modes.Enable(VrSubsystemMode.COMBINED, true, true) ||
             !modes.Enable(VrSubsystemMode.ARM_ONLY, true, true) ||
@@ -258,8 +275,24 @@ public static class CreateArmVrTeleoperation
             throw new InvalidOperationException("VR dead zone failed.");
         var gesture = new Pose(new Vector3(.04f, .05f, .03f), Quaternion.Euler(14, 0, 12));
         map.Sample(gesture, .8f, settings, min, max, .02f, pulses);
-        if (pulses.Where((p, i) => p <= source[i]).Any() || pulses[0] >= 1521)
-            throw new InvalidOperationException("Translation, relative wrist or smoothed trigger mapping failed.");
+        if (pulses.Take(5).Where((p, i) => p <= source[i]).Any() || pulses[0] >= 1521 || pulses[5] != source[5])
+            throw new InvalidOperationException("Translation, relative wrist or gripper isolation failed.");
+        var gripper = new ArmVrGripper();
+        if (gripper.Sample(0, 1500, 1500, 2500, out _) ||
+            gripper.Sample(.5f, 1500, 1500, 2500, out _) ||
+            gripper.Sample(1, 1500, 1500, 2500, out _) ||
+            !gripper.Sample(.5f, 1500, 1500, 2500, out double halfway) || halfway != 2000 ||
+            !gripper.Sample(0, 1800, 1500, 2500, out double opened) || opened != 2500)
+            throw new InvalidOperationException("Absolute trigger takeover or endpoints failed.");
+        gripper.Reset();
+        if (gripper.Sample(0, 1800, 1500, 2500, out _))
+            throw new InvalidOperationException("Reset gripper input resumed movement.");
+        gripper.Reset();
+        if (gripper.Sample(0, 2500, 1500, 2500, out _) ||
+            gripper.Sample(.01f, 2500, 1500, 2500, out _) ||
+            gripper.Sample(.025f, 2500, 1500, 2500, out _) ||
+            !gripper.Sample(.5f, 2500, 1500, 2500, out _))
+            throw new InvalidOperationException("Trigger did not pick up smoothly from fully open.");
         map.Release();
         if (map.Sample(gesture, .8f, settings, min, max, .02f, pulses))
             throw new InvalidOperationException("Released grip still generated motion.");

@@ -1440,11 +1440,9 @@ MonoBehaviour:
   tcpMarker: {fileID: 546626813}
   settings:
     translationGain: {x: 620, y: 600, z: 650}
-    wristGain: {x: 2.5, y: 2.5}
-    triggerGain: 500
+    wristGain: {x: 2.5, y: 5}
     positionDeadZone: 0.005
     rotationDeadZone: 2
-    triggerDeadZone: 0.02
     smoothingSeconds: 0.045
     sensitivity: 1
     updatesPerSecond: 30
@@ -1459,14 +1457,17 @@ MonoBehaviour:
   - 1250
   - 1250
   - 900
-  - 1000
+  - 1500
   virtualMaximum:
-  - 2100
-  - 1750
-  - 2050
-  - 2050
-  - 2100
-  - 1600
+  - 3000
+  - 2500
+  - 3000
+  - 3000
+  - 3000
+  - 2500
+  virtualGripperCradle: 2500
+  virtualRollVelocity: 100
+  virtualRollAcceleration: 200
 --- !u!4 &562976867
 Transform:
   m_ObjectHideFlags: 0

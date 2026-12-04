@@ -17,6 +17,7 @@ namespace TwinSight.Teleoperation
     {
         public int schema_version=1, operation_id;
         public string state="UNKNOWN",mode="unknown",operation="",position_source="unknown",fault="",fault_code="",fault_reason="";
+        public string fault_reset_block;
         public float progress;
         public bool command_complete, physical_arrival_verified, support_confirmed, position_valid, measured_available;
         public bool outputs_enabled, outputs_known, servo_power_known, servo_power_on, simulated, motion_enabled;

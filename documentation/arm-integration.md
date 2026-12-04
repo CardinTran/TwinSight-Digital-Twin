@@ -1,12 +1,51 @@
 # Desktop arm integration and cradle commissioning
 
-## Quick start
+## Individual joint travel calibration
 
-On the MacBook, from the TwinSight repository root. Save or commit local changes before updating from the remote. Use the checkout containing this implementation.
+The deployed `~/twinsight-demo/config/desktop_pwm.json` remains the baseline commissioning record. Do not edit its existing `joints` or commissioning flags to extend a range. The VR scene's experimental maxima apply only to local simulation.
+
+1. Immobilize the chassis, secure the arm mechanically and keep the physical cutoff accessible. Identify the exact installed servo and revision on the selected channel. Review the manufacturer's valid electrical pulse interval at the operating frequency and verify the installed servo on the bench with the linkage unloaded or removed if the data is ambiguous. Verify the commanded pulses on the PWM output before probing mechanical travel. A nominal 50 Hz signal or a servo's ability to respond beyond its rated range gives no evidence of safe travel. The physical workflow caps trials at 500–2500 µs and also requires the narrower evidence-backed envelope for the selected joint. The DS3218 and DS3235 have manufacturer specifications, and TowerPro's MG996R product page does not provide a pulse-width interval. [DS3218 datasheet](https://www.dsservo.com/d_file/DS3218%20datasheet.pdf#page=2) · [DS3235 datasheet](https://cdck-file-uploads-europe1.s3.dualstack.eu-west-1.amazonaws.com/arduino/original/4X/f/f/7/ff7a62a26e71d3595701bf2665039453c4371063.pdf#page=1) · [TowerPro MG996R](https://towerpro.com.tw/product/mg996r/)
+2. On the Pi, back up the commissioned file, then open it for editing.
+
+   ```bash
+   cp -p ~/twinsight-demo/config/desktop_pwm.json ~/twinsight-demo/desktop_pwm.before-travel.json
+   nano ~/twinsight-demo/config/desktop_pwm.json
+   ```
+
+   Add a top-level `"joint_electrical"` object. Give the channel number as a string key. Its value contains numeric `minimum_us` and `maximum_us` from the verified interval, `source` as a nonempty string identifying the exact model/revision and evidence, and `verified: true` entered only after that review. This interval must include the already commissioned range. Omit channels whose electrical limits have not been verified. Validate first; securely support the mechanism before stopping any real controller. Use the arm-only launch for calibration.
+
+   ```bash
+   bash ~/twinsight-demo/desktop.sh validate real
+   bash ~/twinsight-demo/desktop.sh stop
+   bash ~/twinsight-demo/desktop.sh run real
+   ```
+
+   If the controller was launched with `run-mobile`, use `bash ~/twinsight-demo/desktop.sh stop-mobile` in place of `stop` to stop that launch.
+
+3. Open `TwinSight_dev_v1_unity/Assets/Scenes/ArmIntegration.unity` on Windows, press Play, connect to `192.168.149.1:10000` and enable the arm using the supported cradle workflow. Use the PWM sliders to settle the other five axes in a supported position with clearance for the selected joint.
+4. Expand **Individual joint calibration**, select the reviewed channel, confirm support, clearance and cutoff, then choose **Start individual joint calibration**. Use **−5 µs** or **+5 µs** followed by a pause to inspect the mechanism. Each button changes only the selected joint, at up to 10 µs/s and its existing acceleration limit. Stop short of interference, binding, a hard stop or loss of stable holding. Leave margin between the usable endpoint and any obstruction. Choose **Capture tested minimum** and **Capture tested maximum** at the settled values. Choose **Save tested limits** while holding within the new range. The range must include 1500 µs. Saving issues no movement.
+5. **Stop & hold** interrupts a trial. If Unity disconnects, reconnect and explicitly enable from the valid retained pose before continuing. To discard a trial, step back inside its previous allowed range and select **Cancel inside previous limits**. If the current position becomes unknown, follow [supported fault recovery](arm-vr-teleoperation.md#recover-an-arm-fault) instead of commanding a return.
+6. Saved limits apply immediately to desktop, VR, hardware validation, Cartesian bounds and path/pose validation. The digital twin and FK follow the commanded feedback using the existing angular mapping. Recheck any taught path and return waypoints after a travel change. Review a faster VR profile again if the changed joint uses faster rates. The baseline commissioning for the other five joints remains in effect.
+
+The controller keeps the reviewed mechanical results in the container across normal stops and deployments. Save an external backup before replacing the container. Keep that backup outside `~/twinsight-demo/config` so deployment will not copy it over the live record.
 
 ```bash
-git switch feature/arm-integration
-git pull --ff-only origin feature/arm-integration
+docker cp TurboPi:/home/ubuntu/twinsight-demo/config/joint_ranges.json ~/twinsight-joint-ranges.backup.json
+```
+
+### CH5 open endpoint and cradle
+
+1. On the Pi, use the backup, edit and validation commands above. Add only channel `"5"` to the top-level `joint_electrical` object if the exact installed gripper servo is verified for the proposed electrical envelope at 50 Hz. For a unit verified over the entire requested envelope, use `minimum_us` of **1500** and `maximum_us` of **2500**, plus a real `source` and `verified` set to `true`. Use a lower maximum when the evidence supports a narrower interval. TowerPro lists MG996R speed and deadband but does not give a supported pulse-width interval on its product page. Identify your actual servo and verify its electrical envelope before authorizing the trial. [TowerPro MG996R](https://towerpro.com.tw/product/mg996r/)
+2. Start the arm-only REAL controller. Secure the mechanism, unload the gripper, leave clearance through the full opening arc, and keep hands clear with the cutoff accessible. In `Assets/Scenes/ArmIntegration.unity`, enable using the existing supported pose. Use the desktop slider to hold CH5 at **1500 µs** and verify the jaws are closed without binding. Start **Individual joint calibration** for CH5 and **Capture tested minimum**.
+3. Step CH5 toward open. Observe clearance, supply stability, and whether the jaws approach a stop. Choose **Capture tested maximum** at the usable open position with margin. While holding that pulse, choose **Save tested open as cradle**. It becomes the new CH5 reference and upper limit. If the safe endpoint is below 2500 µs, save that lower endpoint. The other five cradle references stay at 1500 µs.
+4. In desktop and VR, confirm CH5 feedback reports the new reference. Review intermediate waypoints and reteach any saved poses that were invalidated. Reteach **CRADLE** once the controller reaches the new cradle. The estimated CAD jaw opening uses the closed and open pulse endpoints. The TCP and five-axis FK/IK geometry stay the same. For future physical initialization, support the arm with the actual jaws at the new open reference. Return to Cradle now opens the gripper, so unload it and confirm clearance before issuing the return.
+
+## Quick start
+
+On the MacBook, use the TwinSight checkout containing the reviewed changes.
+
+```bash
+git switch feature/arm-vr-teleoperation
 bash scripts/demo/deploy.sh
 ssh pi@192.168.149.1
 ```

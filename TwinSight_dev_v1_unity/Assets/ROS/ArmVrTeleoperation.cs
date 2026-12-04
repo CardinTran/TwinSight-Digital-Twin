@@ -20,10 +20,14 @@ public sealed class ArmVrTeleoperation : MonoBehaviour
     public LineRenderer pointer;
     public Transform tcpMarker;
     public ArmVrJointSettings settings = new ArmVrJointSettings();
-    public double[] virtualMinimum = { 900, 950, 1250, 1250, 900, 1000 };
-    public double[] virtualMaximum = { 2100, 1750, 2050, 2050, 2100, 1600 };
+    public double[] virtualMinimum = { 900, 950, 1250, 1250, 900, 1500 };
+    public double[] virtualMaximum = { 3000, 2500, 3000, 3000, 3000, 2500 };
+    public double virtualGripperCradle = 2500;
+    public double virtualRollVelocity = 100, virtualRollAcceleration = 200;
 
     readonly ArmVrJointMapping mapping = new ArmVrJointMapping();
+    readonly ArmVrGripper gripper = new ArmVrGripper();
+    bool gripperPickedUp;
     readonly ArmVrSubsystemModes localModes = new ArmVrSubsystemModes();
     readonly double[] target = new double[6];
     readonly double[][] localPoses = new double[ArmIntegrationDesktop.PoseNames.Length][];
@@ -77,7 +81,8 @@ public sealed class ArmVrTeleoperation : MonoBehaviour
         buttons[(int)Action.ChassisEnable].GetComponentInChildren<Text>().text = "Drive Mode";
         var panel = (RectTransform)hud.transform.parent;
         panel.sizeDelta = new Vector2(panel.sizeDelta.x, 950);
-        try { simulation = new ArmVrSimulation(virtualMinimum, virtualMaximum); }
+        try { simulation = new ArmVrSimulation(virtualMinimum, virtualMaximum, virtualGripperCradle,
+            virtualRollVelocity, virtualRollAcceleration); }
         catch (ArgumentException ex) { hud.text = ex.Message; return; }
         ArmForwardKinematics.TryExtract(twin, out fk, out _);
         if (fk != null) differential = new ArmVrDifferentialIk(fk);
@@ -124,10 +129,11 @@ public sealed class ArmVrTeleoperation : MonoBehaviour
         else
             Drive(frame);
 
+        UpdateGripper(frame);
         if (Local)
         {
             simulation.Tick(Time.unscaledDeltaTime);
-            twin.Show(simulation.Commanded);
+            twin.Show(simulation.Commanded, virtualMinimum[5], virtualGripperCradle);
             if (!simulation.Enabled && localModes.Mode == VrSubsystemMode.ARM_ONLY) localModes.Hold();
         }
         if (previousReturning && !Returning)
@@ -202,13 +208,32 @@ public sealed class ArmVrTeleoperation : MonoBehaviour
                 return;
             }
         }
-        if (Local) simulation.SetTarget(target);
+        if (Local) simulation.SetTarget(target, spatialOnly: true);
         else ros.SetVrTarget(target);
+    }
+
+    void UpdateGripper(TeleopInputFrame frame)
+    {
+        var commanded = Commanded;
+        var references = ros.VrStatus?.pwm?.reference_us;
+        double open = Local ? virtualGripperCradle : references?.Length == 6 ? references[5] : 1500;
+        bool overPanel = tracked && !rawGrip &&
+            PointAtPanel(new Ray(frame.rightPose.position, frame.rightPose.rotation * Vector3.forward), false, out _);
+        double pulse = 0;
+        if (!Enabled || !tracked || Returning || PoseBusy || pendingMode.HasValue || overPanel || commanded == null)
+        {
+            gripper.Reset();
+            gripperPickedUp = false;
+        }
+        else
+            gripperPickedUp = gripper.Sample(frame.gripper, commanded[5], 1500, open, out pulse);
+        if (Local) simulation.SetGripper(gripperPickedUp, pulse);
+        if (Network) ros.SetVrGripper(gripperPickedUp, pulse);
     }
 
     void ReleaseGrip()
     {
-        if (Local && !simulation.Returning) simulation.Hold();
+        if (Local && !simulation.Returning && !simulation.Playing) simulation.HoldSpatial();
         if (Network) ros.EndVrGrip();
         mapping.Release();
         gripReady = false;
@@ -217,6 +242,7 @@ public sealed class ArmVrTeleoperation : MonoBehaviour
     void DisableMotion()
     {
         ReleaseGrip();
+        gripper.Reset();
         if (Local)
         {
             simulation.Disable();
@@ -310,7 +336,7 @@ public sealed class ArmVrTeleoperation : MonoBehaviour
                 (Local || (!ros.TaughtBusy && string.IsNullOrEmpty(arm?.pwm?.cradle_return_block) &&
                     (selected == Mode.Mock || approved)));
             case Action.Reset: return Network && ros.VrOnline && !ros.VrWaiting &&
-                arm.state == "FAULT" && !arm.outputs_enabled && arm.Can("reset_fault");
+                arm.state == "FAULT" && string.IsNullOrEmpty(arm.fault_reset_block) && arm.Can("reset_fault");
             case Action.Confirm: return !rawGrip && !Returning && !Driving && (Local ? Enabled && !simulation.Moving && !PoseBusy :
                 selected == Mode.Real && ros.VrOnline);
             case Action.NextPose: return (Local || Network && ros.VrOnline) && !rawGrip && !PoseBusy;
@@ -476,21 +502,30 @@ public sealed class ArmVrTeleoperation : MonoBehaviour
         string values = pulses == null ? "Commanded PWM unavailable" :
             $"µs  CH0 {pulses[0]:F0}   CH1 {pulses[1]:F0}   CH2 {pulses[2]:F0}\n" +
             $"      CH3 {pulses[3]:F0}   CH4 {pulses[4]:F0}   CH5 {pulses[5]:F0}";
-        string detail = arm?.state == "FAULT" ? arm.fault_reason :
+        string detail = arm?.state == "FAULT" ? $"{arm.fault_code}: {arm.fault_reason}\n{arm.fault_reset_block}" :
             Network && ros.VrOnline && !arm.calibration_ready ? "Physical commissioning required." :
             Network && (!ros.VrOnline || ros.VrWaiting) ? ros.VrNotice : notice;
         string result = Network ? ros.VrControllerResult : null;
-        if (tracked && rawGrip && !Enabled) detail = Network ? ros.VrGripReason : "Enable Arm first.";
-        if (mapping.Captured && mapping.LimitChannel >= 0) detail = $"Joint limit reached · CH{mapping.LimitChannel}.";
-        if (!tracked) detail = !frame.headTracked ? "Head tracking lost." : !frame.rightTracked ? "Right controller tracking lost." :
-            !frame.armInputsValid ? "Waiting for valid grip, trigger and controller pose." : "Motion inhibited: view inactive or pose invalid.";
-        if (cartesianMode && mapping.Captured && differential.WorkspaceLimited) detail = "Workspace limit · following reachable motion.";
+        if (arm?.state != "FAULT")
+        {
+            if (tracked && rawGrip && !Enabled) detail = Network ? ros.VrGripReason : "Enable Arm first.";
+            if (mapping.Captured && mapping.LimitChannel >= 0) detail = $"Joint limit reached · CH{mapping.LimitChannel}.";
+            if (!tracked) detail = !frame.headTracked ? "Head tracking lost." : !frame.rightTracked ? "Right controller tracking lost." :
+                !frame.armInputsValid ? "Waiting for valid grip, trigger and controller pose." : "Motion inhibited: view inactive or pose invalid.";
+            if (cartesianMode && mapping.Captured && differential.WorkspaceLimited) detail = "Workspace limit · following reachable motion.";
+        }
+        else if (ros.VrWaiting || ros.VrNotice.StartsWith("Controller rejected.", StringComparison.Ordinal))
+            detail += "\n" + ros.VrNotice;
         var control = cartesianMode ? "Cartesian XYZ · simulation" : "Direct Joint Teleoperation";
         UpdateRates();
         hud.text = $"TwinSight VR · {mode}\n{subsystem} · {drive}\n{control}\nROS: {connection}  |  Arm: {state}\n" +
             $"Head / Right / Left: {(frame.headTracked ? "OK" : "Lost")} / {(tracked ? "OK" : "Lost")} / " +
             $"{(frame.leftTracked ? "OK" : "Lost")}  |  Grip: {grip}\n{coordinates}\n" +
             "Grip: move · A: recenter · B: Stop & Hold\n" +
+            (Enabled ? (gripperPickedUp ? "Trigger: gripper active\n" :
+                Local || arm?.pwm?.reference_us?.Length == 6 && arm.pwm.reference_us[5] > 1500
+                    ? "Trigger: point away from panel and match current jaw position\n" :
+                      "Trigger: verify CH5 open endpoint in desktop calibration\n") : "") +
             (Network && !string.IsNullOrEmpty(ros.TaughtSummary) ? ros.TaughtSummary + "\n" : "") + detail +
             (diagnostics ? $"\n{values}\n{rateText}\nProfile: {(Local ? simulation.Profile : arm?.pwm?.vr_profile)}" +
                 (Network && ros.VrGripRoundTripMs > 0 ? $"\nGrip feedback: {ros.VrGripRoundTripMs:F0} ms round trip" : "") +

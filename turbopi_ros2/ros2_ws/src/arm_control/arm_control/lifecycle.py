@@ -208,21 +208,46 @@ class ArmLifecycle:
         elif action == 'cancel':
             self.fault('OPERATION_CANCELLED', 'Initialization/trajectory cancelled; inspect and reconfirm support')
         elif action == 'reset_fault':
+            blocked = self.fault_reset_block(now)
+            if blocked:
+                raise ValueError(blocked)
+            holding = self.hardware.outputs_enabled
+            self.fault_code = self.fault_reason = ''
+            self.trajectory = None
+            self.requested = []
+            if holding:
+                self.state = State.READY
+                self.last_reason = 'Fault reset; prior commanded PWM held; explicitly enable to move'
+            else:
+                self.state = State.UNKNOWN
+                self.position_known = self.support_confirmed = False
+                self.reference = []
+                self.last_reason = 'Fault reset; confirm supported cradle before initialization'
+        return self.operation_id
+
+    def fault_reset_block(self, now):
+        if self.state != State.FAULT:
+            return 'Arm is not faulted'
+        if not self.communication_ok or self.injected_communication_loss:
+            return 'Recover controller communication before reset'
+        if self.hardware.fail_initialize or self.hardware.fail_write or self.hardware.missing_feedback:
+            return 'Controller or feedback fault is still active'
+        try:
             self._check_power()
             self._check_measured_feedback()
             if self.hardware.outputs_enabled:
-                raise ValueError('PWM may still hold the arm; confirm mechanical support before fault reset')
-            if not self.communication_ok or self.injected_communication_loss:
-                raise ValueError('communication must recover before fault reset')
-            if self.hardware.fail_initialize or self.hardware.fail_write or self.hardware.missing_feedback:
-                raise ValueError('controller/feedback fault still active')
-            self.fault_code = self.fault_reason = ''
-            self.state = State.UNKNOWN
-            self.position_known = self.support_confirmed = False
-            self.reference = []
-            self.trajectory = None
-            self.last_reason = 'Fault reset; no motion resumed; re-confirm supported PARK'
-        return self.operation_id
+                trusted = (self.config['units'] == 'pwm_delta_us' and
+                           self.fault_code in ('OPERATOR_STOP', 'INVALID_PWM', 'INVALID_COMMAND') and
+                           self.position_known and self.hardware.initialized and
+                           self.hardware.outputs_known and self.hardware.estimate_valid and
+                           now is not None and self.hardware.last_feedback_at is not None and
+                           0 <= now-self.hardware.last_feedback_at <= self.config['feedback_timeout_sec'])
+                if not trusted:
+                    return 'PWM or position untrusted. Secure the arm and follow supported recovery before reset.'
+                self.hardware.validate_angles(self.hardware.commanded)
+        except (HardwareError, ValueError, OSError) as exc:
+            return str(exc)
+        return ''
 
     def _preflight(self):
         validate_config(self.config, self.joints)
@@ -313,21 +338,26 @@ class ArmLifecycle:
     def teleop_expired(self, now):
         return self.last_command_at is None or now-self.last_command_at >= self.config['command_timeout_sec']
 
-    def hold_stream(self):
+    def hold_stream(self, channels=range(6)):
         """Cancel the current streaming target without releasing PWM or renewing its lease."""
         if self.state != State.TELEOPERATION or self._stream is None or self.trajectory is not None:
             raise ValueError('Streaming hold requires a live streaming controller')
         held = list(self.hardware.commanded)
-        self._stream.position = held
-        self._stream.velocity = [0.0] * len(held)
-        self._stream.retarget(held)
-        self.requested = held
+        for channel in channels:
+            self._stream.position[channel] = self._stream.target[channel] = held[channel]
+            self._stream.velocity[channel] = 0.0
+        self.requested = list(self._stream.target)
         self.hardware.hold()
 
     def set_stream_limits(self, limits):
         """Install the reviewed VR limits on a newly enabled stream only."""
         self._stream.maximum_velocity = [limit[0] for limit in limits]
         self._stream.acceleration = [limit[1] for limit in limits]
+
+    def update_stream_position_limits(self, joint):
+        if self._stream is not None:
+            self._stream.minimum[joint.channel] = joint.min_angle_rad
+            self._stream.maximum[joint.channel] = joint.max_angle_rad
 
     def move_setpoint(self, target, now, age, maximum_velocity):
         """Run one smooth leg under the active teleoperation lease."""
@@ -370,6 +400,9 @@ class ArmLifecycle:
             self.reference = []
 
     def stop(self, reason='Operator stop'):
+        if self.state == State.FAULT:
+            self.stop_base(self.fault_reason)
+            return
         if self.state in {State.UNKNOWN, State.PARKED, State.POWER_OFF} and not self.hardware.outputs_enabled:
             self.stop_base(reason)
             self.last_reason = reason + '; arm already inactive'
@@ -483,6 +516,7 @@ class ArmLifecycle:
                     servo_power_known=power['supply_known'], servo_power_on=bool(power['supply_enabled']),
                     capabilities=self.hardware.capabilities(), power=power,
                     fault_code=self.fault_code, fault_reason=self.fault_reason, fault=self.fault_reason,
+                    fault_reset_block=self.fault_reset_block(self.now) if self.state == State.FAULT else '',
                     simulated=self.hardware.mock, allowed_actions=self.allowed_actions(),
                     joint_names=list(self.names), requested=list(self.requested), commanded=position['commanded'],
                     estimated=estimated, measured=position['measured'], motion_enabled=self.state==State.TELEOPERATION,

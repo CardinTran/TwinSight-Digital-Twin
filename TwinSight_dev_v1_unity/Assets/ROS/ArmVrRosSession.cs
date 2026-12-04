@@ -11,6 +11,8 @@ public sealed partial class ArmIntegrationDesktop
     string vrRequiredMode;
     double[] vrSeed, vrLatest;
     double vrLatestAt, vrBeginAt, vrWindowAt, vrHoldUntil;
+    double gripperTarget, gripperAt, nextGripperSend;
+    bool gripperInputActive, gripperWasSent;
     long vrExpected, vrGripCounter, vrHolding;
     string vrWindow;
     public long VrTargetsSent { get; private set; }
@@ -144,7 +146,8 @@ public sealed partial class ArmIntegrationDesktop
 
     public void VrResetFault()
     {
-        if (!VrOnline || Waiting || status.state != "FAULT" || status.outputs_enabled || !status.Can("reset_fault")) return;
+        if (!VrOnline || Waiting || status.state != "FAULT" ||
+            !string.IsNullOrEmpty(status.fault_reset_block) || !status.Can("reset_fault")) return;
         int ticket = ++generation;
         pendingUntil = Now + 3;
         connection.SendServiceMessage<TriggerResponse>("/arm/reset_fault", new TriggerRequest(),
@@ -182,6 +185,13 @@ public sealed partial class ArmIntegrationDesktop
         vrLatestAt = Now;
     }
 
+    public void SetVrGripper(bool active, double pulse)
+    {
+        gripperInputActive = active;
+        gripperTarget = pulse;
+        gripperAt = Now;
+    }
+
     public void EndVrGrip()
     {
         if (VrEnabled && vrExpected != 0)
@@ -215,6 +225,12 @@ public sealed partial class ArmIntegrationDesktop
             }
             return true;
         }
+        if (StreamPermit && (gripperInputActive || gripperWasSent) && Now >= nextGripperSend)
+        {
+            SendStream("vr_gripper", 0, null);
+            nextGripperSend = Now + 1.0 / 30;
+            return true;
+        }
         return false;
     }
 
@@ -227,8 +243,11 @@ public sealed partial class ArmIntegrationDesktop
     void SendStream(string action, long grip, double[] delta)
     {
         if (!VrEnabled || !StreamPermit) return;
+        bool active = gripperInputActive && Now - gripperAt <= .08;
         var packet = new PwmPacket { action = action, epoch = status.controller_epoch, session = session,
-            authorization = vrWindow, sequence = ++sequence, clutch = grip, pulse_us = delta };
+            authorization = vrWindow, sequence = ++sequence, clutch = grip, pulse_us = delta,
+            gripper_active = active, gripper_us = active ? gripperTarget : 0 };
+        if (action != "vr_stream_hold") gripperWasSent = active;
         connection.Publish("/arm/pwm_commands", new StringMsg(JsonUtility.ToJson(packet)));
     }
 
@@ -238,6 +257,8 @@ public sealed partial class ArmIntegrationDesktop
         vrExpected = vrHolding = 0;
         vrWindow = null;
         vrHoldUntil = nextHoldSend = 0;
+        gripperInputActive = gripperWasSent = false;
+        nextGripperSend = 0;
         driveEnableQueued = allHoldQueued = false;
         driveTarget = null;
         subsystemSequence = 0;

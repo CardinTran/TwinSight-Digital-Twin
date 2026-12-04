@@ -356,6 +356,110 @@ class DesktopTests(unittest.TestCase):
                 return
         self.fail(f'mock did not settle at {pulses}')
 
+    def test_fault_reset_holds_known_pwm_and_requires_new_enable(self):
+        self.ready()
+        self.send('enable')
+        pose = [1520, 1500, 1500, 1500, 1500, 1500]
+        self.move_to(pose)
+        self.arm.stop('Operator requested stop')
+        self.arm.stop('Repeated stop')
+        self.assertEqual(self.arm.snapshot()['fault_reason'], 'Operator requested stop')
+        self.assertEqual(self.arm.snapshot()['fault_reset_block'], '')
+        with patch.object(self.hardware, 'release') as release, patch.object(self.hardware, 'write') as write:
+            self.arm.request('reset_fault', self.now)
+            release.assert_not_called()
+            write.assert_not_called()
+        self.assertEqual(self.arm.state, State.READY)
+        state = self.route.snapshot(self.arm.snapshot())
+        self.assertEqual(state['commanded_us'], pose)
+        self.assertFalse(state['owner'])
+        self.send('enable')
+        self.send('return_cradle', return_confirmed=True)
+        self.advance_cradle()
+
+    def test_unknown_fault_requires_resolving_output_state_and_supported_initialization(self):
+        self.ready()
+        self.arm.fault('CONTROLLER_FAULT', 'Partial PWM write', invalidate_position=True)
+        with self.assertRaisesRegex(ValueError, 'untrusted'):
+            self.arm.request('reset_fault', self.now)
+        self.arm.request('confirm_support', self.now)
+        self.arm.request('reset_fault', self.now)
+        self.assertEqual(self.arm.state, State.UNKNOWN)
+        self.assertFalse(self.arm.snapshot()['commanded_valid'])
+        with self.assertRaisesRegex(ValueError, 'READY'):
+            self.send('enable')
+
+    def test_individual_range_trial_is_bounded_and_persisted_without_recommissioning(self):
+        data = json.loads(self.template.read_text())
+        data.update({key: True for key in FLAGS})
+        for entry in data['joints']:
+            entry['verified'] = True
+        data['commissioning_sha256'] = commissioning_fingerprint(data)
+        review = dict(minimum_us=1000, maximum_us=2010, source='Test fixture only', verified=True)
+        data['joint_electrical'] = {'0': review}
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / 'desktop_pwm.json'
+            path.write_text(json.dumps(data))
+            joints, config = load_desktop_config(path, self.defaults, self.timing)
+            self.hardware = ServoHardware(joints, self.timing, mock=True)
+            self.arm = ArmLifecycle(joints, self.hardware, config)
+            self.route = DesktopPwm(self.arm, 'epoch')
+            self.hardware.pulse_limits = self.route.bounds
+            self.route.open_session(self.token)
+            self.ready()
+            self.send('enable')
+            self.move_to([2000, 1500, 1500, 1500, 1500, 1500])
+            self.send('cal_begin', channel=0, clearance=True)
+            with self.assertRaisesRegex(ValueError, 'calibration'):
+                self.send('target', [1500]*6)
+            with self.assertRaisesRegex(ValueError, 'reviewed electrical'):
+                self.send('cal_step', channel=1, clearance=True, step=1)
+            self.send('cal_step', channel=0, clearance=True, step=1)
+            self.assertEqual(self.route.accepted, [2005, 1500, 1500, 1500, 1500, 1500])
+            self.assertEqual(self.route.snapshot(self.arm.snapshot())['maximum_us'][0], 2000)
+            for _ in range(100):
+                self.send('heartbeat')
+                self.arm.tick(self.now)
+                if self.arm.settled_at(self.route._angles(self.route.accepted)):
+                    break
+            self.send('cal_max', channel=0, clearance=True)
+            with self.assertRaisesRegex(ValueError, 'previous permitted'):
+                self.send('cal_cancel', channel=0, clearance=True)
+            for _ in range(100):
+                self.now += .02
+                self.arm.tick(self.now)
+                if self.arm.state != State.TELEOPERATION:
+                    break
+            self.assertEqual(self.arm.state, State.READY)
+            self.assertEqual(self.route.snapshot(self.arm.snapshot())['commanded_us'][0], 2005)
+            self.token = 'b' * 32
+            self.route.open_session(self.token)
+            with self.assertRaisesRegex(ValueError, 'from the desktop'):
+                self.send('enable', owner_kind='vr')
+            self.send('enable')
+            # Emulate the endpoint observations without taking another hundred individual steps.
+            self.hardware.write([0]*6)
+            self.arm.hold_stream()
+            self.route.accepted = [1500]*6
+            self.send('cal_min', channel=0, clearance=True)
+            self.send('cal_save', channel=0, clearance=True)
+            self.assertEqual(self.route.bounds, [(1500, 2005), *PULSE_BOUNDS[1:]])
+            saved, config = load_desktop_config(path, self.defaults, self.timing)
+            self.assertEqual(saved['base_joint'].max_pulse_us, 2005)
+            self.assertTrue(all(config[key] for key in FLAGS))
+            mock, _ = load_desktop_config(path, self.defaults, self.timing, physical_ranges=False)
+            self.assertEqual(mock['base_joint'].max_pulse_us, 2000)
+            review['maximum_us'] = 2015
+            path.write_text(json.dumps(data))
+            revised, config = load_desktop_config(path, self.defaults, self.timing)
+            self.assertEqual(revised['base_joint'].max_pulse_us, 2000)
+            self.assertEqual(config['desktop_joint_ranges'].ignored, [0])
+            self.assertTrue(all(config[key] for key in FLAGS))
+            review['maximum_us'] = 3000
+            path.write_text(json.dumps(data))
+            with self.assertRaisesRegex(ValueError, 'software envelope'):
+                load_desktop_config(path, self.defaults, self.timing)
+
     def advance_cradle(self):
         old_position = list(self.hardware.commanded)
         old_velocity = [0.0] * 6
@@ -510,6 +614,7 @@ class DesktopTests(unittest.TestCase):
 
     def test_cartesian_fk_and_quantized_ik_match_cad(self):
         geometry = Geometry(self.cad_geometry())
+        self.assertEqual(geometry.position([1500]*6), geometry.position([1500]*5 + [2500]))
         for pulses, expected in (([1500]*6, (.3366974, -.016, .1614401)),
                                  ([1700, 1400, 1600, 1600, 1400, 1400], (.2987183, -.1169258, .1431903))):
             self.assertLess(math.dist(geometry.position(pulses), expected), 1e-6)
@@ -649,7 +754,7 @@ class DesktopTests(unittest.TestCase):
         latest = [1450, 1460, 1520, 1520, 1450, 1480]
         self.send('vr_target', latest, clutch=clutch)
         self.arm.tick(self.now)
-        self.assertEqual(self.route.accepted, latest)
+        self.assertEqual(self.route.accepted, [*latest[:5], seed[5]])
         self.assertLess(self.hardware.commanded[0], 0)
         self.assertLess(abs(self.hardware.commanded[0]), 50*.05)
         self.send('vr_hold')
@@ -663,6 +768,108 @@ class DesktopTests(unittest.TestCase):
             self.send('vr_begin', seed)
         self.send('vr_begin', self.route.pulses(held))
         self.assertNotEqual(self.route.vr_clutch, clutch)
+
+    def test_absolute_gripper_moves_without_clutch_and_expires_independently(self):
+        joints, config = load_desktop_config(self.template, self.defaults, self.timing,
+                                             physical_ranges=False, mock_gripper=True)
+        self.hardware = ServoHardware(joints, self.timing)
+        self.arm = ArmLifecycle(joints, self.hardware, config)
+        self.route = DesktopPwm(self.arm, 'epoch')
+        self.hardware.pulse_limits = self.route.bounds
+        self.route.open_session(self.token)
+        self.ready()
+        cradle = [1500]*5 + [2500]
+        self.assertEqual(self.route.pulses(self.hardware.commanded), cradle)
+        self.assertEqual(self.route.cradle, cradle)
+        self.send('enable', owner_kind='vr')
+
+        def control(action, grip=0, pulse=2000, delta=None):
+            self.now += .03
+            permit = self.route.issue(self.now)['stream_window']
+            self.send(action, delta, authorization=permit, clutch=grip,
+                      gripper_active=True, gripper_us=pulse)
+            self.arm.tick(self.now)
+
+        with self.assertRaisesRegex(ValueError, 'in-range'):
+            control('vr_gripper', pulse=2600)
+        for _ in range(10):
+            control('vr_gripper')
+        commanded = self.route.pulses(self.hardware.commanded)
+        self.assertLess(commanded[5], 2500)
+        self.assertEqual(commanded[:5], cradle[:5])
+        control('vr_stream', grip=1, delta=[0]*6)
+        control('vr_stream', grip=1, delta=[60, 0, 0, 0, 0, 650])
+        control('vr_stream_hold', grip=1)
+        spatial_hold = self.route.pulses(self.hardware.commanded)
+        for _ in range(12):
+            control('vr_gripper')
+        commanded = self.route.pulses(self.hardware.commanded)
+        self.assertEqual(commanded[:5], spatial_hold[:5])
+        self.assertLess(commanded[5], spatial_hold[5])
+        self.now = self.route.gripper_until + .001
+        self.send('heartbeat')
+        self.arm.tick(self.now)
+        self.assertEqual(self.route.pulses(self.hardware.commanded), commanded)
+        self.assertTrue(self.hardware.outputs_enabled)
+        self.send('return_cradle', return_confirmed=True)
+        self.advance_cradle()
+        self.assertEqual(self.route.pulses(self.hardware.commanded), cradle)
+
+    def test_gripper_calibration_updates_cradle_without_affecting_wrist_review(self):
+        data = json.loads(self.template.read_text())
+        data.update({key: True for key in FLAGS})
+        for entry in data['joints']:
+            entry['verified'] = True
+        data['commissioning_sha256'] = commissioning_fingerprint(data)
+        data['joint_electrical'] = {'5': dict(minimum_us=1500, maximum_us=2500, source='Mock test fixture', verified=True)}
+        data['vr_motion'] = {'profile': 'current', 'joint_limits': [[50, 100]]*4 + [[100, 200], [50, 100]]}
+        rates = [(50, 100)]*6
+        data['vr_motion']['review_sha256'] = load_vr_profile(data, rates)['review_sha256']
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / 'desktop_pwm.json'
+            path.write_text(json.dumps(data))
+            joints, config = load_desktop_config(path, self.defaults, self.timing)
+            self.hardware = ServoHardware(joints, self.timing)
+            self.arm = ArmLifecycle(joints, self.hardware, config)
+            self.route = DesktopPwm(self.arm, 'epoch')
+            self.hardware.pulse_limits = self.route.bounds
+            self.route.open_session(self.token)
+            self.ready()
+            self.send('enable')
+            with self.assertRaisesRegex(ValueError, 'channel 5'):
+                self.route.validate([1500]*5 + [2500])
+            self.send('cal_begin', channel=5, clearance=True)
+            self.send('cal_min', channel=5, clearance=True)
+            # Simulate the settled observation after the supervised steps.
+            opened = [1500]*5 + [2500]
+            self.hardware.write(self.route._angles(opened))
+            self.arm.hold_stream()
+            self.route.accepted = opened
+            self.send('cal_max', channel=5, clearance=True)
+            self.send('cal_save_open', channel=5, clearance=True)
+            self.assertEqual(self.route.cradle, opened)
+            self.assertEqual(self.route.pulses(self.hardware.commanded), opened)
+            self.assertEqual(self.route.bounds[4], PULSE_BOUNDS[4])
+            saved, config = load_desktop_config(path, self.defaults, self.timing)
+            self.assertEqual(list(saved.values())[5].reference_us, 2500)
+            self.assertEqual(config['profiles']['PARK'], [0]*5+[1000])
+            self.assertTrue(all(config[key] for key in FLAGS))
+            self.assertTrue(config['vr_profile']['approved'])
+
+    def test_wrist_roll_candidate_changes_only_ch4_stream_dynamics(self):
+        self.arm.config['vr_profile'] = dict(name='current', approved=True,
+                                             limits=[(50, 100)]*4 + [(100, 200), (50, 100)])
+        self.ready()
+        self.send('enable', owner_kind='vr')
+        self.stream(1, [0]*6)
+        for _ in range(30):
+            self.stream(1, [200, 0, 0, 0, 200, 0])
+            self.arm.tick(self.now)
+        velocity = self.arm._stream.velocity
+        self.assertAlmostEqual(velocity[0], 50)
+        self.assertAlmostEqual(velocity[4], 100)
+        self.assertEqual(self.arm._stream.acceleration, [100]*4 + [200, 100])
+        self.assertEqual(self.route.bounds[4], PULSE_BOUNDS[4])
 
     def test_vr_input_watchdog_holds_even_during_command_heartbeats(self):
         self.ready()
