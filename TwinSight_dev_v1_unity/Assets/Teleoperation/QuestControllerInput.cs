@@ -15,6 +15,8 @@ namespace TwinSight.Teleoperation
         public InputHelpers.Button stopButton = InputHelpers.Button.SecondaryButton;
         public InputHelpers.Button modeButton = InputHelpers.Button.PrimaryButton;
         public InputHelpers.Button viewButton = InputHelpers.Button.SecondaryButton;
+        public InputHelpers.Button armClutchButton = InputHelpers.Button.Grip;
+        public bool requireLiveArmPose;
         public override string SourceLabel => DesktopActive ? "DESKTOP SIMULATION INPUT" : "Quest controllers";
         bool previousEnable, previousStop, previousMode, previousView, previousRecenter;
         bool xrObserved;
@@ -39,11 +41,22 @@ namespace TwinSight.Teleoperation
                 headTracked = ReadHeadTracking(head), leftTracked = Tracked(left), rightTracked = Tracked(right),
                 rightPose = rightController ? new Pose(rightController.position, rightController.rotation) : Pose.identity
             };
-            left.TryGetFeatureValue(CommonUsages.primary2DAxis, out frame.moveStick);
+            bool stickAvailable = left.TryGetFeatureValue(CommonUsages.primary2DAxis, out frame.moveStick);
             right.TryGetFeatureValue(CommonUsages.primary2DAxis, out frame.turnStick);
-            left.TryGetFeatureValue(CommonUsages.gripButton, out frame.baseClutch);
-            right.TryGetFeatureValue(CommonUsages.gripButton, out frame.armClutch);
-            right.TryGetFeatureValue(CommonUsages.trigger, out frame.gripper);
+            bool chassisGripAvailable = left.TryGetFeatureValue(CommonUsages.gripButton, out frame.baseClutch);
+            frame.chassisInputsValid = stickAvailable && chassisGripAvailable;
+            bool clutchAvailable = TryReadButton(right, armClutchButton, out frame.armClutch);
+            bool triggerAvailable = right.TryGetFeatureValue(CommonUsages.trigger, out frame.gripper);
+            frame.armInputsValid = clutchAvailable && triggerAvailable;
+            if (requireLiveArmPose)
+            {
+                var parent = rightController ? rightController.parent : null;
+                bool positionAvailable = right.TryGetFeatureValue(CommonUsages.devicePosition, out Vector3 position);
+                bool rotationAvailable = right.TryGetFeatureValue(CommonUsages.deviceRotation, out Quaternion rotation);
+                frame.armInputsValid &= parent && positionAvailable && rotationAvailable;
+                if (frame.armInputsValid)
+                    frame.rightPose = new Pose(parent.TransformPoint(position), parent.rotation * rotation);
+            }
             frame.moveStick = Deadzone(frame.moveStick);
             frame.turnStick = Deadzone(frame.turnStick);
             frame.enable = Edge(Pressed(left, enableButton), ref previousEnable);
@@ -111,15 +124,18 @@ namespace TwinSight.Teleoperation
         Vector2 Deadzone(Vector2 value) => value.magnitude < stickDeadzone ? Vector2.zero : Vector2.ClampMagnitude(value, 1);
         static bool Tracked(UnityEngine.XR.InputDevice device) => device.isValid && device.TryGetFeatureValue(CommonUsages.isTracked, out bool value) && value;
         static bool Edge(bool value, ref bool previous) { bool result = value && !previous; previous = value; return result; }
-        static bool Pressed(UnityEngine.XR.InputDevice device, InputHelpers.Button button)
+        static bool Pressed(UnityEngine.XR.InputDevice device, InputHelpers.Button button) =>
+            TryReadButton(device, button, out bool pressed) && pressed;
+
+        static bool TryReadButton(UnityEngine.XR.InputDevice device, InputHelpers.Button button, out bool pressed)
         {
             switch (button)
             {
-                case InputHelpers.Button.PrimaryButton: return device.TryGetFeatureValue(CommonUsages.primaryButton, out bool a) && a;
-                case InputHelpers.Button.SecondaryButton: return device.TryGetFeatureValue(CommonUsages.secondaryButton, out bool b) && b;
-                case InputHelpers.Button.Grip: return device.TryGetFeatureValue(CommonUsages.gripButton, out bool g) && g;
-                case InputHelpers.Button.Trigger: return device.TryGetFeatureValue(CommonUsages.triggerButton, out bool t) && t;
-                default: return false;
+                case InputHelpers.Button.PrimaryButton: return device.TryGetFeatureValue(CommonUsages.primaryButton, out pressed);
+                case InputHelpers.Button.SecondaryButton: return device.TryGetFeatureValue(CommonUsages.secondaryButton, out pressed);
+                case InputHelpers.Button.Grip: return device.TryGetFeatureValue(CommonUsages.gripButton, out pressed);
+                case InputHelpers.Button.Trigger: return device.TryGetFeatureValue(CommonUsages.triggerButton, out pressed);
+                default: pressed = false; return false;
             }
         }
 

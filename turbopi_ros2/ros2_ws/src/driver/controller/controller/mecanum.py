@@ -9,7 +9,7 @@ from .base_guard import BaseCommandGuard
 from ros_robot_controller_msgs.msg import MotorSpeedControl, MotorsSpeedControl  
 
 class MecanumChassis(Node):
-    def __init__(self, wheelbase=0.1368, track_width=0.1410, wheel_diameter=0.065, max_linear_speed=1.0, max_angular_speed=1.0):
+    def __init__(self, wheelbase=0.1368, track_width=0.1410, wheel_diameter=0.065, max_linear_speed=1.0, max_angular_speed=1.0, supervised=False):
         super().__init__('mecanum_chassis')
 
         # 麦克纳姆轮的物理参数
@@ -26,6 +26,11 @@ class MecanumChassis(Node):
                      float(self.declare_parameter('max_yaw_rad_s', 1.0).value)),
             acceleration=(float(self.declare_parameter('linear_acceleration_m_s2', 0.5).value),) * 2 +
                          (float(self.declare_parameter('yaw_acceleration_rad_s2', 1.0).value),))
+        if supervised:
+            # The mobile demo feeds this same guard and mixer in-process. Public velocity/enable
+            # topics and the legacy motor output are intentionally not created in this mode.
+            self.guard = BaseCommandGuard(maximum=(.075, .01, .01), acceleration=(.25, .25, .5))
+            return
         self.create_subscription(TwistStamped, '/base/cmd_vel_stamped', self.stamped_command, 1)
         # Compatibility is an explicit commissioning choice, never a parallel default bypass.
         if self.declare_parameter('accept_legacy_cmd_vel', False).value:

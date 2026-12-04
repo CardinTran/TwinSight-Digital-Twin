@@ -6,14 +6,20 @@ import uuid
 from .lifecycle import State
 from .desktop_config import PULSE_BOUNDS
 from .cartesian import CartesianCommands
+from .subsystem_modes import Mode, SubsystemModes
+from .taught_poses import TaughtPoses
 
 
 class DesktopPwm:
-    def __init__(self, lifecycle, epoch):
+    def __init__(self, lifecycle, epoch, chassis=None, pose_path=None, mobile=None):
         self.lifecycle = lifecycle
         self.epoch = epoch
+        self.subsystems = SubsystemModes(chassis, mobile)
         self.joints = tuple(lifecycle.joints.values())
         self.owner = ''
+        self.owner_kind = ''
+        self.vr_clutch = 0
+        self.vr_until = 0.0
         self.session = ''
         self.sequence = 0
         self.retired = set()
@@ -46,6 +52,7 @@ class DesktopPwm:
         self.return_stops = []
         self._configure_return(lifecycle.config.get('desktop_return_path'))
         self.cartesian = CartesianCommands(self, lifecycle.config.get('desktop_cartesian'))
+        self.taught = TaughtPoses(self, pose_path)
 
     def _configure_return(self, path):
         if path is None:
@@ -77,6 +84,10 @@ class DesktopPwm:
             return 'Return already in progress'
         if self.cartesian.moving:
             return 'Wait for the Cartesian move or stop and hold'
+        if self.taught.moving:
+            return 'Wait for taught pose playback or stop and hold'
+        if self.vr_clutch:
+            return 'Release the VR grip before returning'
         if not self.lifecycle.hardware.estimate_valid:
             return 'Commanded position is unknown'
         if not self.lifecycle.settled_at(self._angles(self.accepted)):
@@ -118,6 +129,9 @@ class DesktopPwm:
             return
         if self.return_index + 1 == len(self.return_stops):
             self.return_state = 'reached'
+            if self.owner_kind == 'vr':
+                self.lifecycle.request('disable', now)
+                self.clear_owner()
         else:
             self.return_index += 1
             self._command_return_stop(now, age)
@@ -138,8 +152,73 @@ class DesktopPwm:
         if self.return_state == 'returning':
             self.return_state = 'interrupted'
         self.owner = ''
+        self.owner_kind = ''
+        self.vr_clutch = 0
         self.accepted = []
         self.cartesian.clear()
+        self.taught.interrupted()
+        if not self.activation_session:
+            self.subsystems.arm_held()
+
+    def arm_held_for_drive(self):
+        return (not self.owner and not self.activation_session and
+                (self.lifecycle.state == State.READY and self.lifecycle.hardware.estimate_valid
+                 or self.lifecycle.state in (State.UNKNOWN, State.PARKED, State.POWER_OFF)
+                 and not self.lifecycle.hardware.outputs_enabled))
+
+    def all_hold(self, now):
+        self.subsystems.hold_drive()
+        if self.lifecycle.state == State.TELEOPERATION:
+            self.lifecycle.request('disable', now)
+        elif self.activation_session or self.lifecycle.state in self.lifecycle.MOVING:
+            self.lifecycle.stop('Subsystem hold interrupted arm initialization or motion')
+        self.activation_session = ''
+        self.clear_owner()
+        self.invalidate_grants()
+
+    def _vr_hold(self):
+        if self.vr_clutch:
+            self.lifecycle.hold_stream()
+            self.accepted = self.pulses(self.lifecycle.hardware.commanded)
+        self.vr_clutch = 0
+
+    def expire_vr(self, now):
+        if self.vr_clutch and now >= self.vr_until:
+            self._vr_hold()
+            self.last_result = 'VR input expired; held last commanded PWM'
+
+    def _vr_command(self, action, packet, now, age):
+        if self.owner_kind != 'vr' or not self.owner or self.owner != self.session:
+            raise ValueError('VR streaming requires explicit VR session ownership')
+        if self.return_state == 'returning' or self.cartesian.moving or self.taught.moving:
+            raise ValueError('Finish or stop the active motion before using the VR grip')
+        if action == 'vr_hold':
+            self._vr_hold()
+            self.lifecycle.renew_command(now, age)
+            return
+        if action == 'vr_begin':
+            seed = packet.get('pulse_us')
+            self.validate(seed)
+            if (self.vr_clutch or not self.lifecycle.settled_at(self._angles(self.accepted)) or
+                    seed != self.pulses(self.lifecycle.hardware.commanded)):
+                raise ValueError('VR grip requires the latest settled commanded reference')
+            self.vr_clutch = packet['sequence']
+            self.return_state = 'idle'
+            self.lifecycle.renew_command(now, age)
+        else:
+            clutch = packet.get('clutch')
+            if not self.vr_clutch or type(clutch) is not int or clutch != self.vr_clutch:
+                raise ValueError('VR target has no current grip reference')
+            pulses = packet.get('pulse_us')
+            try:
+                self.validate(pulses)
+                self.lifecycle.command(self.lifecycle.names, self._angles(pulses), now, age)
+            except (ValueError, TypeError):
+                if self.lifecycle.state == State.TELEOPERATION:
+                    self._vr_hold()
+                raise
+            self.accepted = list(pulses)
+        self.vr_until = now - age + min(.24, self.lifecycle.config['command_timeout_sec'])
 
     def invalidate_grants(self):
         self.grants.clear()
@@ -147,7 +226,7 @@ class DesktopPwm:
     def open_session(self, session):
         if session == self.session:
             return
-        if self.owner or self.activation_session:
+        if self.owner or self.activation_session or self.subsystems.drive_owner:
             raise ValueError('another desktop session is active')
         if session in self.retired or len(self.retired) >= 1024:
             raise ValueError('old desktop session or session limit reached')
@@ -203,7 +282,22 @@ class DesktopPwm:
             self.clear_owner()
         if self.owner and self.lifecycle.teleop_expired(now):
             raise ValueError('desktop command watchdog expired; wait for hold and explicitly enable')
-        if action == 'activate':
+        self.expire_vr(now)
+        if action == 'all_hold':
+            self.all_hold(now)
+        elif action == 'drive_enable':
+            if self.subsystems.mobile:
+                if packet.get('supported') is not True:
+                    raise ValueError('Confirm the arm is physically supported in its cradle before driving')
+                if self.lifecycle.hardware.outputs_enabled and (
+                        self.pulses(self.lifecycle.hardware.commanded) != self.cradle):
+                    raise ValueError('Return the arm to its configured cradle and support it before driving')
+            self.subsystems.enable_drive(session, now, self.arm_held_for_drive())
+            self.invalidate_grants()
+        elif action == 'drive_target':
+            self.subsystems.drive(session, packet.get('chassis_velocity'), now, age)
+        elif action == 'activate':
+            self.subsystems.require_arm()
             if self.lifecycle.state not in (State.UNKNOWN, State.PARKED, State.POWER_OFF):
                 raise ValueError('supported activation requires UNKNOWN or PARKED')
             if packet.get('supported') is not True:
@@ -214,17 +308,24 @@ class DesktopPwm:
             self.lifecycle.request('initialize', now)
             self.activation_session = session
             self.activation_until = now + self.lifecycle.config['operator_timeout_sec']
+            self.subsystems.arm_enabled()
             self.invalidate_grants()
         elif action == 'enable':
+            self.subsystems.require_arm()
             if self.owner or self.lifecycle.state != State.READY:
                 raise ValueError('desktop PWM enable requires an unowned READY arm')
             if not self.lifecycle.hardware.estimate_valid:
                 raise ValueError('desktop PWM enable requires valid commanded position feedback')
             current = self.pulses(self.lifecycle.hardware.commanded)
             self.validate(current)
+            owner_kind = packet.get('owner_kind', 'desktop') or 'desktop'
+            if owner_kind not in ('desktop', 'vr'):
+                raise ValueError('Unknown desktop owner kind')
             self.lifecycle.request('enable', now)
             self.owner = session
+            self.owner_kind = owner_kind
             self.activation_session = ''
+            self.subsystems.arm_enabled()
             self.accepted = current
             self.return_state = 'idle'
             self.invalidate_grants()
@@ -239,9 +340,15 @@ class DesktopPwm:
                 raise ValueError('desktop heartbeat has no active control or initialization')
         elif action == 'return_cradle':
             self.start_return(session, seq, packet.get('return_confirmed'), now, age)
+        elif action in ('vr_begin', 'vr_target', 'vr_hold'):
+            self._vr_command(action, packet, now, age)
+        elif action in ('teach_pose', 'play_pose'):
+            self.taught.command(action, packet, now, age)
         elif action in ('cartesian_preview', 'cartesian_execute'):
-            if self.owner != session or self.lifecycle.state != State.TELEOPERATION:
+            if self.owner_kind != 'desktop' or self.owner != session or self.lifecycle.state != State.TELEOPERATION:
                 raise ValueError('Cartesian control requires explicit desktop ownership')
+            if self.taught.moving:
+                raise ValueError('Stop or complete taught pose playback first')
             if action == 'cartesian_preview':
                 self.cartesian.preview(packet, now)
             else:
@@ -249,12 +356,14 @@ class DesktopPwm:
                 if self.cartesian.moving:
                     self.return_state = 'idle'
         elif action == 'target':
-            if self.owner != session or self.lifecycle.state != State.TELEOPERATION:
+            if self.owner_kind != 'desktop' or self.owner != session or self.lifecycle.state != State.TELEOPERATION:
                 raise ValueError('desktop PWM target has no active ownership')
             if self.return_state == 'returning':
                 raise ValueError('Stop or disable the cradle return before changing targets')
             if self.cartesian.moving:
                 raise ValueError('Stop or complete the Cartesian move before changing targets')
+            if self.taught.moving:
+                raise ValueError('Stop or complete taught pose playback before changing targets')
             pulses = packet.get('pulse_us')
             try:
                 self.validate(pulses)
@@ -268,6 +377,8 @@ class DesktopPwm:
             self.accepted = list(pulses)
             self.return_state = 'idle'
             self.cartesian.clear()
+        elif action == 'combined':
+            raise ValueError('COMBINED is reserved and disabled')
         else:
             raise ValueError('unknown desktop PWM action')
         if action != 'heartbeat':
@@ -285,6 +396,8 @@ class DesktopPwm:
             leg_progress = trajectory.progress if trajectory is not None else 1.0
             progress = (self.return_index + leg_progress) / len(self.return_stops)
         return dict(protocol_version=2, connection_session=self.session, owner=self.owner, minimum_us=[lo for lo, _ in self.bounds],
+                    subsystems=self.subsystems.snapshot(),
+                    vr_supported=True, owner_kind=self.owner_kind, vr_clutch=self.vr_clutch, vr_sequence=self.sequence,
                     maximum_us=[hi for _, hi in self.bounds], accepted_us=self.accepted,
                     reference_us=self.cradle,
                     cradle_return_supported=True, cradle_return_state=self.return_state,
@@ -293,4 +406,4 @@ class DesktopPwm:
                     cradle_return_step=self.return_index + 1, cradle_return_steps=len(self.return_waypoints) + 1,
                     commanded_us=self.pulses(snapshot['commanded']) if snapshot['commanded_valid'] else [],
                     estimated_us=self.pulses(snapshot['estimated']) if snapshot['estimated_valid'] and snapshot['commanded_valid'] else [],
-                    cartesian=self.cartesian.snapshot(snapshot), result=self.last_result)
+                    cartesian=self.cartesian.snapshot(snapshot), taught_poses=self.taught.snapshot(), result=self.last_result)

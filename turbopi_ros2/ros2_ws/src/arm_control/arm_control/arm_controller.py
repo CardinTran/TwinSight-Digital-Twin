@@ -2,6 +2,7 @@
 
 import json
 import math
+import os
 from pathlib import Path
 import time
 import uuid
@@ -34,6 +35,8 @@ class ArmController(Node):
         super().__init__("arm_controller", namespace="/arm")
         self.hardware = None
         self.pca_lock = None
+        self.wheel_gate = None
+        self.mobile = None
         self.controller_epoch = str(uuid.uuid4())
         self.status_sequence = 0
         try:
@@ -57,6 +60,9 @@ class ArmController(Node):
         timing = PwmTiming(settings["pwm_frequency_hz"], settings["oscillator_hz"])
         share = Path(get_package_share_directory("arm_control"))
         desktop = self.declare_parameter("desktop_pwm", False, ParameterDescriptor(read_only=True)).value
+        mobile_key = os.environ.get('TWINSIGHT_MOBILE_KEY')
+        if mobile_key and not (desktop and self.mode == 'real'):
+            raise ValueError('The supervised mobile bridge requires real desktop PWM mode')
         lifecycle_path = self.declare_parameter("lifecycle_path", "", ParameterDescriptor(read_only=True)).value
         desktop_path = self.declare_parameter("desktop_config_path", "", ParameterDescriptor(read_only=True)).value
         default_profile = share/"config"/"arm_lifecycle.simulation.json"
@@ -77,11 +83,29 @@ class ArmController(Node):
         if self.mode == "real":
             from .pca9685_driver import acquire_pca_lock
             self.pca_lock = acquire_pca_lock(settings["i2c_bus"], settings["i2c_address"])
+            if desktop:
+                from ros_robot_controller.wheel_interlock import WheelGate, unfenced_motor_processes
+                self.wheel_gate = WheelGate()
+                writers = unfenced_motor_processes()
+                if writers or not self.wheel_gate.acquire(arm=True):
+                    raise RuntimeError(f'Wheel hold unconfirmed (unfenced UART PIDs: {writers}). Stop the chassis and use the updated motor receiver or stop its owning service.')
+                self.last_wheel_audit = float('-inf')
         self.hardware = ServoHardware(joints, timing, mock=self.mode == "mock",
                                       bus_id=settings["i2c_bus"], address=settings["i2c_address"])
         self.base_stop = self.create_client(Trigger, "/base/stop")
         self.lifecycle = ArmLifecycle(joints, self.hardware, config, stop_base=None if desktop else self._stop_base)
-        self.desktop = DesktopPwm(self.lifecycle, self.controller_epoch) if desktop else None
+        chassis = None
+        if desktop and self.mode == 'mock':
+            from controller.base_guard import BaseCommandGuard
+            chassis = BaseCommandGuard()
+        if mobile_key:
+            from .mobile_chassis import MobileChassis
+            self.mobile = MobileChassis(self, self.wheel_gate, mobile_key)
+            chassis = self.mobile.guard
+        pose_path = Path(self.desktop_path).with_name('taught_poses.json') if desktop and self.mode == 'real' else None
+        self.desktop = DesktopPwm(self.lifecycle, self.controller_epoch, chassis=chassis,
+                                  pose_path=pose_path, mobile=self.mobile) if desktop else None
+        self.last_subsystem_tick = time.monotonic()
         if self.desktop:
             self.hardware.pulse_limits = self.desktop.bounds
             self.create_subscription(String, "pwm_commands", self._desktop_command, 1)
@@ -160,7 +184,10 @@ class ArmController(Node):
 
     def _desktop_command(self, message):
         try:
-            self.desktop.receive(json.loads(message.data), time.monotonic(), self._prepare_desktop_activation)
+            packet = json.loads(message.data)
+            if self.wheel_gate and isinstance(packet, dict) and packet.get('action') in ('activate', 'enable'):
+                self._audit_wheel_gate(force=True)
+            self.desktop.receive(packet, time.monotonic(), self._prepare_desktop_activation)
         except (ValueError, HardwareError) as exc:
             self.desktop.last_result = str(exc)
             self._warn(exc)
@@ -200,6 +227,10 @@ class ArmController(Node):
         try:
             if self.desktop and action in ("enable", "initialize"):
                 raise ValueError("Desktop PWM mode requires an authorized desktop session for activation")
+            if self.desktop and action in ('home', 'park', 'shutdown', 'confirm_parked', 'confirm_support'):
+                self.desktop.subsystems.require_arm()
+                if action in ('home', 'park') and self.desktop.subsystems.mode.value != 'ARM_ONLY':
+                    raise ValueError('Arm movement requires ARM_ONLY permission')
             if self.desktop and self.mode == "real":
                 if action in ("home", "park", "shutdown"):
                     raise ValueError("Desktop return trajectories are unavailable until a safe physical path is commissioned")
@@ -231,6 +262,7 @@ class ArmController(Node):
     def _stop(self, request, response):
         self.lifecycle.stop()
         if self.desktop:
+            self.desktop.subsystems.hold_drive('stopped by operator')
             self.desktop.invalidate_grants()
             self.desktop.clear_owner()
             self.desktop.activation_session = ''
@@ -319,7 +351,22 @@ class ArmController(Node):
             ("operation","operation_id","progress","command_complete","physical_arrival_verified","state")})))
 
     def _tick(self):
-        self.lifecycle.tick(time.monotonic())
+        now = time.monotonic()
+        if self.wheel_gate:
+            try:
+                self._audit_wheel_gate()
+            except ValueError as exc:
+                if self.lifecycle.state != State.FAULT:
+                    self.lifecycle.fault('WHEEL_INTERLOCK', str(exc))
+                    self._warn(exc)
+        if self.desktop and self.lifecycle.state == State.TELEOPERATION:
+            self.desktop.expire_vr(now)
+        self.lifecycle.tick(now)
+        if self.desktop:
+            self.desktop.subsystems.tick(now, now-self.last_subsystem_tick, self.desktop.arm_held_for_drive())
+            if self.mobile:
+                self.mobile.publish(self.desktop.subsystems.mode.value == 'DRIVE_ONLY')
+        self.last_subsystem_tick = now
         snapshot = self.lifecycle.snapshot()
         message = JointState()
         message.header.stamp = self.wall_clock.now().to_msg()
@@ -331,13 +378,35 @@ class ArmController(Node):
 
     def close(self):
         try:
+            if self.mobile:
+                self.mobile.close()
+                self.mobile = None
+        finally:
+            self._close_hardware()
+
+    def _close_hardware(self):
+        try:
             if self.hardware:
                 # Preserve last PWM on exit.
                 self.hardware.close()
         finally:
-            if self.pca_lock:
-                self.pca_lock.close()
-                self.pca_lock = None
+            try:
+                if self.pca_lock:
+                    self.pca_lock.close()
+                    self.pca_lock = None
+            finally:
+                if self.wheel_gate:
+                    self.wheel_gate.close()
+                    self.wheel_gate = None
+
+    def _audit_wheel_gate(self, force=False):
+        from ros_robot_controller.wheel_interlock import unfenced_motor_processes
+        now = time.monotonic()
+        if not force and now-self.last_wheel_audit < .4:
+            return
+        self.last_wheel_audit = now
+        if unfenced_motor_processes():
+            raise ValueError('Unfenced UART motor process detected; hold arm and stop the legacy motor launch')
 
 
 def main(args=None):

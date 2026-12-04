@@ -12,6 +12,7 @@ cp "$ROOT/scripts/demo/"*.sh "$ROOT/scripts/demo/inside.py" "$STAGE/demo/"
 cp -R "$ROOT/scripts/demo/examples/." "$STAGE/demo/examples/"
 cp -R "$ROOT/turbopi_ros2/ros2_ws/src/arm_control" "$STAGE/packages/"
 cp -R "$ROOT/turbopi_ros2/ros2_ws/src/driver/controller" "$STAGE/packages/"
+cp -R "$ROOT/turbopi_ros2/ros2_ws/src/driver/ros_robot_controller" "$STAGE/packages/"
 cp -R "$ROOT/turbopi_ros2/ros2_ws/src/ROS-TCP-Endpoint" "$STAGE/packages/"
 # No Unity, Git history, unrelated packages, or dependency downloads.
 tar --exclude='._*' --exclude='.AppleDouble' --exclude='__MACOSX' -czf "$STAGE/payload.tgz" -C "$STAGE" packages demo
@@ -35,7 +36,7 @@ source /opt/ros/humble/setup.bash
 cd /home/ubuntu/ros2_ws
 backup=/home/ubuntu/twinsight-demo-backup/$(date +%Y%m%d-%H%M%S)
 mkdir -p "$backup" src
-for package in arm_control controller ros_tcp_endpoint; do
+for package in arm_control controller ros_robot_controller ros_tcp_endpoint; do
   old=$(colcon list --base-paths src | awk -v p="$package" '\''$1==p {print $2}'\'')
   [[ $(echo "$old" | sed "/^$/d" | wc -l) -le 1 ]] || { echo "Duplicate package $package"; exit 1; }
   case "$package" in ros_tcp_endpoint) incoming=ROS-TCP-Endpoint;; *) incoming=$package;; esac
@@ -46,9 +47,9 @@ for package in arm_control controller ros_tcp_endpoint; do
     cp -a "$backup/$incoming/config/." "$dest/config/"
   fi
 done
-colcon build --packages-select arm_control controller ros_tcp_endpoint --symlink-install
+colcon build --packages-select arm_control controller ros_robot_controller ros_tcp_endpoint --symlink-install
 source install/setup.bash
-python3 -c "import rclpy, yaml; import arm_control.arm_controller; import controller.base_guard; import ros_tcp_endpoint"
+python3 -c "import rclpy, yaml; import arm_control.arm_controller; import controller.base_guard; import ros_robot_controller.wheel_interlock; import ros_tcp_endpoint"
 echo "Build complete. Existing source backed up at $backup"
 '
 # Adopt existing package calibration only on the very first demo deployment.

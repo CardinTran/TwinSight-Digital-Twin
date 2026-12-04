@@ -1,0 +1,298 @@
+using System;
+using System.IO;
+using System.Linq;
+using TwinSight.Teleoperation;
+using Unity.Robotics.ROSTCPConnector;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+using Object = UnityEngine.Object;
+
+public static class CreateArmVrTeleoperation
+{
+    public const string ScenePath = "Assets/Scenes/ArmVRTeleoperation.unity";
+    const string RigScene = "Assets/Scenes/MinimalTeleop.unity";
+    static readonly string[] Captions = { "LOCAL SIM", "ROS MOCK", "REAL", "Connect", "Disconnect",
+        "Enable Arm", "All Hold", "Stop & Hold", "Return to Cradle", "Reset Fault", "Confirm supported cradle",
+        "Drive Mode", "Next saved pose", "Play selected pose" };
+
+    [MenuItem("TwinSight/Play VR arm teleoperation")]
+    public static void Play()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode ||
+            !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        EditorApplication.ExecuteMenuItem("Window/General/Game");
+        EditorApplication.EnterPlaymode();
+    }
+
+    // Build from the version-controlled rig and CAD assets. Existing scenes are only read.
+    public static void Create()
+    {
+        if (File.Exists(ScenePath)) throw new InvalidOperationException("VR arm scene already exists.");
+        if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        var source = EditorSceneManager.OpenScene(RigScene, OpenSceneMode.Single);
+        var sourceRig = source.GetRootGameObjects().Single(root => root.name == "XR Origin (XR Rig)");
+        var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+        SceneManager.SetActiveScene(scene);
+        var rig = Object.Instantiate(sourceRig);
+        rig.name = sourceRig.name;
+        if (rig.scene != scene) SceneManager.MoveGameObjectToScene(rig, scene);
+        EditorSceneManager.CloseScene(source, true);
+        var head = rig.GetComponentInChildren<Camera>(true);
+        var left = NamedChild(rig.transform, "Left Controller");
+        var right = NamedChild(rig.transform, "Right Controller");
+        var legacyHud = rig.GetComponentsInChildren<Transform>(true).FirstOrDefault(item => item.name == "Minimal floating HUD");
+        if (legacyHud) Object.DestroyImmediate(legacyHud.gameObject);
+        head.tag = "MainCamera";
+        head.nearClipPlane = .04f;
+        head.clearFlags = CameraClearFlags.SolidColor;
+        head.backgroundColor = new Color(.12f, .16f, .22f);
+        foreach (var component in rig.GetComponentsInChildren<MonoBehaviour>(true))
+        {
+            if (!component) continue;
+            var name = component.GetType().Name;
+            if (name.StartsWith("AR", StringComparison.Ordinal) || name.Contains("Locomotion") ||
+                name.EndsWith("Interactor", StringComparison.Ordinal) || name.Contains("MoveProvider") ||
+                name.Contains("TurnProvider") || name.Contains("Teleportation") || name.Contains("LineVisual"))
+                Object.DestroyImmediate(component);
+        }
+        var main = new GameObject("Direct joint VR arm");
+        var vr = main.AddComponent<ArmVrTeleoperation>();
+        vr.headset = head;
+        vr.input = main.AddComponent<QuestControllerInput>();
+        vr.input.allowDesktopInput = false;
+        vr.input.requireLiveArmPose = true;
+        vr.input.rightController = right;
+        var shared = main.AddComponent<ArmIntegrationDesktop>();
+        shared.vrInterface = true;
+        vr.ros = shared;
+        var connector = (GameObject)PrefabUtility.InstantiatePrefab(Resources.Load<GameObject>("ROSConnectionPrefab"), scene);
+        connector.name = "ROS-TCP (explicit connect only)";
+        shared.connection = connector.GetComponent<ROSConnection>();
+        shared.connection.ConnectOnStart = false;
+        shared.connection.RosIPAddress = shared.robotIp = "192.168.149.1";
+        shared.connection.RosPort = shared.tcpPort = 10000;
+        shared.connection.ShowHud = false;
+        var serialized = new SerializedObject(shared.connection);
+        serialized.FindProperty("listenForTFMessages").boolValue = false;
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/RoboticArmCAD/ArmIntegrationTwin.prefab");
+        var twin = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
+        twin.transform.position = new Vector3(-.38f, .89f, 1.4f);
+        vr.twin = shared.twin = twin.GetComponent<ArmTwinPulseView>();
+
+        var floor = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/ArmWorkspace/WorkspaceFloor.mat");
+        var blue = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/ArmWorkspace/ArmPreviewBlue.mat");
+        var amber = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/ArmWorkspace/ArmTargetAmber.mat");
+        Primitive("Floor", PrimitiveType.Cube, Vector3.down * .06f, new Vector3(5, .1f, 5), floor);
+        Primitive("Arm work stand", PrimitiveType.Cube, new Vector3(-.38f, .445f, 1.5f), new Vector3(.93f, .89f, .88f), floor);
+        Axis(vr.twin.RobotBase, Vector3.forward, "X forward", new Color(1, .45f, .36f), amber);
+        Axis(vr.twin.RobotBase, Vector3.left, "Y left", new Color(.5f, 1, .54f), blue);
+        Axis(vr.twin.RobotBase, Vector3.up, "Z up", new Color(.46f, .72f, 1), blue);
+        vr.tcpMarker = Primitive("Estimated TCP", PrimitiveType.Sphere, Vector3.zero, Vector3.one*.024f, amber).transform;
+        var tcpLabel = new GameObject("TCP").AddComponent<TextMesh>();
+        tcpLabel.transform.SetParent(vr.tcpMarker, false);
+        tcpLabel.transform.localPosition = Vector3.up * .9f;
+        tcpLabel.characterSize = 1.1f;
+        tcpLabel.fontSize = 42;
+        tcpLabel.text = "TCP";
+        vr.tcpMarker.gameObject.SetActive(false);
+        ControllerMark(left, "Left tracking marker", floor);
+        ControllerMark(right, "Right tracking marker", blue);
+        vr.pointer = new GameObject("Right panel pointer").AddComponent<LineRenderer>();
+        vr.pointer.useWorldSpace = true;
+        vr.pointer.positionCount = 2;
+        vr.pointer.startWidth = vr.pointer.endWidth = .003f;
+        vr.pointer.sharedMaterial = blue;
+        vr.pointer.enabled = false;
+        Light directional = new GameObject("Key light").AddComponent<Light>();
+        directional.type = LightType.Directional;
+        directional.intensity = 2.1f;
+        directional.transform.rotation = Quaternion.Euler(48, -32, 0);
+        Panel(vr);
+        EditorSceneManager.SaveScene(scene, ScenePath);
+        Validate();
+        Debug.Log("ARM_VR_SCENE_CREATED");
+    }
+
+    static Transform NamedChild(Transform parent, string name) =>
+        parent.GetComponentsInChildren<Transform>(true).Single(item => item.name == name);
+
+    static GameObject Primitive(string name, PrimitiveType type, Vector3 position, Vector3 scale, Material material)
+    {
+        GameObject item = GameObject.CreatePrimitive(type);
+        item.name = name;
+        item.transform.SetPositionAndRotation(position, Quaternion.identity);
+        item.transform.localScale = scale;
+        Object.DestroyImmediate(item.GetComponent<Collider>());
+        if (material) item.GetComponent<Renderer>().sharedMaterial = material;
+        return item;
+    }
+
+    static void ControllerMark(Transform parent, string name, Material material)
+    {
+        var marker = Primitive(name, PrimitiveType.Sphere, Vector3.zero, Vector3.one, material);
+        marker.transform.SetParent(parent, false);
+        marker.transform.localScale = Vector3.one * .045f;
+    }
+
+    static void Axis(Transform robot, Vector3 direction, string title, Color color, Material material)
+    {
+        var axis = Primitive(title, PrimitiveType.Cube, Vector3.zero, Vector3.one, material);
+        axis.transform.SetParent(robot, false);
+        axis.transform.localPosition = direction * .075f;
+        axis.transform.localRotation = Quaternion.FromToRotation(Vector3.up, direction);
+        axis.transform.localScale = new Vector3(.007f, .15f, .007f);
+        var text = new GameObject(title + " label").AddComponent<TextMesh>();
+        text.text = title;
+        text.color = color;
+        text.fontSize = 44;
+        text.characterSize = .045f;
+        text.transform.SetParent(robot, false);
+        text.transform.localPosition = direction * .17f + Vector3.up * .01f;
+    }
+
+    static void Panel(ArmVrTeleoperation vr)
+    {
+        var panel = new GameObject("VR status and controls", typeof(RectTransform), typeof(Canvas), typeof(Image));
+        var rect = panel.GetComponent<RectTransform>();
+        rect.sizeDelta = new Vector2(760, 800);
+        rect.position = new Vector3(.49f, 1.46f, 1.58f);
+        rect.localScale = Vector3.one*.00113f;
+        var canvas = panel.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.WorldSpace;
+        canvas.worldCamera = vr.headset;
+        panel.GetComponent<Image>().color = new Color(.035f, .07f, .105f, .96f);
+        vr.hud = Label(rect, new Vector2(0, 133), new Vector2(708, 484), 30, TextAnchor.UpperLeft);
+        vr.hud.text = "TwinSight VR · Select mode";
+        vr.buttons = new Button[Captions.Length];
+        for (int i = 0; i < Captions.Length; i++)
+        {
+            var item = new GameObject(Captions[i], typeof(RectTransform), typeof(Image), typeof(Button));
+            var buttonRect = item.GetComponent<RectTransform>();
+            buttonRect.SetParent(rect, false);
+            buttonRect.anchoredPosition = new Vector2((i % 3 - 1) * 240, -116 - i/3 * 64);
+            buttonRect.sizeDelta = new Vector2(228, 55);
+            var image = item.GetComponent<Image>();
+            image.color = i == (int)ArmVrTeleoperation.Action.Stop ?
+                new Color(.52f, .19f, .2f) : new Color(.16f, .32f, .43f);
+            var button = item.GetComponent<Button>();
+            button.targetGraphic = image;
+            vr.buttons[i] = button;
+            Label(buttonRect, Vector2.zero, buttonRect.sizeDelta, 23, TextAnchor.MiddleCenter).text = Captions[i];
+        }
+    }
+
+    static Text Label(RectTransform parent, Vector2 position, Vector2 size, int fontSize, TextAnchor alignment)
+    {
+        var text = new GameObject("Label", typeof(RectTransform), typeof(Text)).GetComponent<Text>();
+        text.rectTransform.SetParent(parent, false);
+        text.rectTransform.sizeDelta = size;
+        text.rectTransform.anchoredPosition = position;
+        text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        text.fontSize = fontSize;
+        text.color = Color.white;
+        text.alignment = alignment;
+        text.raycastTarget = false;
+        return text;
+    }
+
+    [MenuItem("TwinSight/Validate VR arm teleoperation")]
+    public static void Validate()
+    {
+        var scene = SceneManager.GetSceneByPath(ScenePath);
+        if (!scene.isLoaded) scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
+        var roots = scene.GetRootGameObjects();
+        var vr = roots.SelectMany(root => root.GetComponentsInChildren<ArmVrTeleoperation>(true)).Single();
+        if (!vr.input.rightController || !vr.headset || vr.input.allowDesktopInput || !vr.input.requireLiveArmPose || !vr.ros.vrInterface ||
+            vr.ros.connection.ConnectOnStart ||
+            (vr.buttons.Length != Captions.Length && vr.buttons.Length != (int)ArmVrTeleoperation.Action.NextPose &&
+             vr.buttons.Length != (int)ArmVrTeleoperation.Action.ChassisEnable) ||
+            !ArmForwardKinematics.TryExtract(vr.twin, out _, out _))
+            throw new InvalidOperationException("VR arm scene wiring is invalid.");
+        if (roots.SelectMany(root => root.GetComponentsInChildren<MonoBehaviour>(true)).Any(
+            script => script is MinimalTeleop || script is QuestArmTeleop || script is RosRobotTransport))
+            throw new InvalidOperationException("Conflicting ROS movement component in arm-only scene.");
+        foreach (var item in roots.SelectMany(root => root.GetComponentsInChildren<Transform>(true)))
+        {
+            if (item.name == "Minimal floating HUD") throw new InvalidOperationException("A legacy HUD was copied from the XR source.");
+            if (GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(item.gameObject) != 0)
+                throw new InvalidOperationException("Missing script on " + item.name);
+        }
+        ValidateMapping();
+        var modes = new ArmVrSubsystemModes();
+        if (modes.Enable(VrSubsystemMode.COMBINED, true, true) ||
+            !modes.Enable(VrSubsystemMode.ARM_ONLY, true, true) ||
+            modes.Enable(VrSubsystemMode.DRIVE_ONLY, true, true))
+            throw new InvalidOperationException("Local mode manager accepted concurrent movement.");
+        modes.Hold();
+        if (modes.Enable(VrSubsystemMode.DRIVE_ONLY, false, true) ||
+            !modes.Enable(VrSubsystemMode.DRIVE_ONLY, true, true))
+            throw new InvalidOperationException("Local drive did not require a confirmed arm hold.");
+        modes.TrackDrive(Vector3.right, .02f);
+        modes.Hold();
+        if (modes.ChassisVelocity != Vector3.zero || modes.Mode != VrSubsystemMode.ALL_HOLD)
+            throw new InvalidOperationException("Local stop failed to zero chassis motion.");
+        Debug.Log("ARM_VR_SUBSYSTEM_MODES_VALIDATED");
+        Debug.Log("ARM_VR_SCENE_VALIDATED");
+    }
+
+    static void ValidateMapping()
+    {
+        var min = new double[] { 1000, 1000, 1500, 1500, 1000, 1000 };
+        var max = new double[] { 2000, 1500, 2000, 2000, 2000, 1500 };
+        var source = new double[] { 1500, 1250, 1720, 1730, 1500, 1290 };
+        var map = new ArmVrJointMapping();
+        var settings = new ArmVrJointSettings();
+        var pulses = new double[6];
+        if (!map.Capture(Pose.identity, Quaternion.identity, .6f, source) ||
+            !map.Sample(Pose.identity, .6f, settings, min, max, .02f, pulses) || !pulses.SequenceEqual(source))
+            throw new InvalidOperationException("Grip engagement moved a joint or gripper.");
+        var small = new Pose(Vector3.one*.001f, Quaternion.Euler(.2f, 0, .2f));
+        if (!map.Sample(small, .61f, settings, min, max, .02f, pulses) || !pulses.SequenceEqual(source))
+            throw new InvalidOperationException("VR dead zone failed.");
+        var gesture = new Pose(new Vector3(.04f, .05f, .03f), Quaternion.Euler(14, 0, 12));
+        map.Sample(gesture, .8f, settings, min, max, .02f, pulses);
+        if (pulses.Where((p, i) => p <= source[i]).Any() || pulses[0] >= 1505)
+            throw new InvalidOperationException("Translation, relative wrist or smoothed trigger mapping failed.");
+        map.Release();
+        if (map.Sample(gesture, .8f, settings, min, max, .02f, pulses))
+            throw new InvalidOperationException("Released grip still generated motion.");
+        map.Capture(gesture, Quaternion.identity, .8f, source);
+        map.Sample(gesture, .8f, settings, min, max, .02f, pulses);
+        if (!pulses.SequenceEqual(source)) throw new InvalidOperationException("Recenter did not preserve the commanded reference.");
+        var jump = new Pose(Vector3.one*2, Quaternion.identity);
+        if (map.Sample(jump, 1, settings, min, max, .02f, pulses) || map.Captured ||
+            map.Capture(Pose.identity, Quaternion.identity, float.NaN, source))
+            throw new InvalidOperationException("Rejected tracking sample retained a reference.");
+        settings.translationGain.x = -10000;
+        settings.smoothingSeconds = 0;
+        var narrow = (double[])min.Clone();
+        narrow[0] = 1492;
+        map.Capture(Pose.identity, Quaternion.identity, 0, source);
+        map.Sample(gesture, 1, settings, narrow, max, .02f, pulses);
+        if (pulses[0] != narrow[0] || pulses[5] > max[5])
+            throw new InvalidOperationException("Signed or bounded servo mapping failed.");
+        var simulation = new ArmVrSimulation(min, max);
+        simulation.SetTarget(source);
+        simulation.Tick(.05f);
+        if (!simulation.Commanded.All(value => value == 1500))
+            throw new InvalidOperationException("Local simulation moved on startup.");
+        simulation.Enable();
+        simulation.SetTarget(source);
+        for (int i = 0; i < 120; i++) simulation.Tick(.02f);
+        simulation.Hold();
+        var held = (double[])simulation.Commanded.Clone();
+        for (int i = 0; i < 30; i++) simulation.Tick(.02f);
+        if (!held.SequenceEqual(simulation.Commanded) || held.All(value => value == 1500))
+            throw new InvalidOperationException("Local simulation hold failed.");
+        simulation.Return();
+        for (int i = 0; i < 1000 && simulation.Returning; i++) simulation.Tick(.02f);
+        if (simulation.Enabled || simulation.Commanded.Any(value => Math.Abs(value-1500) > .0001))
+            throw new InvalidOperationException("Local cradle did not settle and disable.");
+        Debug.Log("ARM_VR_MAPPING_AND_SIMULATION_VALIDATED");
+    }
+}

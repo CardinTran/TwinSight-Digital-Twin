@@ -45,7 +45,7 @@ def owned(record):
         return False
 
 
-def launch(key, command, mode):
+def launch(key, command, mode, extra_env=None):
     records = registry()
     previous = records.get(key, {})
     if owned(previous):
@@ -54,7 +54,7 @@ def launch(key, command, mode):
     token = str(uuid.uuid4())
     with (HERE / (key + '.log')).open('ab') as log:
         proc = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=log, stderr=log,
-                                start_new_session=True, env=dict(os.environ, TWINSIGHT_DEMO_OWNER=token))
+                                start_new_session=True, env=dict(os.environ, TWINSIGHT_DEMO_OWNER=token, **(extra_env or {})))
     records[key] = dict(pid=proc.pid, token=token, mode=mode, digest=digest())
     REGISTRY.write_text(json.dumps(records))
     print('Started', key, 'PID', proc.pid, 'log:', HERE / (key + '.log'))
@@ -205,12 +205,42 @@ def start_base(ros, mode):
             raise RuntimeError('Expected exactly one motor publisher and one UART subscriber, with no duplicate motor process in the container')
 
 
-def start(ros, mode, arm_only=False, desktop=False):
+def start(ros, mode, arm_only=False, desktop=False, mobile=False):
     # Mode cannot silently switch while any owned process is running.
     if any(owned(r) and r['mode'] != mode for r in registry().values()):
         raise RuntimeError('Run stop.sh before changing real/mock mode')
-    if arm_only:
+    mobile_env = {}
+    if mobile:
+        if not (mode == 'real' and desktop and arm_only):
+            raise RuntimeError('Mobile demo requires real desktop PWM')
+        if motor_processes() or '/ros_robot_controller' in ros.nodes() or any(
+                owned(registry().get(key, {})) for key in ('arm', 'base', 'motor')):
+            raise RuntimeError('Stop previous arm, base and UART processes through their owners before run-mobile')
+        if ros.wait(lambda: ros.arm is not None, .5):
+            raise RuntimeError('Stop the existing arm controller before run-mobile')
+        from std_msgs.msg import String
+        from ros_robot_controller.wheel_interlock import WheelLink, MOBILE_ACK
+        import secrets
+        key = secrets.token_hex(32)
+        mobile_env = {'TWINSIGHT_MOBILE_KEY': key}
+        link = WheelLink(key)
+        acknowledged = False
+        def verify_zero(msg):
+            nonlocal acknowledged
+            try:
+                acknowledged = link.receive('ack', msg.data)
+            except ValueError:
+                pass
+        subscription = ros.node.create_subscription(String, MOBILE_ACK, verify_zero, 1)
+        launch('motor', ['ros2', 'run', 'ros_robot_controller', 'ros_robot_controller'], mode, mobile_env)
+        if not ros.wait(lambda: acknowledged, 8):
+            terminate('motor')
+            raise RuntimeError('No authenticated commanded-zero acknowledgement; see motor.log')
+        ros.node.destroy_subscription(subscription)
+    elif arm_only:
         print('ARM-only: immobilize the chassis. Existing motor services are left under their current owner.')
+        if desktop and mode == 'real' and any(name == '/base/stop' for name, _ in ros.node.get_service_names_and_types()):
+            ros.call('/base/stop', required=False)
     else:
         start_base(ros, mode)
     command = arm_command(mode)
@@ -222,8 +252,11 @@ def start(ros, mode, arm_only=False, desktop=False):
             if not path.is_file():
                 raise RuntimeError('Run desktop.sh migrate before starting real desktop control')
             command.append('desktop_config_path:=' + str(path))
-    if not ros.wait(lambda: ros.arm is not None, 1): launch('arm', command, mode)
+    if not ros.wait(lambda: ros.arm is not None, 1): launch('arm', command, mode, mobile_env)
     if not ros.wait(lambda: ros.arm is not None, 8):
+        if mobile:
+            terminate('arm')
+            terminate('motor')
         if arm_only: raise RuntimeError('Arm controller unavailable; inspect arm.log')
         print('ARM BLOCKED: no lifecycle status; inspect arm.log. Independent DRIVE remains available.')
     else:
@@ -366,7 +399,17 @@ def check():
     if arm_error or problems: raise RuntimeError('Arm checks incomplete; independent wheel startup remains available')
 
 
-def stop(ros, arm_only=False):
+def stop(ros, arm_only=False, mobile=False):
+    if mobile:
+        requested = time.monotonic()
+        arm_ok = ros.call('/arm/stop', required=False)
+        if not arm_ok or not ros.wait(lambda: ros.arm_at >= requested and
+                bool((ros.arm.get('pwm') or {}).get('subsystems', {}).get('hold_confirmed')), 4):
+            raise RuntimeError('Commanded wheel zero not confirmed; watchdog path retained. Use physical cutoff if needed.')
+        for key in ('endpoint', 'arm', 'motor'):
+            terminate(key)
+        print('Mobile demo stopped; support the arm before removing servo power.')
+        return
     if arm_only:
         arm_ok = ros.call('/arm/stop', required=False)
         for key in ('endpoint', 'arm'): terminate(key)
@@ -388,6 +431,7 @@ def main():
     parser.add_argument('--mock', action='store_true')
     parser.add_argument('--arm-only', action='store_true', help='Operate the arm and endpoint without a base controller')
     parser.add_argument('--desktop-pwm', action='store_true')
+    parser.add_argument('--mobile', action='store_true')
     parser.add_argument('--joint')
     parser.add_argument('--pulse-us', type=float)
     parser.add_argument('--min-us', type=float)
@@ -403,9 +447,9 @@ def main():
             with (HERE / 'start.lock').open('a') as lock:
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 if opts.action == 'start':
-                    start(ros, 'mock' if opts.mock else 'real', opts.arm_only, opts.desktop_pwm)
+                    start(ros, 'mock' if opts.mock else 'real', opts.arm_only, opts.desktop_pwm, opts.mobile)
                 else:
-                    stop(ros, opts.arm_only)
+                    stop(ros, opts.arm_only, opts.mobile)
         elif opts.action == 'ready': ready(ros, opts.arm_only)
         elif opts.action == 'status': status(ros)
     finally: ros.close()

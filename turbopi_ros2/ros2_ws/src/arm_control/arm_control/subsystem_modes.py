@@ -1,0 +1,86 @@
+"""Exclusive robot-side supervisor. Does not own or publish to a hardware driver."""
+from enum import Enum
+
+
+class Mode(str, Enum):
+    ALL_HOLD = 'ALL_HOLD'
+    ARM_ONLY = 'ARM_ONLY'
+    DRIVE_ONLY = 'DRIVE_ONLY'
+    COMBINED = 'COMBINED'
+
+
+class SubsystemModes:
+    def __init__(self, chassis=None, mobile=None):
+        self.mode = Mode.ALL_HOLD
+        self.chassis = chassis
+        self.mobile = mobile
+        self.drive_owner = ''
+
+    def require_arm(self):
+        if self.mode == Mode.DRIVE_ONLY or (self.mobile and not self.mobile.confirm_hold()):
+            raise ValueError('Stop the chassis and confirm ALL_HOLD before enabling the arm')
+
+    def arm_enabled(self):
+        self.require_arm()
+        self.mode = Mode.ARM_ONLY
+
+    def arm_held(self):
+        if self.mode == Mode.ARM_ONLY:
+            self.mode = Mode.ALL_HOLD
+
+    def enable_drive(self, owner, now, arm_held):
+        if self.chassis is None:
+            raise ValueError('Physical chassis drive is disabled in this deployment')
+        if self.mode != Mode.ALL_HOLD or not arm_held:
+            raise ValueError('Stop the arm and confirm ALL_HOLD before enabling the chassis')
+        if self.chassis.enabled or any(self.chassis.velocity):
+            raise ValueError('Chassis zero/disabled state is not confirmed')
+        if self.mobile:
+            self.mobile.start_drive()
+        self.chassis.enable(True, now, now)
+        self.drive_owner = owner
+        self.mode = Mode.DRIVE_ONLY
+
+    def drive(self, owner, values, now, age):
+        if self.mode != Mode.DRIVE_ONLY or owner != self.drive_owner:
+            raise ValueError('Chassis target requires explicit DRIVE_ONLY ownership')
+        if not isinstance(values, list) or any(type(value) not in (float, int) for value in values):
+            self.hold_drive('stopped invalid-command')
+            raise ValueError('Chassis target must contain numeric velocities')
+        if self.mobile and (len(values) != 3 or values[1:] != [0, 0]):
+            self.hold_drive('stopped: mobile demo permits forward/backward only')
+            raise ValueError('Only forward/backward chassis motion is enabled')
+        # The authorization grant uses the Pi's monotonic timer. The guard gets
+        # that same clock for its source, receive and enable-boundary checks.
+        try:
+            self.chassis.command(values, now, now, now-age)
+        except (ValueError, TypeError, OverflowError):
+            self.hold_drive('stopped invalid-command')
+            raise ValueError('Chassis target rejected by base guard') from None
+
+    def hold_drive(self, reason='stopped supervisor hold'):
+        if self.chassis is not None:
+            self.chassis.stop(reason)
+        self.drive_owner = ''
+        if self.mode == Mode.DRIVE_ONLY:
+            self.mode = Mode.ALL_HOLD
+
+    def tick(self, now, dt, arm_held):
+        if self.mode != Mode.DRIVE_ONLY:
+            if self.mobile:
+                self.mobile.confirm_hold()
+            return
+        if not arm_held or (self.mobile and not self.mobile.fresh()):
+            self.hold_drive('stopped: arm hold or wheel acknowledgement unavailable')
+            return
+        self.chassis.tick(now, dt)
+        if not self.chassis.enabled:
+            self.hold_drive(self.chassis.status)
+
+    def snapshot(self):
+        return dict(mode=self.mode.value, drive_available=self.chassis is not None,
+                    hold_confirmed=self.mode == Mode.ALL_HOLD and (not self.mobile or self.mobile.gate.mode == 'arm'),
+                    drive_confirmed=not self.mobile or (self.mobile.fresh() and self.mobile.zero),
+                    drive_owner=self.drive_owner,
+                    chassis_state=self.chassis.status if self.chassis else 'inhibited (real drive unavailable)',
+                    chassis_velocity=self.chassis.velocity if self.chassis else (0.0, 0.0, 0.0))

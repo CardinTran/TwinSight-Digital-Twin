@@ -43,6 +43,13 @@ case "$action" in
     [[ "$mode" == mock ]] && options+=(--mock)
     inside start "${options[@]}"
     ;;
+  run-mobile)
+    [[ "$mode" == real ]] || { echo 'Use desktop.sh run mock for simulated driving' >&2; exit 2; }
+    inside start --arm-only --desktop-pwm --mobile
+    ;;
+  stop-mobile)
+    inside stop --mobile
+    ;;
   stop)
     inside stop --arm-only
     ;;
@@ -54,5 +61,5 @@ case "$action" in
     fi
     docker exec -it -e ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-0}" "$CONTAINER" bash -c 'set -e; source /opt/ros/humble/setup.bash; source "$1/install/setup.bash"; shift; exec ros2 launch arm_control arm.launch.py "$@"' demo "$WORKSPACE" "${args[@]}"
     ;;
-  *) echo 'Usage: desktop.sh migrate|validate|audit|commission|run|stop|start [real|mock]' >&2; exit 2;;
+  *) echo 'Usage: desktop.sh migrate|validate|audit|commission|run|stop|start|run-mobile|stop-mobile [real|mock]' >&2; exit 2;;
 esac

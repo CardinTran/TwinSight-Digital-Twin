@@ -313,6 +313,17 @@ class ArmLifecycle:
     def teleop_expired(self, now):
         return self.last_command_at is None or now-self.last_command_at >= self.config['command_timeout_sec']
 
+    def hold_stream(self):
+        """Cancel the current streaming target without releasing PWM or renewing its lease."""
+        if self.state != State.TELEOPERATION or self._stream is None or self.trajectory is not None:
+            raise ValueError('Streaming hold requires a live streaming controller')
+        held = list(self.hardware.commanded)
+        self._stream.position = held
+        self._stream.velocity = [0.0] * len(held)
+        self._stream.retarget(held)
+        self.requested = held
+        self.hardware.hold()
+
     def move_setpoint(self, target, now, age, maximum_velocity):
         """Run one smooth leg under the active teleoperation lease."""
         self._time(now)

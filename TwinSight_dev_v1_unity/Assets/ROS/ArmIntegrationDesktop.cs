@@ -17,6 +17,10 @@ public sealed partial class ArmIntegrationDesktop : MonoBehaviour
         public string cradle_return_state, cradle_return_block;
         public int cradle_return_step, cradle_return_steps;
         public float cradle_return_progress;
+        public bool vr_supported;
+        public long vr_clutch, vr_sequence;
+        public ArmVrSubsystemStatus subsystems;
+        public TaughtPoseStatus taught_poses;
         public CartesianStatus cartesian;
     }
     [Serializable] public class ArmStatus : LifecycleSnapshot
@@ -38,6 +42,10 @@ public sealed partial class ArmIntegrationDesktop : MonoBehaviour
         public float[] target_m;
         public string geometry, preview_token;
         public bool clearance;
+        public string owner_kind;
+        public long clutch;
+        public float[] chassis_velocity;
+        public string pose_name;
     }
 
     public ROSConnection connection;
@@ -69,7 +77,7 @@ public sealed partial class ArmIntegrationDesktop : MonoBehaviour
     double Now => Time.realtimeSinceStartupAsDouble;
     bool Link => connection.HasConnectionThread && !connection.HasConnectionError;
     bool StatusReceiving => statusTiming.Fresh(Link, Now);
-    bool Fresh => StatusReceiving && session != null && status?.pwm?.protocol_version == 2 && status.pwm.connection_session == session;
+    bool Fresh => StatusReceiving && ModeMatches && session != null && status?.pwm?.protocol_version == 2 && status.pwm.connection_session == session;
     bool HasGrant => Fresh && grant != null && Now - grantReceived < .15;
     bool Owned => Fresh && status.motion_enabled && enableRequested && status.pwm?.owner == session;
     bool Waiting => pendingUntil > 0;
@@ -103,6 +111,7 @@ public sealed partial class ArmIntegrationDesktop : MonoBehaviour
             }
             status = value;
             SyncCommandedPose(Fresh);
+            SyncTaughtPose();
             UpdateCartesianFeedback();
             if (target == null && Owned && seededFeedback)
             {
@@ -182,7 +191,7 @@ public sealed partial class ArmIntegrationDesktop : MonoBehaviour
         }
         linkObserved = link;
         statusWasFresh = Fresh;
-        if (StatusReceiving && !Fresh && session != null && status.pwm?.protocol_version == 2 && Now >= nextHello)
+        if (StatusReceiving && ModeMatches && !Fresh && session != null && status.pwm?.protocol_version == 2 && Now >= nextHello)
         {
             nextHello = Now + .4;
             var hello = new PwmPacket { action = "connect", epoch = status.controller_epoch, session = session };
@@ -200,6 +209,7 @@ public sealed partial class ArmIntegrationDesktop : MonoBehaviour
         if (cartesianReply != 0 && Now >= cartesianReplyDeadline)
             InvalidateCartesian("No Cartesian acknowledgement. Check controller status and preview again.");
         if (!HasGrant) return;
+        if (vrInterface && SendVrSubsystem()) return;
         if (enableRequested && !enableSent && status.state == "READY")
         {
             initializing = false;
@@ -210,6 +220,8 @@ public sealed partial class ArmIntegrationDesktop : MonoBehaviour
             Send("heartbeat");
         else if (Owned && target != null)
         {
+            if (vrInterface && SendVrInput()) return;
+            if (SendTaughtPose()) return;
             if (SendQueuedCartesian()) return;
             if (returnQueued)
             {
@@ -268,6 +280,17 @@ public sealed partial class ArmIntegrationDesktop : MonoBehaviour
         }
         packet.preview_token = previewToken;
         packet.clearance = cartesianClearance;
+        if (action == "teach_pose" || action == "play_pose")
+        {
+            packet.pose_name = queuedPoseName;
+            packet.clearance = taughtClearance;
+        }
+        if (vrInterface)
+        {
+            packet.owner_kind = "vr";
+            packet.clutch = vrExpected;
+            if (action == "drive_target") packet.chassis_velocity = driveTarget;
+        }
         connection.Publish("/arm/pwm_commands", new StringMsg(JsonUtility.ToJson(packet)));
         return true;
     }
@@ -320,6 +343,9 @@ public sealed partial class ArmIntegrationDesktop : MonoBehaviour
         generation++;
         grant = null;
         target = pendingTarget = null;
+        ResetVrInput();
+        ClearTaughtQueue();
+        completedPoseSequence = 0;
         returnQueued = returnConfirmed = false;
         InvalidateCartesian();
         returnSequence = completedReturnSequence = 0;
@@ -348,7 +374,7 @@ public sealed partial class ArmIntegrationDesktop : MonoBehaviour
 
     void OnApplicationFocus(bool focused)
     {
-        if (!focused && connection && (enableRequested || initializing)) StopMotion(true);
+        if (!focused && connection && (enableRequested || initializing)) StopMotion(!vrInterface || initializing);
     }
 
     void OnDisable()
@@ -356,12 +382,12 @@ public sealed partial class ArmIntegrationDesktop : MonoBehaviour
         InvalidateCartesian();
         if (ghost) Destroy(ghost.gameObject);
         if (ghostMaterial) Destroy(ghostMaterial);
-        if (connection && (enableRequested || initializing)) StopMotion(true);
+        if (connection && (enableRequested || initializing)) StopMotion(!vrInterface || initializing);
     }
 
     void OnApplicationPause(bool paused)
     {
-        if (paused && connection && (enableRequested || initializing)) StopMotion(true);
+        if (paused && connection && (enableRequested || initializing)) StopMotion(!vrInterface || initializing);
     }
 
     void Connect()
@@ -410,7 +436,7 @@ public sealed partial class ArmIntegrationDesktop : MonoBehaviour
 
     void OnGUI()
     {
-        if (!connection) return;
+        if (!connection || vrInterface) return;
         PrepareStyles();
         var oldMatrix = GUI.matrix;
         float scale = Mathf.Clamp(Mathf.Min(Screen.width / 1030f, Screen.height / 560f), .65f, 1.25f);
@@ -442,7 +468,11 @@ public sealed partial class ArmIntegrationDesktop : MonoBehaviour
 
         scroll = GUILayout.BeginScrollView(scroll, GUIStyle.none, GUI.skin.verticalScrollbar);
         if (showCartesian) DrawCartesian();
-        else for (int i = 0; i < Labels.Length; i++) DrawServo(i, pwm, panel.width >= 455);
+        else
+        {
+            for (int i = 0; i < Labels.Length; i++) DrawServo(i, pwm, panel.width >= 455);
+            DrawTeachPoses(pwm);
+        }
         GUILayout.EndScrollView();
 
         DrawActions(pwm);
@@ -647,7 +677,7 @@ public sealed partial class ArmIntegrationDesktop : MonoBehaviour
             for (int i = 0; i < staged.Length; i++) stagedChanges |= staged[i] != target[i];
         GUILayout.BeginHorizontal();
         GUI.enabled = !showCartesian && Owned && seededFeedback && !Returning && !ReturnPending &&
-            !CartesianBusy && stagedChanges && Valid(staged) && pendingTarget == null;
+            !CartesianBusy && !TaughtBusy && stagedChanges && Valid(staged) && pendingTarget == null;
         var old = GUI.backgroundColor;
         GUI.backgroundColor = Accent;
         if (GUILayout.Button("Apply pulses", GUILayout.Height(28)))

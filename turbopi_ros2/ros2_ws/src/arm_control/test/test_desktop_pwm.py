@@ -16,6 +16,7 @@ from arm_control.desktop_pwm import DesktopPwm
 from arm_control.hardware import ServoHardware
 from arm_control.lifecycle import ArmLifecycle, State, load_lifecycle_config
 from arm_control.pca9685_driver import PwmTiming
+from arm_control.taught_poses import TaughtPoses
 
 
 class DesktopTests(unittest.TestCase):
@@ -556,3 +557,207 @@ class DesktopTests(unittest.TestCase):
         self.assertEqual(self.hardware.commanded, last)
         self.assertEqual(self.arm.state, State.READY)
         self.assertEqual(self.route.snapshot(self.arm.snapshot())['owner'], '')
+
+    def test_vr_replaces_latest_target_and_holds_on_grip_release(self):
+        self.ready()
+        self.send('enable', owner_kind='vr')
+        seed = [1500] * 6
+        requested = [1600, 1400, 1600, 1600, 1600, 1400]
+        with self.assertRaisesRegex(ValueError, 'no current grip'):
+            self.send('vr_target', requested, clutch=1)
+        with self.assertRaisesRegex(ValueError, 'no active ownership'):
+            self.send('target', requested)
+        self.send('vr_begin', seed)
+        clutch = self.route.vr_clutch
+        self.assertEqual(self.route.snapshot(self.arm.snapshot())['commanded_us'], seed)
+        self.send('vr_target', requested, clutch=clutch)
+        latest = [1450, 1460, 1520, 1520, 1450, 1480]
+        self.send('vr_target', latest, clutch=clutch)
+        self.arm.tick(self.now)
+        self.assertEqual(self.route.accepted, latest)
+        self.assertLess(self.hardware.commanded[0], 0)
+        self.assertLess(abs(self.hardware.commanded[0]), 50*.05)
+        self.send('vr_hold')
+        held = list(self.hardware.commanded)
+        self.arm.tick(self.now+.02)
+        self.assertEqual(held, self.hardware.commanded)
+        self.assertTrue(self.hardware.outputs_enabled)
+        with self.assertRaisesRegex(ValueError, 'no current grip'):
+            self.send('vr_target', requested, clutch=clutch)
+        with self.assertRaisesRegex(ValueError, 'latest settled'):
+            self.send('vr_begin', seed)
+        self.send('vr_begin', self.route.pulses(held))
+        self.assertNotEqual(self.route.vr_clutch, clutch)
+
+    def test_vr_input_watchdog_holds_even_during_command_heartbeats(self):
+        self.ready()
+        self.send('enable', owner_kind='vr')
+        self.send('vr_begin', [1500] * 6)
+        clutch = self.route.vr_clutch
+        self.send('vr_target', [1600, 1500, 1500, 1500, 1500, 1500], clutch=clutch)
+        self.arm.tick(self.now)
+        for _ in range(16):
+            self.send('heartbeat')
+            self.arm.tick(self.now)
+        held = list(self.hardware.commanded)
+        self.assertEqual(self.route.vr_clutch, 0)
+        self.send('heartbeat')
+        self.arm.tick(self.now)
+        self.assertEqual(self.hardware.commanded, held)
+        self.assertEqual(self.arm.state, State.TELEOPERATION)
+        self.arm.tick(self.now+.55)
+        self.assertEqual(self.arm.state, State.READY)
+        self.assertEqual(self.hardware.commanded, held)
+
+    def test_vr_ownership_bounds_and_cradle_reenable(self):
+        self.ready()
+        self.send('enable')
+        with self.assertRaisesRegex(ValueError, 'explicit VR session'):
+            self.send('vr_begin', [1500] * 6)
+        self.arm.request('disable', self.now)
+        self.route.snapshot(self.arm.snapshot())
+        self.send('enable', owner_kind='vr')
+        with self.assertRaisesRegex(ValueError, 'session mismatch'):
+            self.send('vr_begin', [1500] * 6, token='b' * 32)
+        self.send('vr_begin', [1500] * 6)
+        with self.assertRaisesRegex(ValueError, 'Release the VR grip'):
+            self.send('return_cradle')
+        with self.assertRaisesRegex(ValueError, 'channel 1'):
+            self.send('vr_target', [1500, 1550, 1500, 1500, 1500, 1500], clutch=self.route.vr_clutch)
+        self.assertEqual(self.route.vr_clutch, 0)
+        self.assertEqual(self.route.pulses(self.hardware.commanded), [1500] * 6)
+        self.send('return_cradle')
+        for _ in range(100):
+            self.send('heartbeat')
+            self.arm.tick(self.now)
+            snapshot = self.route.snapshot(self.arm.snapshot())
+            if snapshot['cradle_return_state'] == 'reached':
+                break
+        self.assertEqual(self.arm.state, State.READY)
+        self.assertEqual(snapshot['owner'], '')
+        self.assertTrue(self.hardware.outputs_enabled)
+
+    def test_supervisor_requires_hold_between_arm_and_chassis(self):
+        # Use the real chassis guard implementation without importing a ROS node.
+        from controller.base_guard import BaseCommandGuard
+        self.route.subsystems.chassis = BaseCommandGuard()
+        self.ready()
+        self.send('enable', owner_kind='vr')
+        self.send('vr_begin', [1500] * 6)
+        self.send('vr_target', [1600, 1450, 1550, 1550, 1450, 1450], clutch=self.route.vr_clutch)
+        self.arm.tick(self.now)
+        held = list(self.hardware.commanded)
+        with self.assertRaisesRegex(ValueError, 'confirm ALL_HOLD'):
+            self.send('drive_enable')
+        self.send('all_hold')
+        self.arm.tick(self.now)
+        self.assertEqual(self.arm.state, State.READY)
+        self.assertEqual(self.hardware.commanded, held)
+        self.assertTrue(self.hardware.outputs_enabled)
+        self.assertEqual(self.route.snapshot(self.arm.snapshot())['subsystems']['mode'], 'ALL_HOLD')
+        self.send('drive_enable')
+        self.send('drive_target', chassis_velocity=[.1, -.05, 0])
+        supervisor = self.route.subsystems
+        supervisor.tick(self.now, .02, self.route.arm_held_for_drive())
+        self.assertGreater(supervisor.chassis.velocity[0], 0)
+        with self.assertRaisesRegex(ValueError, 'Stop the chassis'):
+            self.send('enable', owner_kind='vr')
+        with self.assertRaisesRegex(ValueError, 'another desktop session'):
+            self.route.open_session('b' * 32)
+        self.send('all_hold')
+        self.assertEqual(supervisor.chassis.velocity, (0., 0., 0.))
+        self.assertEqual(self.hardware.commanded, held)
+        self.send('enable')
+        self.assertEqual(supervisor.snapshot()['mode'], 'ARM_ONLY')
+
+    def test_supervisor_mock_drive_watchdog_and_real_default(self):
+        from controller.base_guard import BaseCommandGuard
+        with self.assertRaisesRegex(ValueError, 'Physical chassis drive is disabled'):
+            self.send('drive_enable')
+        with self.assertRaisesRegex(ValueError, 'reserved and disabled'):
+            self.send('combined')
+        self.route.subsystems.chassis = BaseCommandGuard()
+        self.send('drive_enable')
+        self.send('drive_target', chassis_velocity=[.1, 0, 0])
+        self.route.subsystems.tick(self.now + .55, .02, self.route.arm_held_for_drive())
+        self.assertEqual(self.route.subsystems.snapshot()['mode'], 'ALL_HOLD')
+        with self.assertRaisesRegex(ValueError, 'requires explicit DRIVE_ONLY'):
+            self.send('drive_target', chassis_velocity=[.1, 0, 0])
+        self.now += .55
+        self.send('drive_enable')
+        self.send('drive_target', chassis_velocity=[.1, 0, 0])
+        self.arm.fault('TEST_FAULT', 'simulated arm fault')
+        self.route.subsystems.tick(self.now+.02, .02, self.route.arm_held_for_drive())
+        self.assertEqual(self.route.subsystems.snapshot()['mode'], 'ALL_HOLD')
+        self.assertEqual(self.route.subsystems.chassis.velocity, (0., 0., 0.))
+
+    def test_taught_pose_uses_settled_command_and_requires_playback_clearance(self):
+        self.ready()
+        self.send('enable')
+        home = [1500]*6
+        approach = [1540, 1470, 1530, 1500, 1500, 1500]
+        with TemporaryDirectory() as directory:
+            path = Path(directory)/'taught_poses.json'
+            self.route.taught = TaughtPoses(self.route, path)
+            self.send('teach_pose', pose_name='CRADLE')
+            self.send('target', approach)
+            with self.assertRaisesRegex(ValueError, 'settled'):
+                self.send('teach_pose', pose_name='LEFT_APPROACH')
+            self.move_to(approach)
+            self.send('teach_pose', pose_name='LEFT_APPROACH')
+            self.assertEqual(json.loads(path.read_text()), {'CRADLE': home, 'LEFT_APPROACH': approach})
+            self.route.taught = TaughtPoses(self.route, path)
+            self.move_to(home)
+            with patch.object(self.hardware, 'mock', False):
+                with self.assertRaisesRegex(ValueError, 'Confirm physical clearance'):
+                    self.send('play_pose', pose_name='LEFT_APPROACH')
+                self.send('play_pose', pose_name='LEFT_APPROACH', clearance=True)
+            self.assertEqual(self.route.pulses(self.hardware.commanded), home)
+            self.send('heartbeat')
+            self.arm.tick(self.now)
+            held = list(self.hardware.commanded)
+            self.send('all_hold')
+            self.arm.tick(self.now)
+            self.assertEqual(self.route.taught.snapshot()['state'], 'interrupted')
+            self.assertEqual(self.hardware.commanded, held)
+            self.assertTrue(self.hardware.outputs_enabled)
+
+    def test_physical_bridge_requires_supported_cradle_and_zero_before_arm_enable(self):
+        from controller.base_guard import BaseCommandGuard
+        class Bridge:
+            def __init__(self):
+                self.gate = self
+                self.mode = 'arm'
+                self.zero = True
+            def start_drive(self):
+                self.mode, self.zero = None, False
+            def confirm_hold(self):
+                if self.zero:
+                    self.mode = 'arm'
+                return self.mode == 'arm'
+            def fresh(self):
+                return True
+
+        self.ready()
+        self.route.subsystems.chassis = BaseCommandGuard()
+        bridge = self.route.subsystems.mobile = Bridge()
+        with self.assertRaisesRegex(ValueError, 'physically supported'):
+            self.send('drive_enable')
+        self.send('enable')
+        self.move_to([1540, 1470, 1530, 1500, 1500, 1500])
+        self.send('all_hold')
+        with self.assertRaisesRegex(ValueError, 'configured cradle'):
+            self.send('drive_enable', supported=True)
+        self.send('enable')
+        self.move_to([1500]*6)
+        self.send('all_hold')
+        self.send('drive_enable', supported=True)
+        with self.assertRaisesRegex(ValueError, 'forward/backward'):
+            self.send('drive_target', chassis_velocity=[0, .01, 0])
+        self.assertFalse(self.route.subsystems.snapshot()['hold_confirmed'])
+        with self.assertRaisesRegex(ValueError, 'confirm ALL_HOLD'):
+            self.send('enable', owner_kind='vr')
+        bridge.zero = True
+        self.route.subsystems.tick(self.now, .02, self.route.arm_held_for_drive())
+        self.send('enable', owner_kind='vr')
+        self.assertEqual(self.route.subsystems.snapshot()['mode'], 'ARM_ONLY')

@@ -4,6 +4,7 @@
 # @Date: 2023/08/28
 # stm32 ros2 package
 import math
+import os
 import time
 import rclpy
 import signal
@@ -12,8 +13,9 @@ import yaml
 from rclpy.node import Node
 from std_srvs.srv import Trigger
 from sensor_msgs.msg import Imu, Joy
-from std_msgs.msg import UInt16, Bool
+from std_msgs.msg import UInt16, Bool, String
 from ros_robot_controller.ros_robot_controller_sdk import Board, PacketReportKeyEvents
+from .wheel_interlock import WheelGate, WheelLink, MOBILE_WHEELS, MOBILE_ACK
 from ros_robot_controller_msgs.srv import GetBusServoState, GetPWMServoState
 from ros_robot_controller_msgs.msg import ButtonState, BuzzerState, MotorsState, BusServoState, LedState,SetBusServoState, ServosPosition, SetPWMServoState, Sbus, OLEDState,RGBStates,PWMServoState,MotorsSpeedControl, MotorSpeedControl
 
@@ -23,6 +25,11 @@ class RosRobotController(Node):
     def __init__(self, name):
         rclpy.init()
         super().__init__(name)
+        self.wheel_gate = WheelGate()
+        key = os.environ.get('TWINSIGHT_MOBILE_KEY')
+        self.mobile_link = WheelLink(key) if key else None
+        self.wheels_zero = False
+        self.last_mobile_command = float('-inf')
         self.board = Board()
         self.board.enable_reception()
         self.running = True
@@ -39,7 +46,12 @@ class RosRobotController(Node):
         self.create_subscription(LedState, '~/set_led', self.set_led_state, 5)
         self.create_subscription(BuzzerState, '~/set_buzzer', self.set_buzzer_state, 5)
         self.create_subscription(OLEDState, '~/set_oled', self.set_oled_state, 5)
-        self.create_subscription(MotorsSpeedControl, '~/set_motor_speeds', self.set_motor_speeds_callback, 10)
+        if self.mobile_link:
+            self.create_subscription(String, MOBILE_WHEELS, self._mobile_wheels, 1)
+            self.wheel_ack = self.create_publisher(String, MOBILE_ACK, 1)
+            self.create_timer(.05, self._mobile_watchdog)
+        else:
+            self.create_subscription(MotorsSpeedControl, '~/set_motor_speeds', self.set_motor_speeds_callback, 10)
         self.create_subscription(Bool, '~/enable_reception', self.enable_reception, 1)
         self.create_subscription(SetBusServoState, '~/bus_servo/set_state', self.set_bus_servo_state, 10)
         self.create_subscription(ServosPosition, '~/bus_servo/set_position', self.set_bus_servo_position, 10)
@@ -52,7 +64,7 @@ class RosRobotController(Node):
         self.load_servo_offsets()
 
         self.board.pwm_servo_set_offset(1, 0)
-        self.board.set_motor_speed([[1, 0], [2, 0], [3, 0], [4, 0]])
+        self._zero_wheels()
         self.clock = self.get_clock()
         threading.Thread(target=self.pub_callback, daemon=True).start()
         self.create_service(Trigger, '~/init_finish', self.get_node_state)
@@ -140,7 +152,46 @@ class RosRobotController(Node):
             data.append([motor_id, speed])
 
         # 调用 Board 对象的方法来设置电机的速度
-        self.board.set_motor_duty(data)
+        if not data or any(not math.isfinite(speed) for _, speed in data):
+            self._zero_wheels()
+        elif any(speed != 0 for _, speed in data):
+            if self.wheel_gate.acquire() and not self.wheel_gate.mobile_reserved():
+                # Mark before writing so a terminated writer cannot leave an apparently stopped sink.
+                self.wheel_gate.mark(True)
+                self.board.set_motor_duty(data)
+            elif self.wheel_gate.mode == 'wheels':
+                self._zero_wheels()
+        else:
+            self._zero_wheels()
+
+    def _zero_wheels(self):
+        if self.wheel_gate.acquire():
+            self.board.set_motor_duty([[1, 0], [2, 0], [3, 0], [4, 0]])
+            self.wheel_gate.mark(False)
+            self.wheels_zero = True
+            self.wheel_gate.release()
+
+    def _mobile_wheels(self, message):
+        try:
+            duties = self.mobile_link.receive('drive', message.data)
+        except ValueError:
+            return
+        self.last_mobile_command = time.monotonic()
+        if not any(duties):
+            if not self.wheels_zero:
+                self._zero_wheels()
+            return
+        if self.wheel_gate.acquire() and self.wheel_gate.mobile_reserved():
+            self.wheels_zero = False
+            self.wheel_gate.mark(True)
+            self.board.set_motor_duty([[i+1, duty] for i, duty in enumerate(duties)])
+        elif self.wheel_gate.mode == 'wheels':
+            self._zero_wheels()
+
+    def _mobile_watchdog(self):
+        if not self.wheels_zero and time.monotonic()-self.last_mobile_command >= .18:
+            self._zero_wheels()
+        self.wheel_ack.publish(String(data=self.mobile_link.send('ack', self.wheels_zero)))
 
     def set_pwm_servo_state(self, msg):
         data = []
@@ -339,12 +390,14 @@ def main():
     try:
         rclpy.spin(node)
     except KeyboardInterrupt:
-        node.board.set_motor_speed([[1, 0], [2, 0], [3, 0], [4, 0]])
-        node.destroy_node()
-        rclpy.shutdown()
-        print('shutdown')
+        pass
     finally:
-        print('shutdown finish')
+        try:
+            node._zero_wheels()
+        finally:
+            node.wheel_gate.close()
+            node.destroy_node()
+            rclpy.try_shutdown()
 
 if __name__ == '__main__':
     main()
