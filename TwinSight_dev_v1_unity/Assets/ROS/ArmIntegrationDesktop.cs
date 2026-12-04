@@ -5,7 +5,7 @@ using Unity.Robotics.ROSTCPConnector;
 using RosMessageTypes.Std;
 using TwinSight.Teleoperation;
 
-public sealed class ArmIntegrationDesktop : MonoBehaviour
+public sealed partial class ArmIntegrationDesktop : MonoBehaviour
 {
     [Serializable] public class PwmStatus
     {
@@ -17,6 +17,7 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
         public string cradle_return_state, cradle_return_block;
         public int cradle_return_step, cradle_return_steps;
         public float cradle_return_progress;
+        public CartesianStatus cartesian;
     }
     [Serializable] public class ArmStatus : LifecycleSnapshot
     {
@@ -33,6 +34,10 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
         public bool supported;
         public bool return_confirmed;
         public double[] pulse_us;
+        public double[] seed_us;
+        public float[] target_m;
+        public string geometry, preview_token;
+        public bool clearance;
     }
 
     public ROSConnection connection;
@@ -98,6 +103,7 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
             }
             status = value;
             SyncCommandedPose(Fresh);
+            UpdateCartesianFeedback();
             if (target == null && Owned && seededFeedback)
             {
                 target = (double[])value.pwm.commanded_us.Clone();
@@ -191,6 +197,8 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
             returnSequence = 0;
             notice = "No return acknowledgement. Check controller feedback before retrying.";
         }
+        if (cartesianReply != 0 && Now >= cartesianReplyDeadline)
+            InvalidateCartesian("No Cartesian acknowledgement. Check controller status and preview again.");
         if (!HasGrant) return;
         if (enableRequested && !enableSent && status.state == "READY")
         {
@@ -202,6 +210,7 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
             Send("heartbeat");
         else if (Owned && target != null)
         {
+            if (SendQueuedCartesian()) return;
             if (returnQueued)
             {
                 returnQueued = false;
@@ -240,7 +249,7 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
         return true;
     }
 
-    bool Send(string action, double[] pulses = null)
+    bool Send(string action, double[] pulses = null, ArmCartesianTarget draft = null, string previewToken = null)
     {
         if (!HasGrant) return false;
         var packet = grant;
@@ -250,6 +259,15 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
         packet.supported = confirmed || status.mode == "mock";
         packet.return_confirmed = action == "return_cradle" && returnConfirmed;
         packet.pulse_us = pulses;
+        if (draft != null)
+        {
+            Vector3 goal = draft.TargetMetres;
+            packet.target_m = new[] { goal.x, goal.y, goal.z };
+            packet.seed_us = draft.Seed;
+            packet.geometry = forwardKinematics.GeometryJson;
+        }
+        packet.preview_token = previewToken;
+        packet.clearance = cartesianClearance;
         connection.Publish("/arm/pwm_commands", new StringMsg(JsonUtility.ToJson(packet)));
         return true;
     }
@@ -278,6 +296,7 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
         ResetLocal(reason);
         session = Guid.NewGuid().ToString("N");
         sequence = 0;
+        cartesianCompleted = 0;
         nextHello = 0;
     }
 
@@ -302,6 +321,7 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
         grant = null;
         target = pendingTarget = null;
         returnQueued = returnConfirmed = false;
+        InvalidateCartesian();
         returnSequence = completedReturnSequence = 0;
         initializing = enableRequested = enableSent = false;
         pendingUntil = 0;
@@ -333,6 +353,9 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
 
     void OnDisable()
     {
+        InvalidateCartesian();
+        if (ghost) Destroy(ghost.gameObject);
+        if (ghostMaterial) Destroy(ghostMaterial);
         if (connection && (enableRequested || initializing)) StopMotion(true);
     }
 
@@ -410,14 +433,16 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
 
         GUILayout.Space(4);
         GUILayout.BeginHorizontal();
-        GUILayout.Label("Servo pulse controls  Â·  Âµs", textStyle);
-        showFeedback = GUILayout.Toggle(showFeedback, "Show feedback", GUILayout.Width(112));
+        if (GUILayout.Button("PWM sliders")) showCartesian = false;
+        if (GUILayout.Button("Cartesian control")) showCartesian = true;
+        if (!showCartesian) showFeedback = GUILayout.Toggle(showFeedback, "Show feedback", GUILayout.Width(112));
         GUILayout.EndHorizontal();
-        GUILayout.Label(Owned ? "Stage a change, then select Apply pulses." :
-            "Preview only. The sliders send no commands until enabled and applied.", mutedStyle);
+        if (!showCartesian)
+            GUILayout.Label(Owned ? "Stage a change, then select Apply pulses." : "Enable the arm to stage and apply PWM values.", mutedStyle);
 
         scroll = GUILayout.BeginScrollView(scroll, GUIStyle.none, GUI.skin.verticalScrollbar);
-        for (int i = 0; i < Labels.Length; i++) DrawServo(i, pwm, panel.width >= 455);
+        if (showCartesian) DrawCartesian();
+        else for (int i = 0; i < Labels.Length; i++) DrawServo(i, pwm, panel.width >= 455);
         GUILayout.EndScrollView();
 
         DrawActions(pwm);
@@ -453,18 +478,30 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
             Fill(new Rect(marker.x - 3, marker.y - 3, 6, 6), Accent);
             GUI.Label(new Rect(marker.x + 7, marker.y - 10, 40, 20), "TCP", smallStyle);
         }
+        DrawCartesianMarkers(camera, region, scale, robotBase);
         GUI.EndGroup();
     }
 
-    void DrawBaseAxis(Camera camera, Rect region, float scale, Vector3 start, Vector3 end, string label, Color color)
+    void DrawBaseAxis(Camera camera, Rect region, float scale, Vector3 start, Vector3 end, string label, Color color,
+        bool arrow = false)
     {
         if (!Project(camera, region, scale, start, out var a) || !Project(camera, region, scale, end, out var b)) return;
         var delta = b - a;
         var matrix = GUI.matrix;
         GUIUtility.RotateAroundPivot(Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg, a);
         Fill(new Rect(a.x, a.y - 1, delta.magnitude, 2), color);
+        if (arrow && delta.sqrMagnitude > 9)
+        {
+            var tip = new Vector2(a.x + delta.magnitude, a.y);
+            var shaftMatrix = GUI.matrix;
+            GUIUtility.RotateAroundPivot(30, tip);
+            Fill(new Rect(tip.x - 8, tip.y - 1, 8, 2), color);
+            GUI.matrix = shaftMatrix;
+            GUIUtility.RotateAroundPivot(-30, tip);
+            Fill(new Rect(tip.x - 8, tip.y - 1, 8, 2), color);
+        }
         GUI.matrix = matrix;
-        GUI.Label(new Rect(b.x + 3, b.y - 10, 18, 20), label, smallStyle);
+        GUI.Label(new Rect(b.x + 3, b.y - 10, arrow ? 45 : 18, 20), label, smallStyle);
     }
 
     static bool Project(Camera camera, Rect region, float scale, Vector3 world, out Vector2 point)
@@ -581,7 +618,7 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
         // Editing only stages a local value. A connected session still needs Apply.
         if (known)
         {
-            GUI.enabled = Owned && !Returning && !ReturnPending;
+            GUI.enabled = Owned && !Returning && !ReturnPending && !CartesianBusy;
             float edited = GUI.HorizontalSlider(slider, value, min, max, GUIStyle.none, thumbStyle);
             if (edited != value) staged[i] = Math.Max(min, Math.Min(max, edited));
             GUI.enabled = true;
@@ -609,16 +646,19 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
         if (target != null)
             for (int i = 0; i < staged.Length; i++) stagedChanges |= staged[i] != target[i];
         GUILayout.BeginHorizontal();
-        GUI.enabled = Owned && seededFeedback && !Returning && !ReturnPending && stagedChanges && Valid(staged) && pendingTarget == null;
+        GUI.enabled = !showCartesian && Owned && seededFeedback && !Returning && !ReturnPending &&
+            !CartesianBusy && stagedChanges && Valid(staged) && pendingTarget == null;
         var old = GUI.backgroundColor;
         GUI.backgroundColor = Accent;
         if (GUILayout.Button("Apply pulses", GUILayout.Height(28)))
         {
+            InvalidateCartesian();
             pendingTarget = (double[])staged.Clone();
             notice = "Sending target. Waiting for controller acceptance.";
         }
         GUI.backgroundColor = old;
-        GUI.enabled = Fresh && !Returning && !ReturnPending && status.commanded_valid && Valid(pwm?.commanded_us);
+        GUI.enabled = !showCartesian && Fresh && !Returning && !ReturnPending && !CartesianBusy &&
+            status.commanded_valid && Valid(pwm?.commanded_us);
         if (GUILayout.Button("Reset sliders", GUILayout.Height(28)))
             Array.Copy(pwm.commanded_us, staged, staged.Length);
         GUI.enabled = Owned;
@@ -648,14 +688,18 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
         else if (pwm?.cradle_return_state == "interrupted")
             GUILayout.Label("Cradle return interrupted · arm stopped", warningStyle);
 
-        bool available = Owned && pwm?.cradle_return_supported == true && !ReturnPending &&
+        bool available = Owned && pwm?.cradle_return_supported == true && !ReturnPending && !CartesianBusy &&
             pendingTarget == null && string.IsNullOrEmpty(pwm.cradle_return_block) && Valid(pwm.reference_us);
         if (available && status.mode == "real")
             returnConfirmed = GUILayout.Toggle(returnConfirmed, "I confirmed physical clearance along the entire return path.");
         else if (!ReturnPending)
             returnConfirmed = false;
         GUI.enabled = available && (status.mode == "mock" || returnConfirmed);
-        if (GUILayout.Button("Return to Cradle", GUILayout.Height(26))) returnQueued = true;
+        if (GUILayout.Button("Return to Cradle", GUILayout.Height(26)))
+        {
+            InvalidateCartesian();
+            returnQueued = true;
+        }
         GUI.enabled = true;
         if (Owned && !ReturnPending && !string.IsNullOrEmpty(pwm?.cradle_return_block))
             GUILayout.Label(pwm.cradle_return_block, mutedStyle);

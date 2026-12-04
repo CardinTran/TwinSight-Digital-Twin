@@ -173,6 +173,7 @@ public static class CreateArmIntegration
             if (!(bool)tcpKnown.GetValue(listener)) throw new InvalidOperationException("Valid commanded feedback did not populate the TCP.");
             var reportedRotation = first.cradleLocalRotation * Quaternion.AngleAxis(-18, first.localAxis);
             AssertRotation(reportedRotation, first.pivot.localRotation);
+            ValidateCartesian(listener, view, report.pwm.commanded_us);
             for (int i = 0; i < staged.Length; i++)
                 if (staged[i] != report.pwm.commanded_us[i]) throw new InvalidOperationException("Slider did not seed from commanded PWM.");
 
@@ -192,6 +193,61 @@ public static class CreateArmIntegration
         finally { UnityEngine.Object.DestroyImmediate(scratch); }
         ValidateDesktopTiming();
         Debug.Log("ARM_INTEGRATION_SCENE_VALIDATED");
+    }
+
+    static void ValidateCartesian(ArmIntegrationDesktop listener, ArmTwinPulseView view, double[] seed)
+    {
+        if (!ArmForwardKinematics.TryExtract(view, out var fk, out var problem) ||
+            !fk.TryEvaluatePwm(seed, out var origin))
+            throw new InvalidOperationException(problem ?? "Cartesian seed failed FK.");
+        var draft = new ArmCartesianTarget(seed, origin);
+        var expected = new[] { Vector3.right, Vector3.left, Vector3.up, Vector3.down, Vector3.forward, Vector3.back };
+        for (int i = 0; i < expected.Length; i++)
+            if (ArmIntegrationDesktop.JogDirection(i) != expected[i])
+                throw new InvalidOperationException("Desktop jog has the wrong base-frame sign.");
+        draft.SetRelative(ArmIntegrationDesktop.JogDirection(0)*.005f);
+        draft.SetRelative(draft.DisplacementMetres + ArmIntegrationDesktop.JogDirection(5)*.005f);
+        if (Vector3.Distance(draft.TargetMetres, origin + new Vector3(.005f, 0, -.005f)) > 1e-6f)
+            throw new InvalidOperationException("Relative cartesian target did not use a fixed reference.");
+        draft.SetAbsolute(Vector3.one*.005f);
+        if (draft.TargetMetres != Vector3.one*.005f || draft.ReferenceMetres != origin)
+            throw new InvalidOperationException("Absolute target changed the Cartesian reference.");
+
+        var candidate = (double[])seed.Clone();
+        candidate[0] = 1750;
+        fk.TryEvaluatePwm(candidate, out var predicted);
+        if (string.IsNullOrEmpty(fk.GeometryJson)) throw new InvalidOperationException("CAD geometry export is missing.");
+        var report = new ArmIntegrationDesktop.CartesianStatus
+        {
+            pulse_us = candidate,
+            effective_us = candidate,
+            predicted_m = new[] { predicted.x, predicted.y, predicted.z }
+        };
+        const BindingFlags privateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
+        var type = typeof(ArmIntegrationDesktop);
+        var show = type.GetMethod("TryShowGhost", privateInstance);
+        var prior = view.toolTip.position;
+        try
+        {
+            if (!(bool)show.Invoke(listener, new object[] { report }))
+                throw new InvalidOperationException("A consistent Cartesian preview was rejected.");
+            var ghost = (ArmTwinPulseView)type.GetField("ghost", privateInstance).GetValue(listener);
+            if (!ghost || ghost == view || view.toolTip.position != prior ||
+                Vector3.Distance(ghost.RobotBase.InverseTransformPoint(ghost.toolTip.position),
+                    ArmForwardKinematics.ToUnityLocal(predicted)) > .0001f)
+                throw new InvalidOperationException("Ghost pose is incorrect or changed the live twin.");
+            report.predicted_m[0] += .01f;
+            if ((bool)show.Invoke(listener, new object[] { report }))
+                throw new InvalidOperationException("Unity accepted a preview that disagreed with local FK.");
+        }
+        finally
+        {
+            var ghost = (ArmTwinPulseView)type.GetField("ghost", privateInstance).GetValue(listener);
+            var material = (Material)type.GetField("ghostMaterial", privateInstance).GetValue(listener);
+            if (ghost) UnityEngine.Object.DestroyImmediate(ghost.gameObject);
+            if (material) UnityEngine.Object.DestroyImmediate(material);
+        }
+        Debug.Log("ARM_CARTESIAN_PREVIEW_VALIDATED");
     }
 
     static void ValidateForwardKinematics(ArmTwinPulseView view)

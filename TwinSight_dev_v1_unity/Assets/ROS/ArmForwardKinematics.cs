@@ -23,12 +23,36 @@ public sealed class ArmForwardKinematics
     readonly Joint[] joints;
     readonly Vector3 toolOffset;
     readonly Quaternion toolRotation;
+    public string GeometryJson { get; }
+
+    [Serializable] sealed class GeometryData
+    {
+        public int version = 1;
+        public float[] tool;
+        public JointData[] joints;
+    }
+
+    [Serializable] sealed class JointData
+    {
+        public float[] centre, axis, cradle;
+        public float rate, offset;
+    }
 
     ArmForwardKinematics(ArmTwinPulseView view)
     {
         joints = Array.ConvertAll(view.rotaryJoints, source => new Joint(source));
         toolOffset = view.toolTip.localPosition;
         toolRotation = view.toolTip.localRotation;
+        GeometryJson = JsonUtility.ToJson(new GeometryData
+        {
+            tool = Components(toolOffset),
+            joints = Array.ConvertAll(joints, joint => new JointData
+            {
+                centre = Components(joint.Centre), axis = Components(joint.Axis),
+                cradle = new[] { joint.Cradle.x, joint.Cradle.y, joint.Cradle.z, joint.Cradle.w },
+                rate = joint.DegreesPerUs, offset = joint.OffsetDegrees
+            })
+        });
     }
 
     public static bool TryExtract(ArmTwinPulseView view, out ArmForwardKinematics model, out string problem)
@@ -92,6 +116,7 @@ public sealed class ArmForwardKinematics
     public static float PulseDegrees(double pulse, float signedDegreesPerUs, float offsetDegrees) =>
         (float)(pulse - ArmTwinPulseView.CradlePulseUs) * signedDegreesPerUs + offsetDegrees;
 
+    static float[] Components(Vector3 value) => new[] { value.x, value.y, value.z };
     static bool Finite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
     static bool Finite(Vector3 value) => Finite(value.x) && Finite(value.y) && Finite(value.z);
     static bool UnitRotation(Quaternion value) => Finite(value.x) && Finite(value.y) && Finite(value.z) &&

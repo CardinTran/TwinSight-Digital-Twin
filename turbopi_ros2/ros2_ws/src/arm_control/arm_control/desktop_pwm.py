@@ -5,6 +5,7 @@ import uuid
 
 from .lifecycle import State
 from .desktop_config import PULSE_BOUNDS
+from .cartesian import CartesianCommands
 
 
 class DesktopPwm:
@@ -44,6 +45,7 @@ class DesktopPwm:
         self.return_index = 0
         self.return_stops = []
         self._configure_return(lifecycle.config.get('desktop_return_path'))
+        self.cartesian = CartesianCommands(self, lifecycle.config.get('desktop_cartesian'))
 
     def _configure_return(self, path):
         if path is None:
@@ -73,6 +75,8 @@ class DesktopPwm:
             return 'Enable desktop control before returning'
         if self.return_state == 'returning':
             return 'Return already in progress'
+        if self.cartesian.moving:
+            return 'Wait for the Cartesian move or stop and hold'
         if not self.lifecycle.hardware.estimate_valid:
             return 'Commanded position is unknown'
         if not self.lifecycle.settled_at(self._angles(self.accepted)):
@@ -99,6 +103,7 @@ class DesktopPwm:
             self.return_index = 0
             self._command_return_stop(now, age)
             self.return_state = 'returning'
+            self.cartesian.clear()
         except ValueError:
             self.return_state = 'rejected'
             raise
@@ -134,6 +139,7 @@ class DesktopPwm:
             self.return_state = 'interrupted'
         self.owner = ''
         self.accepted = []
+        self.cartesian.clear()
 
     def invalidate_grants(self):
         self.grants.clear()
@@ -233,11 +239,22 @@ class DesktopPwm:
                 raise ValueError('desktop heartbeat has no active control or initialization')
         elif action == 'return_cradle':
             self.start_return(session, seq, packet.get('return_confirmed'), now, age)
+        elif action in ('cartesian_preview', 'cartesian_execute'):
+            if self.owner != session or self.lifecycle.state != State.TELEOPERATION:
+                raise ValueError('Cartesian control requires explicit desktop ownership')
+            if action == 'cartesian_preview':
+                self.cartesian.preview(packet, now)
+            else:
+                self.cartesian.execute(packet, now, age)
+                if self.cartesian.moving:
+                    self.return_state = 'idle'
         elif action == 'target':
             if self.owner != session or self.lifecycle.state != State.TELEOPERATION:
                 raise ValueError('desktop PWM target has no active ownership')
             if self.return_state == 'returning':
                 raise ValueError('Stop or disable the cradle return before changing targets')
+            if self.cartesian.moving:
+                raise ValueError('Stop or complete the Cartesian move before changing targets')
             pulses = packet.get('pulse_us')
             try:
                 self.validate(pulses)
@@ -250,6 +267,7 @@ class DesktopPwm:
             self.lifecycle.command(self.lifecycle.names, angles, now, age)
             self.accepted = list(pulses)
             self.return_state = 'idle'
+            self.cartesian.clear()
         else:
             raise ValueError('unknown desktop PWM action')
         if action != 'heartbeat':
@@ -275,4 +293,4 @@ class DesktopPwm:
                     cradle_return_step=self.return_index + 1, cradle_return_steps=len(self.return_waypoints) + 1,
                     commanded_us=self.pulses(snapshot['commanded']) if snapshot['commanded_valid'] else [],
                     estimated_us=self.pulses(snapshot['estimated']) if snapshot['estimated_valid'] and snapshot['commanded_valid'] else [],
-                    result=self.last_result)
+                    cartesian=self.cartesian.snapshot(snapshot), result=self.last_result)

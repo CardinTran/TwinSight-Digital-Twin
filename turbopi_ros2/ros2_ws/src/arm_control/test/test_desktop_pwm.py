@@ -2,11 +2,14 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import json
+import math
+import re
 import shutil
 import unittest
 from unittest.mock import MagicMock, patch
 
 from arm_control.calibration import load_calibration
+from arm_control.cartesian import Geometry
 from arm_control.desktop_cli import migrate
 from arm_control.desktop_config import load_desktop_config, probe_pca, PULSE_BOUNDS, FLAGS, commissioning_fingerprint
 from arm_control.desktop_pwm import DesktopPwm
@@ -41,7 +44,7 @@ class DesktopTests(unittest.TestCase):
         self.assertEqual(self.arm.state, State.READY)
 
     def send(self, action, pulse=None, token=None, authorization=None, epoch='epoch',
-             sequence=None, supported=False, return_confirmed=False):
+             sequence=None, supported=False, return_confirmed=False, **fields):
         self.now += .02
         self.seq += 1
         if authorization is None:
@@ -49,7 +52,7 @@ class DesktopTests(unittest.TestCase):
         return self.route.receive(dict(version=2, action=action, session=token or self.token,
                                        epoch=epoch, sequence=self.seq if sequence is None else sequence,
                                        authorization=authorization, pulse_us=pulse, supported=supported,
-                                       return_confirmed=return_confirmed),
+                                       return_confirmed=return_confirmed, **fields),
                                   self.now)
 
     def test_opening_inactive_and_invalid_enable(self):
@@ -401,3 +404,155 @@ class DesktopTests(unittest.TestCase):
             self.send('return_cradle', return_confirmed=True)
             self.advance_cradle()
         self.assertEqual(self.arm.state, State.TELEOPERATION)
+
+    @staticmethod
+    def cad_geometry():
+        repo = Path(__file__).resolve().parents[5]
+        cad = repo / 'TwinSight_dev_v1_unity/Assets/RoboticArmCAD'
+        wrapper = (cad / 'ArmIntegrationTwin.prefab').read_text()
+        model = (cad / 'TwinSightRoboticArm.prefab').read_text()
+
+        def coordinates(text, field):
+            value = re.search(rf'{field}: \{{([^}}]+)', text)[1]
+            return [float(entry.split(': ')[1]) for entry in value.split(', ')]
+
+        def child_transform(wrapper_id):
+            nested = re.search(rf'^--- !u!4 &{wrapper_id} stripped\n.*?fileID: (\d+)', wrapper, re.M | re.S)[1]
+            return re.search(rf'^--- !u!4 &{nested}\n(.*?)(?=^---|\Z)', model, re.M | re.S)[1]
+
+        joints = []
+        for entry in wrapper.split('  - jointName:')[1:]:
+            pivot = re.search(r'pivot: \{fileID: (\d+)', entry)[1]
+            rate = float(re.search(r'degreesPerUs: (\S+)', entry)[1])
+            sign = 1 if 'increasingPulseClockwise: 1' in entry else -1
+            offset = re.search(r'angularOffsetDegrees: (\S+)', entry)
+            joints.append(dict(centre=coordinates(child_transform(pivot), 'm_LocalPosition'),
+                               axis=coordinates(entry, 'localAxis'), cradle=coordinates(entry, 'cradleLocalRotation'),
+                               rate=sign*rate, offset=float(offset[1]) if offset else 0))
+        tool = re.search(r'^  toolTip: \{fileID: (\d+)', wrapper, re.M)[1]
+        return json.dumps(dict(version=1, joints=joints, tool=coordinates(child_transform(tool), 'm_LocalPosition')))
+
+    def test_cartesian_fk_and_quantized_ik_match_cad(self):
+        geometry = Geometry(self.cad_geometry())
+        for pulses, expected in (([1500]*6, (.3366974, -.016, .1614401)),
+                                 ([1700, 1400, 1600, 1600, 1400, 1400], (.2987183, -.1169258, .1431903))):
+            self.assertLess(math.dist(geometry.position(pulses), expected), 1e-6)
+        seed = [1450, 1250, 1750, 1700, 1500, 1300]
+        limits = list(PULSE_BOUNDS)
+        limits[0] = (1430, 1500)
+        start = geometry.position(seed)
+        self.assertIsNone(geometry.solve(seed, start, limits, self.timing, .015, 30, .005))
+        for axis in range(3):
+            for direction in (-1, 1):
+                target = list(start)
+                target[axis] += direction*.005
+                solution = geometry.solve(seed, target, limits, self.timing, .015, 30, .005)
+                self.assertEqual(solution['pulse_us'][3:], seed[3:])
+                self.assertLessEqual(solution['residual_m'], .00225)
+                for actual, (low, high) in zip(solution['effective_us'], limits):
+                    self.assertTrue(low <= actual <= high)
+                    self.assertAlmostEqual(actual/self.timing.tick_us, round(actual/self.timing.tick_us))
+        with self.assertRaisesRegex(ValueError, 'displacement'):
+            geometry.solve(seed, (2, 0, 0), limits, self.timing, .015, 30, .005)
+        singular = json.loads(self.cad_geometry())
+        singular['joints'][0]['centre'] = [0, 0, 0]
+        singular['joints'][1]['centre'] = [0, .05, 0]
+        singular['joints'][0]['cradle'] = [0, 0, 0, 1]
+        singular['joints'][1]['cradle'] = [0, 0, 0, 1]
+        self.assertFalse(Geometry(json.dumps(singular)).conditioned(seed))
+
+    def test_cartesian_preview_execute_conflict_stop_and_expiration(self):
+        payload = self.cad_geometry()
+        geometry = Geometry(payload)
+        seed = [1450, 1250, 1750, 1700, 1500, 1300]
+        self.ready()
+        self.send('enable')
+        self.move_to(seed)
+        x, y, z = geometry.position(seed)
+
+        def preview():
+            self.send('cartesian_preview', geometry=payload, seed_us=seed, target_m=[x+.005, y, z])
+            report = self.route.cartesian.report
+            self.assertEqual(report['state'], 'preview', report)
+            self.assertEqual(self.route.pulses(self.hardware.commanded), seed)
+            return report
+
+        report = preview()
+        self.route.cartesian.expires = self.now
+        self.send('cartesian_execute', preview_token=report['token'])
+        self.assertEqual(self.route.cartesian.report['state'], 'rejected')
+        report = preview()
+        self.send('target', seed)
+        self.send('cartesian_execute', preview_token=report['token'])
+        self.assertEqual(self.route.cartesian.report['state'], 'rejected')
+        with patch.object(self.hardware, 'mock', False):
+            report = preview()
+            self.assertFalse(report['execution_allowed'])
+            self.send('cartesian_execute', preview_token=report['token'], clearance=True)
+            self.assertEqual(self.route.cartesian.report['state'], 'rejected')
+            self.route.cartesian.verified_geometry = geometry.digest
+            report = preview()
+            self.send('cartesian_execute', preview_token=report['token'])
+            self.assertEqual(self.route.cartesian.report['state'], 'rejected')
+            report = preview()
+            self.send('cartesian_execute', preview_token=report['token'], clearance=True)
+            self.assertTrue(self.route.cartesian.moving)
+            with self.assertRaisesRegex(ValueError, 'Cartesian move'):
+                self.send('target', seed)
+            with self.assertRaisesRegex(ValueError, 'Cartesian move'):
+                self.send('return_cradle')
+            self.send('heartbeat')
+            self.arm.tick(self.now)
+            held = list(self.hardware.commanded)
+            self.arm.stop()
+            self.arm.tick(self.now+.2)
+            self.assertEqual(self.hardware.commanded, held)
+            self.assertTrue(self.hardware.outputs_enabled)
+            self.assertFalse(self.route.snapshot(self.arm.snapshot())['cartesian'].get('state'))
+
+    def test_cartesian_rejects_invalid_stale_and_unrepresentable_targets(self):
+        payload = self.cad_geometry()
+        geometry = Geometry(payload)
+        self.ready()
+        self.send('enable')
+        seed = [1500]*6
+        x, y, z = geometry.position(seed)
+        for values, target in (([1501]*6, [x, y, z]), (seed, [float('nan'), y, z]),
+                               (seed, [x+.00001, y, z]), (seed, [x, y, z])):
+            self.send('cartesian_preview', geometry=payload, seed_us=values, target_m=target)
+            self.assertEqual(self.route.cartesian.report['state'], 'rejected')
+            self.assertIsNone(self.arm.trajectory)
+            self.assertEqual(self.route.pulses(self.hardware.commanded), seed)
+
+    def test_cartesian_motion_completion_bounds_and_watchdog(self):
+        payload = self.cad_geometry()
+        geometry = Geometry(payload)
+        seed = [1450, 1250, 1750, 1700, 1500, 1300]
+        self.ready()
+        self.send('enable')
+        self.move_to(seed)
+        x, y, z = geometry.position(seed)
+        self.send('cartesian_preview', geometry=payload, seed_us=seed, target_m=[x+.005, y, z])
+        preview = self.route.cartesian.report
+        self.send('cartesian_execute', preview_token=preview['token'])
+        last = list(self.hardware.commanded)
+        for _ in range(200):
+            before = self.arm.last_tick
+            self.send('heartbeat')
+            self.arm.tick(self.now)
+            dt = min(self.now-before, .05)
+            self.assertTrue(all(abs(a-b) <= 20*dt + 1e-8 for a, b in zip(last, self.hardware.commanded)))
+            last = list(self.hardware.commanded)
+            if self.route.snapshot(self.arm.snapshot())['cartesian']['state'] == 'reached':
+                break
+        else:
+            self.fail('Cartesian move never completed')
+        self.assertEqual(self.route.pulses(last), preview['pulse_us'])
+        seed = preview['pulse_us']
+        self.send('cartesian_preview', geometry=payload, seed_us=seed, target_m=[x, y, z])
+        self.send('cartesian_execute', preview_token=self.route.cartesian.report['token'])
+        self.assertTrue(self.route.cartesian.moving)
+        self.arm.tick(self.now + .55)
+        self.assertEqual(self.hardware.commanded, last)
+        self.assertEqual(self.arm.state, State.READY)
+        self.assertEqual(self.route.snapshot(self.arm.snapshot())['owner'], '')
