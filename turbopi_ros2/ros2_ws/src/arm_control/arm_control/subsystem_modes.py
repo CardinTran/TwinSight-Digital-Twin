@@ -15,6 +15,7 @@ class SubsystemModes:
         self.chassis = chassis
         self.mobile = mobile
         self.drive_owner = ''
+        self.chassis_distance = 0.0
 
     def require_arm(self):
         if self.mode == Mode.DRIVE_ONLY or (self.mobile and not self.mobile.confirm_hold()):
@@ -58,6 +59,14 @@ class SubsystemModes:
             self.hold_drive('stopped invalid-command')
             raise ValueError('Chassis target rejected by base guard') from None
 
+    def release_drive_grip(self, owner, now):
+        if self.mode != Mode.DRIVE_ONLY or owner != self.drive_owner:
+            raise ValueError('Wheel grip release requires DRIVE_ONLY ownership')
+        # Apply zero immediately without clearing drive permission. The next
+        # clutch must use commands issued after this new guard boundary.
+        self.chassis.enable(True, now, now)
+        self.chassis.status = 'enabled, grip released'
+
     def hold_drive(self, reason='stopped supervisor hold'):
         if self.chassis is not None:
             self.chassis.stop(reason)
@@ -73,14 +82,25 @@ class SubsystemModes:
         if not arm_held or (self.mobile and not self.mobile.fresh()):
             self.hold_drive('stopped: arm hold or wheel acknowledgement unavailable')
             return
-        self.chassis.tick(now, dt)
+        velocity = self.chassis.tick(now, dt)
+        # The mobile launch has no measured odometry. Integrate only while
+        # the UART receiver reports nonzero output (or in the ROS mock).
+        if not self.mobile or not self.mobile.zero:
+            self.chassis_distance += velocity[0] * min(dt, .1)
         if not self.chassis.enabled:
             self.hold_drive(self.chassis.status)
 
     def snapshot(self):
+        ack_fresh = bool(self.mobile and self.mobile.fresh())
         return dict(mode=self.mode.value, drive_available=self.chassis is not None,
-                    hold_confirmed=self.mode == Mode.ALL_HOLD and (not self.mobile or self.mobile.gate.mode == 'arm'),
-                    drive_confirmed=not self.mobile or (self.mobile.fresh() and self.mobile.zero),
+                    hold_confirmed=self.mode == Mode.ALL_HOLD and (not self.mobile or
+                        (ack_fresh and self.mobile.zero and self.mobile.gate.mode == 'arm')),
+                    drive_confirmed=not self.mobile or (ack_fresh and self.mobile.zero),
                     drive_owner=self.drive_owner,
+                    wheel_output=('UART command zero' if self.mobile.zero else 'UART command nonzero') if ack_fresh
+                        else 'UART acknowledgement stale' if self.mobile else
+                        ('Simulated command nonzero' if any(self.chassis.velocity) else 'Simulated command zero')
+                        if self.chassis else 'No wheel receiver',
+                    chassis_distance_m=self.chassis_distance,
                     chassis_state=self.chassis.status if self.chassis else 'inhibited (real drive unavailable)',
                     chassis_velocity=self.chassis.velocity if self.chassis else (0.0, 0.0, 0.0))

@@ -6,14 +6,14 @@ Open **TwinSight → Play VR arm teleoperation** in Unity 6000.5.9f1. The scene 
 
 1. Open Meta Horizon Link on the Windows PC. Under **Settings → General → OpenXR Runtime**, set **Meta Horizon Link** active. Connect the Quest 3 through a USB data cable to a USB 3 port. In the headset open **Quick controls → Link**, select the PC and launch Link. [Meta USB Link setup](https://www.meta.com/help/quest/509273027107091/) · [Meta OpenXR development setup](https://developers.meta.com/vr/documentation/unity/unity-link/)
 2. Open `TwinSight_dev_v1_unity`. In **File → Build Profiles**, the active desktop target should be Windows x86-64. The repository's Standalone settings already enable OpenXR at startup, Touch and Touch Plus profiles, and Direct3D11. If the desktop target or profiles were changed, use **TwinSight → Configure Windows PCVR**, then open the VR arm scene again.
-3. Use the Play shortcut. The HUD should show `Head / Right / Left: OK / OK / OK`. The left hand is reserved for chassis work and this scene has no chassis publisher. Only head and right tracking are required for arm motion. With grip released, aim the right controller at a panel button and click with the index trigger.
+3. Use the Play shortcut. The HUD should show `Head / Right / Left: OK / OK / OK`. The left hand drives only when Wheel Motors are enabled. Only head and right tracking are required for arm motion. With right grip released, aim at a panel button and click with the index trigger.
 
 ## Local simulation
 
 1. Select **LOCAL SIM** and **Enable Arm**. ROS remains disconnected. The twin begins at the virtual cradle and uses separate virtual limits.
    The scene's virtual maxima by channel are **3000 / 2500 / 3000 / 3000 / 3000 / 2500 µs**. Edit **Virtual Maximum** on the arm teleoperation component to tune the virtual workspace.
 2. Verify **ARM_ONLY**. Hold right grip to capture the hand and current virtual PWM. Test all six motions individually. Release to hold the setpoint. Reposition the hand and squeeze again without re-enabling.
-3. **A** holds and recenters the reference. If you are gripping, leave your hand still while the reference is captured again. **B** is **Stop & Hold**. Return with the grip released using **Return to Cradle**, then explicitly enable before another move.
+3. **A** holds and recenters the reference. If you are gripping, leave your hand still while the reference is captured again. **B** is **Stop & Hold**. Return with the grip released using **Return to Cradle**, then regrip to move in the same enabled session.
 4. With grip released, choose **Use Cartesian** in LOCAL SIM or MOCK. Hold grip to capture the current estimated TCP. Hand travel requests XYZ travel in the CAD base frame. Pitch, roll, and trigger retain direct control. Use **Use Direct Joint** to switch back while stopped. REAL selects Direct Joint only.
 5. To test saved-pose playback locally, move to a virtual pose, release grip, choose a slot with **Next saved pose** and select **Teach virtual pose**. Move elsewhere, release grip, and play that slot. Local slots are cleared on exiting Play Mode and never read or write Raspberry Pi poses.
 
@@ -81,7 +81,7 @@ On Windows select **ROS MOCK → Connect → Enable Arm**. Default ROS-TCP is `1
 | **DRIVE_ONLY** | Local and ROS MOCK simulate forward and backward velocity. The explicit mobile deployment enables supervised physical forward/backward motion. The arm holds and has no motion owner. |
 | **COMBINED** | Reserved and rejected. |
 
-Select **Drive Mode** or **Arm Mode** to request a switch. Unity requests hold and waits for the robot to confirm **ALL_HOLD** before submitting the selected enable. If the switch requires support confirmation or tracking, the HUD displays the condition. A pending switch expires after four seconds. In **DRIVE_ONLY**, release and squeeze the left grip before deflecting the stick. Releasing grip or pressing left **X** cancels the drive lease and requests zero. The ROS mock drive runs the existing chassis command guard in-process and exposes simulated velocity under `pwm.subsystems` on `/arm/lifecycle`. Arm, chassis and input expiry use the Pi clock and the existing authorized session.
+Select **Wheel Motors ON** or **Arm Motors ON**. Unity requests hold and waits for ROS to confirm **ALL_HOLD** before submitting the selected enable. Physically stow the arm at its supported cradle before selecting Wheel Motors ON. A pending switch expires after four seconds. In **DRIVE_ONLY**, release and squeeze the left grip before moving the stick forward or backward. Releasing the grip commands zero and preserves drive permission. Left **X** or turning Wheel Motors OFF disarms drive. **Stop All** and right **B** request zero wheels and arm hold. The ROS mock uses the existing guard and publishes simulated output under `pwm.subsystems` on `/arm/lifecycle`. Arm, chassis and input expiry still use the Pi clock and existing authorization.
 
 ## Supervised REAL operation
 
@@ -91,10 +91,10 @@ bash ~/twinsight-demo/desktop.sh run real
 ```
 
 1. Immobilize or isolate the physical drivetrain, support the arm at its known commissioned cradle and keep the physical power cutoff accessible. Select **REAL → Connect** and verify `REAL` on the HUD.
-2. Select **Confirm supported cradle**, then **Enable Arm**. If ROS is already holding a valid READY setpoint, enable reacquires that pose and does not initialize the cradle again.
+2. With the arm physically supported at cradle, select **Arm Motors ON**. If ROS is already holding a valid READY setpoint, that action reacquires the pose without initializing the cradle again.
 3. Begin with small, separate controller gestures. Confirm positive physical direction, workspace clearance, stable power and the expected PWM channel on the HUD. Test trigger direction with the gripper clear. Perform wrist and elbow checks independently before combining axes. Test grip release before any pick-and-place attempt.
 4. To return, release grip, check the entire route, select **Confirm path clear**, then **Return to Cradle**. ROS uses its configured reference and any existing intermediate waypoints. Completion disables movement while preserving PWM.
-5. To finish, choose **All Hold**, observe the acknowledged mode, select **Disconnect**, and run `bash ~/twinsight-demo/desktop.sh stop` after securing the arm. B requests the existing software stop. A fault that still holds PWM requires the supported recovery procedure in the [desktop arm guide](arm-integration.md) before **Reset Fault** is available.
+5. To finish, select **Stop All**, observe the acknowledged mode, select **Disconnect**, and run `bash ~/twinsight-demo/desktop.sh stop` after securing the arm. For faults, follow [the recovery procedure](#recover-an-arm-fault).
 
 Arm-only REAL reserves the local wheel-output lock for the life of the ROS arm process. The updated STM32 receiver enforces that lock at motor output, including for commands sent straight to its raw motor topic. The arm refuses startup if it finds an older UART process or a last wheel command that has not been confirmed zero. If blocked, stop the chassis with its existing guarded stop, then stop or restart the UART service through its owner so it loads the updated package. If the last command remains unconfirmed, secure the drivetrain and have the updated UART receiver issue zero before retrying. Do not clear the lock record manually. You can run **ARM_ONLY** without starting any chassis ROS nodes. The opt-in physical drive and taught-pose workflow is in the [mobile manipulation demo guide](mobile-manipulation-demo.md).
 
@@ -116,27 +116,36 @@ On **Direct joint VR arm → Arm Vr Teleoperation → Settings**, tune signed ga
 
 The analog grip defaults to **0.45 engage / 0.25 release** and uses the configured button when analog grip is unavailable. In ARM_ONLY with the arm enabled, point away from the panel and squeeze or release the trigger through the current jaw position to pick up control. For example, if the jaws are closed when enabling, squeeze fully, then ease off to open. Released, half-pulled, and fully pulled request 2500, 2000, and 1500 µs respectively in LOCAL SIM and ROS MOCK. REAL uses the verified CH5 open reference and holds its existing command until pickup. If the endpoint is still unverified, use the desktop calibration procedure. Grip release holds CH0–CH4 while leaving the index trigger available. Disable, tracking loss, or input expiry holds the commanded grasp. Aiming at the UI with the grip released suspends gripper input while clicking.
 
-### Motion profiles
+### Prototype motion profile
 
-In LOCAL SIM, **Virtual Roll Velocity** and **Virtual Roll Acceleration** are independent Inspector fields and default to **100 µs/s** and **200 µs/s²**. To exercise the same CH4 candidate through ROS MOCK, copy the deployed desktop PWM example to the separate mock file and add the `vr_motion` entry below to that file.
+LOCAL SIM and ROS MOCK default to **150 µs/s** and **300 µs/s²**, with a **60 µs/s** cradle return. The real controller uses the commissioned rates until an operator verifies the prototype settings. On the Pi, back up the real configuration and add the optional block below to that same file. Leave the original commissioned `joints` unchanged.
 
 ```bash
-docker cp TurboPi:/home/ubuntu/ros2_ws/src/arm_control/config/desktop_pwm.json ~/twinsight-demo/config/mock_desktop_pwm.json
-nano ~/twinsight-demo/config/mock_desktop_pwm.json
-bash ~/twinsight-demo/desktop.sh stop
-bash ~/twinsight-demo/desktop.sh run mock
+cp -p ~/twinsight-demo/config/desktop_pwm.json ~/desktop_pwm.before-prototype.json
+nano ~/twinsight-demo/config/desktop_pwm.json
+bash ~/twinsight-demo/desktop.sh validate real
 ```
 
-REAL defaults to each joint's commissioned rates. In the real `desktop_pwm.json`, use the optional `vr_motion` section for a separately reviewed streaming profile. `joint_limits` optionally gives six `[µs/s, µs/s²]` pairs in CH0–5 order. For example:
-
 ```json
-"vr_motion": {
-  "profile": "current",
-  "joint_limits": [[50, 100], [50, 100], [50, 100], [50, 100], [100, 200], [50, 100]]
+"prototype_motion": {
+  "verified": false,
+  "velocity_us_s": 150,
+  "acceleration_us_s2": 300,
+  "return_speed_us_s": 60,
+  "return_acceleration_us_s2": 300,
+  "joint_limits": {"1": [50, 100], "2": [50, 100]}
 }
 ```
 
-For REAL, copy the five unchanged pairs from the deployed joints' `max_us_s` and `max_us_s2` if they differ from this example. Leave all physical position limits intact. Back up and edit `~/twinsight-demo/config/desktop_pwm.json`. Review CH4 under supervision for speed, stopping distance, load, and supply stability. `bash ~/twinsight-demo/desktop.sh validate real` prints the review fingerprint. Once you have validated CH4's candidate, put the exact hash in the `review_sha256` field inside `vr_motion`, validate again, and restart the arm controller. Use a small isolated roll and Stop & Hold to check the installed profile. Remove the hash and restart to fall back to the commissioned rates. Other joints retain their rates when their pairs match the deployed baseline. Saving a CH5 range does not invalidate a CH4-only rate review. Saved poses, Return to Cradle, and desktop motion use the baseline rates.
+The listed CH1 and CH2 overrides are examples. Keep loaded joints at their tested rates. Each return leg respects the lower of the per-joint limit and the return limit. Do a short supervised check with the arm supported, unloaded, clear of hard stops, and the cutoff accessible. Check short isolated movements, stopping, and supply stability at the current verified rates first. Use a smaller candidate if needed. Set `verified` to `true` only for the configuration you accept for supervised use, validate again, and restart. Start the first faster check with small single-joint moves and test **Stop & Hold** before coordinated motion. If stopping or power is unstable, hold the arm and restore the prior verified settings before continuing. A changed rate or travel needs another short check for the affected joint.
+
+```bash
+bash ~/twinsight-demo/desktop.sh validate real
+bash ~/twinsight-demo/desktop.sh stop
+bash ~/twinsight-demo/desktop.sh run real
+```
+
+Use `stop-mobile` in place of `stop` if the owning launch used `run-mobile`. The prototype declaration takes precedence over the legacy VR-only profile once verified. Setting `verified` back to `false` and restarting removes the prototype rates. Individual calibration steps keep their slow cap. The VR input rate and smoothing stay at 30 Hz and 45 ms, and the electrical PWM stays at 50 Hz.
 
 ### Test the gripper and wrist in Unity
 

@@ -12,6 +12,8 @@ from .pca9685_driver import EXTCLK, MODE1
 CRADLE_US = 1500
 PULSE_BOUNDS = ((1000, 2000), (1000, 1500), (1500, 2000),
                 (1500, 2000), (1000, 2000), (1000, 1500))
+PROTOTYPE_BOUNDS = ((1000, 3000), (1000, 2500), (1500, 3000),
+                    (1500, 3000), (1000, 3000), (1500, 2500))
 FLAGS = ('physically_verified', 'hardware_commissioned', 'activation_validated')
 VR_PROFILES = {'current': (50, 100), 'moderate': (100, 200), 'responsive': (200, 400)}
 
@@ -20,7 +22,8 @@ def commissioning_fingerprint(data):
     # A return path has its own per-use approval. Editing it does not change
     # actuator commissioning, bounds or activation.
     record = {key: value for key, value in data.items()
-              if key not in ('commissioning_sha256', 'return_path', 'cartesian', 'vr_motion', 'joint_electrical')}
+              if key not in ('commissioning_sha256', 'return_path', 'cartesian', 'vr_motion', 'joint_electrical',
+                             'prototype_motion')}
     return hashlib.sha256(json.dumps(record, sort_keys=True, separators=(',', ':'),
                                      allow_nan=False).encode()).hexdigest()
 
@@ -51,6 +54,35 @@ def load_vr_profile(data, baseline, ranges=None):
     faster = any(v > bv or a > ba for (v, a), (bv, ba) in zip(limits, baseline))
     return dict(name=name, limits=limits, approved=not faster or profile.get('review_sha256') == digest,
                 review_sha256=digest)
+
+
+def load_prototype_motion(data, mock):
+    profile = data.get('prototype_motion', {} if mock else None)
+    if profile is None:
+        return None
+    fields = {'verified', 'velocity_us_s', 'acceleration_us_s2', 'return_speed_us_s',
+              'return_acceleration_us_s2', 'joint_limits'}
+    if not isinstance(profile, dict) or set(profile) - fields or type(profile.get('verified', False)) is not bool:
+        raise ValueError('Invalid prototype_motion fields or verification flag')
+    speed = profile.get('velocity_us_s', 150)
+    accel = profile.get('acceleration_us_s2', 300)
+    return_speed = profile.get('return_speed_us_s', 60)
+    return_accel = profile.get('return_acceleration_us_s2', 300)
+    for field, value, cap in (('velocity_us_s', speed, 200), ('acceleration_us_s2', accel, 400),
+                              ('return_speed_us_s', return_speed, 200), ('return_acceleration_us_s2', return_accel, 400)):
+        if type(value) not in (int, float) or not 0 < value <= cap:
+            raise ValueError(f'prototype_motion.{field} must be positive and no higher than {cap}')
+    overrides = profile.get('joint_limits', {})
+    if not isinstance(overrides, dict) or set(overrides) - {str(ch) for ch in range(6)}:
+        raise ValueError('prototype_motion.joint_limits must be an object keyed by channel 0–5')
+    limits = [(speed, accel)] * 6
+    for key, pair in overrides.items():
+        if (not isinstance(pair, list) or len(pair) != 2 or
+                any(type(v) not in (int, float) or not 0 < v <= cap for v, cap in zip(pair, (speed, accel)))):
+            raise ValueError(f'prototype_motion CH{key}: expected lower [velocity, acceleration] within the global limits')
+        limits[int(key)] = tuple(pair)
+    return dict(name='prototype', limits=limits, approved=mock or profile.get('verified', False),
+                return_speed=return_speed, return_accel=return_accel)
 
 
 @dataclass(frozen=True)
@@ -89,7 +121,8 @@ class PulseJoint:
 def load_desktop_config(path, timing_defaults, timing, *, physical_ranges=True, mock_gripper=False):
     with open(path, encoding='utf-8') as stream:
         data = json.load(stream)
-    if not isinstance(data, dict) or set(data) - {'commissioning_sha256', 'return_path', 'cartesian', 'vr_motion', 'joint_electrical'} != {'schema_version', 'joints', *FLAGS} or type(data['schema_version']) is not int or data['schema_version'] != 1:
+    optional = {'commissioning_sha256', 'return_path', 'cartesian', 'vr_motion', 'joint_electrical', 'prototype_motion'}
+    if not isinstance(data, dict) or set(data) - optional != {'schema_version', 'joints', *FLAGS} or type(data['schema_version']) is not int or data['schema_version'] != 1:
         raise ValueError('desktop PWM configuration requires schema_version 1 and commissioning flags')
     if any(type(data[key]) is not bool for key in FLAGS):
         raise ValueError('desktop commissioning flags must be boolean')
@@ -118,7 +151,8 @@ def load_desktop_config(path, timing_defaults, timing, *, physical_ranges=True, 
     with open(timing_defaults, encoding='utf-8') as stream:
         config = json.load(stream)
     config.update({key: data[key] for key in FLAGS})
-    if any(data[key] for key in FLAGS) and data.get('commissioning_sha256') != commissioning_fingerprint(data):
+    commissioning_mismatch = any(data[key] for key in FLAGS) and data.get('commissioning_sha256') != commissioning_fingerprint(data)
+    if commissioning_mismatch:
         config.update({key: False for key in FLAGS})
     from .joint_ranges import load_joint_ranges
     ranges, joints = load_joint_ranges(
@@ -126,8 +160,9 @@ def load_desktop_config(path, timing_defaults, timing, *, physical_ranges=True, 
         data.get('joint_electrical', {}), entries, joints, timing,
         all(config[key] for key in FLAGS))
     if mock_gripper:
-        gripper = JOINT_NAMES[5]
-        joints[gripper] = replace(joints[gripper], min_pulse_us=CRADLE_US, max_pulse_us=2500, reference_us=2500)
+        for channel, (name, (low, high)) in enumerate(zip(JOINT_NAMES, PROTOTYPE_BOUNDS)):
+            joints[name] = replace(joints[name], min_pulse_us=low, max_pulse_us=high,
+                                   reference_us=high if channel == 5 else CRADLE_US)
     cradle = [joint.angle_for_pulse(joint.reference_us) for joint in joints.values()]
     config.update(units='pwm_delta_us', simulation_only=False,
                   profiles={name: list(cradle) for name in ('PARK', 'HOME', 'TEST')},
@@ -137,7 +172,10 @@ def load_desktop_config(path, timing_defaults, timing, *, physical_ranges=True, 
     config['desktop_return_path'] = data.get('return_path')
     config['desktop_cartesian'] = data.get('cartesian')
     config['desktop_joint_ranges'] = ranges
-    config['vr_profile'] = load_vr_profile(data, list(zip(config['max_velocity_rad_s'], acceleration)), ranges.saved)
+    config['desktop_commissioning_mismatch'] = commissioning_mismatch
+    baseline = list(zip(config['max_velocity_rad_s'], acceleration))
+    config['prototype_motion'] = load_prototype_motion(data, mock_gripper)
+    config['vr_profile'] = load_vr_profile(data, baseline, ranges.saved)
     return joints, config
 
 

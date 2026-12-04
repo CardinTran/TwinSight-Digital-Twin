@@ -12,7 +12,7 @@ from unittest.mock import MagicMock, patch
 from arm_control.calibration import load_calibration
 from arm_control.cartesian import Geometry
 from arm_control.desktop_cli import migrate
-from arm_control.desktop_config import load_desktop_config, load_vr_profile, probe_pca, PULSE_BOUNDS, FLAGS, commissioning_fingerprint
+from arm_control.desktop_config import load_desktop_config, load_vr_profile, probe_pca, PULSE_BOUNDS, PROTOTYPE_BOUNDS, FLAGS, commissioning_fingerprint
 from arm_control.desktop_pwm import DesktopPwm
 from arm_control.hardware import ServoHardware
 from arm_control.lifecycle import ArmLifecycle, State, load_lifecycle_config
@@ -412,7 +412,7 @@ class DesktopTests(unittest.TestCase):
             self.send('cal_begin', channel=0, clearance=True)
             with self.assertRaisesRegex(ValueError, 'calibration'):
                 self.send('target', [1500]*6)
-            with self.assertRaisesRegex(ValueError, 'reviewed electrical'):
+            with self.assertRaisesRegex(ValueError, 'verified electrical review'):
                 self.send('cal_step', channel=1, clearance=True, step=1)
             self.send('cal_step', channel=0, clearance=True, step=1)
             self.assertEqual(self.route.accepted, [2005, 1500, 1500, 1500, 1500, 1500])
@@ -455,9 +455,9 @@ class DesktopTests(unittest.TestCase):
             self.assertEqual(revised['base_joint'].max_pulse_us, 2000)
             self.assertEqual(config['desktop_joint_ranges'].ignored, [0])
             self.assertTrue(all(config[key] for key in FLAGS))
-            review['maximum_us'] = 3000
+            review['maximum_us'] = 3001
             path.write_text(json.dumps(data))
-            with self.assertRaisesRegex(ValueError, 'software envelope'):
+            with self.assertRaisesRegex(ValueError, 'controller envelope'):
                 load_desktop_config(path, self.defaults, self.timing)
 
     def advance_cradle(self):
@@ -471,8 +471,9 @@ class DesktopTests(unittest.TestCase):
             position = self.hardware.commanded
             velocity = [(new - old) / dt for new, old in zip(position, old_position)]
             for i, (old, new) in enumerate(zip(old_velocity, velocity)):
-                self.assertLessEqual(abs(new), min(self.route.return_speed, self.arm.config['max_velocity_rad_s'][i]) + 1e-6)
-                self.assertLessEqual(abs(new - old), 100 * max(dt, .02) + 1e-6)
+                maximum, acceleration = self.route.return_limits()[i]
+                self.assertLessEqual(abs(new), min(self.route.return_speed, maximum) + 1e-6)
+                self.assertLessEqual(abs(new - old), acceleration * max(dt, .02) + 1e-6)
             old_position, old_velocity = list(position), velocity
             if self.route.return_state == 'reached':
                 return
@@ -846,15 +847,71 @@ class DesktopTests(unittest.TestCase):
             self.arm.hold_stream()
             self.route.accepted = opened
             self.send('cal_max', channel=5, clearance=True)
+            # Saving from another settled point inside the verified interval needs no repositioning.
+            held = [1500]*5 + [2499.9]
+            self.hardware.write(self.route._angles(held))
+            self.arm.hold_stream()
+            self.route.accepted = held
             self.send('cal_save_open', channel=5, clearance=True)
             self.assertEqual(self.route.cradle, opened)
-            self.assertEqual(self.route.pulses(self.hardware.commanded), opened)
+            self.assertEqual(self.route.pulses(self.hardware.commanded), held)
             self.assertEqual(self.route.bounds[4], PULSE_BOUNDS[4])
             saved, config = load_desktop_config(path, self.defaults, self.timing)
             self.assertEqual(list(saved.values())[5].reference_us, 2500)
             self.assertEqual(config['profiles']['PARK'], [0]*5+[1000])
             self.assertTrue(all(config[key] for key in FLAGS))
             self.assertTrue(config['vr_profile']['approved'])
+
+    def test_verified_travel_import_wins_over_overlay_and_rates_load_without_hash(self):
+        data = json.loads(self.template.read_text())
+        data.update({key: True for key in FLAGS})
+        for joint in data['joints']:
+            joint['verified'] = True
+        data['commissioning_sha256'] = commissioning_fingerprint(data)
+        data['joint_electrical'] = {
+            '0': dict(minimum_us=1000, maximum_us=2800, source='test only', verified=True,
+                      travel=dict(minimum_us=1050, maximum_us=2700, verified=True)),
+            '5': dict(minimum_us=1500, maximum_us=2450, source='test only', verified=True,
+                      travel=dict(minimum_us=1500, maximum_us=2420, verified=True))}
+        data['prototype_motion'] = {'verified': False, 'joint_limits': {'1': [45, 90]}}
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / 'desktop_pwm.json'
+            overlay = path.with_name('joint_ranges.json')
+            overlay.write_text(json.dumps({'0': dict(minimum_us=1000, maximum_us=2000, review='older')}))
+            path.write_text(json.dumps(data))
+            joints, config = load_desktop_config(path, self.defaults, self.timing)
+            route = DesktopPwm(ArmLifecycle(joints, ServoHardware(joints, self.timing), config), 'test')
+            self.assertEqual(route.bounds[0], (1050, 2700))
+            self.assertEqual(route.cradle[5], 2420)
+            self.assertIsNone(route.prototype_motion)
+            self.assertEqual(route.return_speed, 20)
+            self.assertTrue(all(config[key] for key in FLAGS))
+            data['prototype_motion']['verified'] = True
+            path.write_text(json.dumps(data))
+            joints, config = load_desktop_config(path, self.defaults, self.timing)
+            self.hardware = ServoHardware(joints, self.timing)
+            self.arm = ArmLifecycle(joints, self.hardware, config)
+            self.route = DesktopPwm(self.arm, 'epoch')
+            self.route.open_session(self.token)
+            self.ready()
+            self.send('enable')
+            self.assertEqual(self.arm._stream.maximum_velocity, [150, 45, 150, 150, 150, 150])
+            self.assertEqual(self.arm._stream.acceleration, [300, 90, 300, 300, 300, 300])
+            self.assertEqual(self.route.return_speed, 60)
+            self.assertEqual(self.route.return_limits()[1], (45, 90))
+            data['joint_electrical']['0']['travel']['maximum_us'] = 2900
+            path.write_text(json.dumps(data))
+            with self.assertRaisesRegex(ValueError, 'CH0: mechanical range .* exceeds reviewed electrical'):
+                load_desktop_config(path, self.defaults, self.timing)
+
+    def test_prototype_mock_uses_requested_ranges_and_rates(self):
+        joints, config = load_desktop_config(self.template, self.defaults, self.timing,
+                                             physical_ranges=False, mock_gripper=True)
+        route = DesktopPwm(ArmLifecycle(joints, ServoHardware(joints, self.timing), config), 'test')
+        self.assertEqual(route.bounds, list(PROTOTYPE_BOUNDS))
+        self.assertEqual(route.cradle, [1500]*5+[2500])
+        self.assertEqual(route.prototype_motion['limits'], [(150, 300)]*6)
+        self.assertEqual(route.return_speed, 60)
 
     def test_wrist_roll_candidate_changes_only_ch4_stream_dynamics(self):
         self.arm.config['vr_profile'] = dict(name='current', approved=True,
@@ -891,7 +948,7 @@ class DesktopTests(unittest.TestCase):
         self.assertEqual(self.arm.state, State.READY)
         self.assertEqual(self.hardware.commanded, held)
 
-    def test_vr_ownership_bounds_and_cradle_reenable(self):
+    def test_vr_ownership_bounds_and_cradle_retains_session(self):
         self.ready()
         self.send('enable')
         with self.assertRaisesRegex(ValueError, 'explicit VR session'):
@@ -915,8 +972,9 @@ class DesktopTests(unittest.TestCase):
             snapshot = self.route.snapshot(self.arm.snapshot())
             if snapshot['cradle_return_state'] == 'reached':
                 break
-        self.assertEqual(self.arm.state, State.READY)
-        self.assertEqual(snapshot['owner'], '')
+        self.assertEqual(self.arm.state, State.TELEOPERATION)
+        self.assertEqual(snapshot['owner'], self.token)
+        self.send('vr_begin', self.route.cradle)
         self.assertTrue(self.hardware.outputs_enabled)
 
     def test_supervisor_requires_hold_between_arm_and_chassis(self):
@@ -973,6 +1031,29 @@ class DesktopTests(unittest.TestCase):
         self.assertEqual(self.route.subsystems.snapshot()['mode'], 'ALL_HOLD')
         self.assertEqual(self.route.subsystems.chassis.velocity, (0., 0., 0.))
 
+    def test_wheel_grip_release_keeps_permission_and_stops_travel(self):
+        from controller.base_guard import BaseCommandGuard
+        supervisor = self.route.subsystems
+        supervisor.chassis = BaseCommandGuard()
+        self.send('drive_enable')
+        self.send('drive_target', chassis_velocity=[.07, 0, 0])
+        supervisor.tick(self.now, .08, self.route.arm_held_for_drive())
+        forward = supervisor.snapshot()['chassis_distance_m']
+        self.assertGreater(forward, 0)
+        queued = self.route.issue(self.now)['authorization']
+        self.send('drive_hold')
+        self.assertEqual(supervisor.snapshot()['mode'], 'DRIVE_ONLY')
+        self.assertEqual(supervisor.chassis.velocity, (0., 0., 0.))
+        with self.assertRaisesRegex(ValueError, 'grant'):
+            self.send('drive_target', authorization=queued, chassis_velocity=[.07, 0, 0])
+        supervisor.tick(self.now, .08, self.route.arm_held_for_drive())
+        self.assertEqual(supervisor.snapshot()['chassis_distance_m'], forward)
+        self.send('drive_target', chassis_velocity=[-.07, 0, 0])
+        supervisor.tick(self.now, .08, self.route.arm_held_for_drive())
+        self.assertLess(supervisor.snapshot()['chassis_distance_m'], forward)
+        self.send('all_hold')
+        self.assertEqual(supervisor.snapshot()['mode'], 'ALL_HOLD')
+
     def test_taught_pose_uses_settled_command_and_requires_playback_clearance(self):
         self.ready()
         self.send('enable')
@@ -1011,14 +1092,15 @@ class DesktopTests(unittest.TestCase):
                 self.gate = self
                 self.mode = 'arm'
                 self.zero = True
+                self.receiving = True
             def start_drive(self):
                 self.mode, self.zero = None, False
             def confirm_hold(self):
-                if self.zero:
+                if self.receiving and self.zero:
                     self.mode = 'arm'
-                return self.mode == 'arm'
+                return self.receiving and self.zero and self.mode == 'arm'
             def fresh(self):
-                return True
+                return self.receiving
 
         self.ready()
         self.route.subsystems.chassis = BaseCommandGuard()
@@ -1043,3 +1125,9 @@ class DesktopTests(unittest.TestCase):
         self.route.subsystems.tick(self.now, .02, self.route.arm_held_for_drive())
         self.send('enable', owner_kind='vr')
         self.assertEqual(self.route.subsystems.snapshot()['mode'], 'ARM_ONLY')
+        self.send('all_hold')
+        bridge.receiving = False
+        self.assertFalse(self.route.subsystems.snapshot()['hold_confirmed'])
+        self.assertEqual(self.route.subsystems.snapshot()['wheel_output'], 'UART acknowledgement stale')
+        with self.assertRaisesRegex(ValueError, 'confirm ALL_HOLD'):
+            self.send('enable', owner_kind='vr')

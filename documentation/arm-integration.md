@@ -4,7 +4,7 @@
 
 The deployed `~/twinsight-demo/config/desktop_pwm.json` remains the baseline commissioning record. Do not edit its existing `joints` or commissioning flags to extend a range. The VR scene's experimental maxima apply only to local simulation.
 
-1. Immobilize the chassis, secure the arm mechanically and keep the physical cutoff accessible. Identify the exact installed servo and revision on the selected channel. Review the manufacturer's valid electrical pulse interval at the operating frequency and verify the installed servo on the bench with the linkage unloaded or removed if the data is ambiguous. Verify the commanded pulses on the PWM output before probing mechanical travel. A nominal 50 Hz signal or a servo's ability to respond beyond its rated range gives no evidence of safe travel. The physical workflow caps trials at 500–2500 µs and also requires the narrower evidence-backed envelope for the selected joint. The DS3218 and DS3235 have manufacturer specifications, and TowerPro's MG996R product page does not provide a pulse-width interval. [DS3218 datasheet](https://www.dsservo.com/d_file/DS3218%20datasheet.pdf#page=2) · [DS3235 datasheet](https://cdck-file-uploads-europe1.s3.dualstack.eu-west-1.amazonaws.com/arduino/original/4X/f/f/7/ff7a62a26e71d3595701bf2665039453c4371063.pdf#page=1) · [TowerPro MG996R](https://towerpro.com.tw/product/mg996r/)
+1. Immobilize the chassis, secure the arm mechanically and keep the physical cutoff accessible. Identify the exact installed servo and revision on the selected channel. Review its supported electrical pulse interval at the operating frequency and verify the installed servo on the bench with the linkage unloaded or removed if the data is ambiguous. Verify commanded pulses on the PWM output before probing mechanical travel. Trials must stay within the installed servo's reviewed electrical interval and the controller's 500–3000 µs envelope. The controller ceiling is not a servo rating. [DS3218 datasheet](https://www.dsservo.com/d_file/DS3218%20datasheet.pdf#page=2) · [DS3235 datasheet](https://cdck-file-uploads-europe1.s3.dualstack.eu-west-1.amazonaws.com/arduino/original/4X/f/f/7/ff7a62a26e71d3595701bf2665039453c4371063.pdf#page=1) · [TowerPro MG996R](https://towerpro.com.tw/product/mg996r/)
 2. On the Pi, back up the commissioned file, then open it for editing.
 
    ```bash
@@ -12,7 +12,7 @@ The deployed `~/twinsight-demo/config/desktop_pwm.json` remains the baseline com
    nano ~/twinsight-demo/config/desktop_pwm.json
    ```
 
-   Add a top-level `"joint_electrical"` object. Give the channel number as a string key. Its value contains numeric `minimum_us` and `maximum_us` from the verified interval, `source` as a nonempty string identifying the exact model/revision and evidence, and `verified: true` entered only after that review. This interval must include the already commissioned range. Omit channels whose electrical limits have not been verified. Validate first; securely support the mechanism before stopping any real controller. Use the arm-only launch for calibration.
+   Add a top-level `"joint_electrical"` object. Give the channel number as a string key. Its value contains numeric `minimum_us` and `maximum_us` from the verified interval, `source` as a nonempty string identifying the exact model/revision and evidence, and `verified: true` entered only after that review. A narrower review can restrict existing travel. CH5 can use a review starting at its closed 1500 µs position for a supervised opening trial. Omit channels whose electrical limits have not been verified. Validate first and use the arm-only launch for calibration.
 
    ```bash
    bash ~/twinsight-demo/desktop.sh validate real
@@ -32,6 +32,12 @@ The controller keeps the reviewed mechanical results in the container across nor
 ```bash
 docker cp TurboPi:/home/ubuntu/twinsight-demo/config/joint_ranges.json ~/twinsight-joint-ranges.backup.json
 ```
+
+### Load endpoints that have already been verified
+
+In the Pi's `~/twinsight-demo/config/desktop_pwm.json`, keep the commissioned `joints` and commissioning fields intact. Under the selected channel in `joint_electrical`, add a `travel` object containing the measured mechanical `minimum_us`, `maximum_us`, and `verified: true`. For CH5 the mechanical minimum must be 1500, and the maximum is the verified open cradle. The five rotary cradle settings remain 1500. This optional record takes precedence over that channel's stored interactive result. Remove the `travel` object if you want to run an interactive trial on that channel again.
+
+Validate the file with `bash ~/twinsight-demo/desktop.sh validate real`. It lists effective ranges and cradle values, identifies experimental endpoints outside the verified range, and reports an incompatible or skipped overlay. The loader rejects imported mechanical endpoints outside the evidence-backed electrical interval. After supporting the arm, restart the owning demo launch to apply the file. An interactive save applies immediately and keeps the current commanded pose.
 
 ### CH5 open endpoint and cradle
 

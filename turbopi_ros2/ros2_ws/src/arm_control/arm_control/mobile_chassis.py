@@ -34,9 +34,7 @@ class MobileChassis:
         self.gate.release()
 
     def confirm_hold(self):
-        # Before the first drive, the arm already owns the wheel lock. Thereafter
-        # a fresh zero acknowledgement AND the exclusive wheel lock are required.
-        return self.gate.mode == 'arm' or (self.fresh() and self.zero and self.gate.acquire(arm=True))
+        return self.fresh() and self.zero and (self.gate.mode == 'arm' or self.gate.acquire(arm=True))
 
     def publish(self, drive):
         velocity = self.guard.velocity if drive else (0., 0., 0.)

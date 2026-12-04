@@ -329,7 +329,7 @@ class ArmController(Node):
 
     def _publish_status(self):
         now = time.monotonic()
-        vr = self.desktop and self.desktop.owner_kind == 'vr'
+        vr = self.desktop and (self.desktop.owner_kind == 'vr' or self.desktop.subsystems.drive_owner)
         if now-self.last_status_at < (.06 if vr else .2): return
         self.last_status_at = now
         snapshot = self.lifecycle.snapshot()

@@ -1438,6 +1438,7 @@ MonoBehaviour:
   - {fileID: 1787170101}
   pointer: {fileID: 1056305459}
   tcpMarker: {fileID: 546626813}
+  chassisDeck: {fileID: 1475750032}
   settings:
     translationGain: {x: 620, y: 600, z: 650}
     wristGain: {x: 2.5, y: 5}
@@ -1452,11 +1453,11 @@ MonoBehaviour:
     gripOff: 0.25
     cartesianScale: 0.5
   virtualMinimum:
-  - 900
-  - 950
-  - 1250
-  - 1250
-  - 900
+  - 1000
+  - 1000
+  - 1500
+  - 1500
+  - 1000
   - 1500
   virtualMaximum:
   - 3000
@@ -1466,8 +1467,6 @@ MonoBehaviour:
   - 3000
   - 2500
   virtualGripperCradle: 2500
-  virtualRollVelocity: 100
-  virtualRollAcceleration: 200
 --- !u!4 &562976867
 Transform:
   m_ObjectHideFlags: 0
@@ -2647,7 +2646,7 @@ PrefabInstance:
     - target: {fileID: 8513036656384629872, guid: 9bab4a06776422e46939007ff08708dc,
         type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.89
+      value: 0.12
       objectReference: {fileID: 0}
     - target: {fileID: 8513036656384629872, guid: 9bab4a06776422e46939007ff08708dc,
         type: 3}
@@ -5016,7 +5015,7 @@ GameObject:
   - component: {fileID: 1475750031}
   - component: {fileID: 1475750030}
   m_Layer: 0
-  m_Name: Arm work stand
+  m_Name: TurboPi chassis proxy
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -5088,8 +5087,8 @@ Transform:
   m_GameObject: {fileID: 1475750029}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.38, y: 0.445, z: 1.5}
-  m_LocalScale: {x: 0.93, y: 0.89, z: 0.88}
+  m_LocalPosition: {x: -0.38, y: 0.075, z: 1.4}
+  m_LocalScale: {x: 0.24, y: 0.09, z: 0.26}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
@@ -5487,8 +5486,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 133}
-  m_SizeDelta: {x: 708, y: 484}
+  m_AnchoredPosition: {x: 0, y: 155}
+  m_SizeDelta: {x: 708, y: 510}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1691093177
 MonoBehaviour:
@@ -5512,7 +5511,7 @@ MonoBehaviour:
       m_Calls: []
   m_FontData:
     m_Font: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
-    m_FontSize: 30
+    m_FontSize: 26
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 10

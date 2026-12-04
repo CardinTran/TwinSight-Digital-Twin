@@ -213,6 +213,8 @@ def start(ros, mode, arm_only=False, desktop=False, mobile=False):
     if mobile:
         if not (mode == 'real' and desktop and arm_only):
             raise RuntimeError('Mobile demo requires real desktop PWM')
+        if not (CONFIG / 'desktop_pwm.json').is_file():
+            raise RuntimeError('Run desktop.sh migrate before starting the mobile demo')
         uart_pids = motor_processes()
         if uart_pids or '/ros_robot_controller' in ros.nodes() or any(
                 owned(registry().get(key, {})) for key in ('arm', 'base', 'motor')):
@@ -277,7 +279,8 @@ def start(ros, mode, arm_only=False, desktop=False, mobile=False):
         launch('endpoint', ['ros2', 'launch', 'ros_tcp_endpoint', 'endpoint.py'], mode)
         if not ros.wait(lambda: '/UnityEndpoint' in ros.nodes(), 8): raise RuntimeError('Endpoint failed; see endpoint.log')
     status(ros)
-    if desktop: print('Desktop arm and endpoint started with motion disabled. Open ArmIntegration to enable explicitly.')
+    if mobile: print('Mobile motor receiver, arm and endpoint ready. Open ArmVRTeleoperation; motion starts disabled.')
+    elif desktop: print('Desktop arm and endpoint started with motion disabled. Open ArmIntegration to enable explicitly.')
     else: print('Started with motion disabled. ARM requires commissioned files and ready.sh.')
     if not arm_only: print('DRIVE requires X then left grip in Unity.')
 
@@ -285,8 +288,18 @@ def start(ros, mode, arm_only=False, desktop=False, mobile=False):
 def status(ros):
     print('ROS_DOMAIN_ID=' + os.environ.get('ROS_DOMAIN_ID', '0'))
     print('Nodes:', ', '.join(ros.nodes()))
-    ros.wait(lambda: ros.arm is not None and ros.base is not None, 3)
-    print('BASE:', ros.base if time.monotonic() - ros.base_at < 1 else 'NO FRESH STATUS / INHIBITED')
+    def mobile_status():
+        if not ros.arm or ros.arm.get('mode') != 'real' or time.monotonic() - ros.arm_at >= 1:
+            return None
+        subsystems = (ros.arm.get('pwm') or {}).get('subsystems', {})
+        return subsystems if subsystems.get('drive_available') else None
+
+    ros.wait(lambda: ros.arm is not None and (ros.base is not None or mobile_status()), 3)
+    mobile = mobile_status()
+    if mobile:
+        print('BASE:', mobile['mode'], mobile.get('wheel_output', 'UART feedback unavailable'), mobile['chassis_state'])
+    else:
+        print('BASE:', ros.base if time.monotonic() - ros.base_at < 1 else 'NO FRESH STATUS / INHIBITED')
     if time.monotonic() - ros.arm_at < 1:
         print('ARM:', json.dumps(ros.arm, indent=2))
     else: print('ARM: NO FRESH STATUS / INHIBITED')

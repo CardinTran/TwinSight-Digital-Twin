@@ -17,15 +17,16 @@ public sealed partial class ArmIntegrationDesktop
     string vrWindow;
     public long VrTargetsSent { get; private set; }
     public double VrGripRoundTripMs { get; private set; }
-    bool driveEnableQueued, allHoldQueued;
+    bool driveEnableQueued, driveHoldQueued, allHoldQueued;
     long subsystemSequence;
     double subsystemDeadline, driveAt;
     float[] driveTarget;
 
     [Serializable] public class ArmVrSubsystemStatus
     {
-        public string mode, drive_owner, chassis_state;
-        public bool drive_available, hold_confirmed, drive_confirmed;
+        public string mode, drive_owner, chassis_state, wheel_output;
+        public bool drive_available, hold_confirmed, drive_confirmed, drive_pose_ready;
+        public float chassis_distance_m;
         public float[] chassis_velocity;
     }
 
@@ -36,7 +37,7 @@ public sealed partial class ArmIntegrationDesktop
     public bool VrArmMoving => VrEnabled && status.commanded_valid &&
         Valid(status.pwm.accepted_us) && !SamePulses(status.pwm.commanded_us, status.pwm.accepted_us);
     public bool VrReturning => Returning || ReturnPending;
-    public bool VrWaiting => Waiting || initializing || driveEnableQueued || allHoldQueued ||
+    public bool VrWaiting => Waiting || initializing || driveEnableQueued || driveHoldQueued || allHoldQueued ||
         (subsystemSequence != 0 && Fresh && status.pwm.vr_sequence < subsystemSequence && Now < subsystemDeadline);
     public ArmVrSubsystemStatus VrSubsystems => VrOnline ? status.pwm.subsystems : null;
     public bool VrDriving => VrSubsystems?.mode == "DRIVE_ONLY" && VrSubsystems.drive_owner == session;
@@ -87,12 +88,11 @@ public sealed partial class ArmIntegrationDesktop
     public void VrDisable() { if (vrInterface && (enableRequested || initializing || VrEnabled)) StopMotion(initializing); }
     public void VrStop() { if (vrInterface && (enableRequested || initializing || VrEnabled)) StopMotion(true); }
 
-    public void VrEnableDrive(bool supported)
+    public void VrEnableDrive()
     {
-        if (VrHoldConfirmed && VrSubsystems.drive_available && VrSubsystems.drive_confirmed &&
-            (status.mode == "mock" || supported))
+        if (VrHoldConfirmed && VrSubsystems.drive_available && VrSubsystems.drive_confirmed && VrSubsystems.drive_pose_ready)
         {
-            confirmed = supported;
+            confirmed = true; // The wheel-on action confirms the arm is physically stowed.
             driveEnableQueued = true;
         }
     }
@@ -101,6 +101,7 @@ public sealed partial class ArmIntegrationDesktop
     {
         if (!vrInterface) return;
         driveEnableQueued = false;
+        driveHoldQueued = false;
         driveTarget = null;
         ClearTaughtQueue();
         EndVrGrip();
@@ -119,20 +120,26 @@ public sealed partial class ArmIntegrationDesktop
 
     public void SetVrDrive(Vector3 velocity)
     {
-        if (!VrDriving || allHoldQueued) return;
+        if (!VrDriving || VrWaiting) return;
         driveTarget = new[] { velocity.x, velocity.y, velocity.z };
         driveAt = Now;
     }
 
+    public void VrReleaseDriveGrip()
+    {
+        driveTarget = null;
+        if (VrDriving && !allHoldQueued) driveHoldQueued = true;
+    }
+
     bool SendVrSubsystem()
     {
-        if (allHoldQueued || driveEnableQueued)
+        if (allHoldQueued || driveEnableQueued || driveHoldQueued)
         {
-            if (Send(allHoldQueued ? "all_hold" : "drive_enable"))
+            if (Send(allHoldQueued ? "all_hold" : driveHoldQueued ? "drive_hold" : "drive_enable"))
             {
                 subsystemSequence = sequence;
                 subsystemDeadline = Now + .75;
-                allHoldQueued = driveEnableQueued = false;
+                allHoldQueued = driveEnableQueued = driveHoldQueued = false;
             }
             return true;
         }
@@ -259,7 +266,7 @@ public sealed partial class ArmIntegrationDesktop
         vrHoldUntil = nextHoldSend = 0;
         gripperInputActive = gripperWasSent = false;
         nextGripperSend = 0;
-        driveEnableQueued = allHoldQueued = false;
+        driveEnableQueued = driveHoldQueued = allHoldQueued = false;
         driveTarget = null;
         subsystemSequence = 0;
     }

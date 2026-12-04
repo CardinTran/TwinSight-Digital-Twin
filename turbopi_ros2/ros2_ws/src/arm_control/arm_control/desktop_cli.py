@@ -8,7 +8,7 @@ import tempfile
 import time
 
 from .calibration import load_calibration
-from .desktop_config import CRADLE_US, FLAGS, commissioning_fingerprint, load_desktop_config, probe_pca
+from .desktop_config import CRADLE_US, FLAGS, PROTOTYPE_BOUNDS, commissioning_fingerprint, load_desktop_config, probe_pca
 from .desktop_pwm import DesktopPwm
 from .hardware import ServoHardware
 from .lifecycle import ArmLifecycle, load_lifecycle_config
@@ -132,17 +132,33 @@ def main():
     print(f'Active {opts.mode.upper()} config: {active}')
     print(f'Channels, references, limits and timing: PASS (bus 1, 0x40, nominal 50 Hz; timer {timing.actual_hz:.3f} Hz)')
     print(f'Effective pulse ranges: {route.bounds}')
+    if opts.mode == 'real':
+        for channel, ((low, high), (wanted_low, wanted_high)) in enumerate(zip(route.bounds, PROTOTYPE_BOUNDS)):
+            if low > wanted_low or high < wanted_high:
+                print(f'CH{channel}: requested {wanted_low:g}–{wanted_high:g} us; using verified/configured {low:g}–{high:g} us')
     print(f'Reviewed electrical limits available for individual calibration: {sorted(route.joint_ranges.electrical)}')
     if route.joint_ranges.ignored:
         print(f'Saved ranges ignored for channels {route.joint_ranges.ignored}; review changed or unavailable')
+    if route.joint_ranges.imported:
+        print(f'In-file verified travel overrides saved overlays for CH {sorted(route.joint_ranges.imported)}')
     vr = config['vr_profile']
-    print(f"VR profile: {vr['name']} {vr['limits']}")
-    if not vr['approved']:
-        print(f"Faster VR profile inhibited in REAL. Review fingerprint: {vr['review_sha256']}")
+    prototype = config['prototype_motion']
+    baseline = list(zip(config['max_velocity_rad_s'], config['max_acceleration_rad_s2']))
+    active = route.prototype_motion
+    print(f"Active desktop/VR rates [us/s, us/s²]: {active['limits'] if active else baseline} / "
+          f"{active['limits'] if active else vr['limits'] if vr['approved'] else baseline}")
+    print(f'Return rates [us/s, us/s²]: {[(min(v, route.return_speed), a) for v, a in route.return_limits()]}')
+    if prototype and not active:
+        print('Prototype rates inactive; set prototype_motion.verified after the supervised motion check.')
+    elif not active and not vr['approved']:
+        print('Legacy faster VR profile unreviewed; use prototype_motion for new rate checks.')
     for profile, positions in config['profiles'].items():
         print(f'{profile}: PASS {route.pulses(positions)} us')
     verified = all(config[key] for key in FLAGS) and all(j.verified for j in joints.values())
     print('Physical commissioning: ' + ('operator declarations recorded' if verified else 'REQUIRED; real activation inhibited'))
+    if config['desktop_commissioning_mismatch']:
+        print('Baseline commissioning fingerprint does not match. Restore the commissioned joints; '
+              'put verified travel and prototype rates in their separate optional sections.')
     if opts.action == 'audit':
         return
     if opts.mode == 'real':

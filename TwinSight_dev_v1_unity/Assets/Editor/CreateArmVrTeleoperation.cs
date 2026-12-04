@@ -15,8 +15,8 @@ public static class CreateArmVrTeleoperation
     public const string ScenePath = "Assets/Scenes/ArmVRTeleoperation.unity";
     const string RigScene = "Assets/Scenes/MinimalTeleop.unity";
     static readonly string[] Captions = { "LOCAL SIM", "ROS MOCK", "REAL", "Connect", "Disconnect",
-        "Enable Arm", "All Hold", "Stop & Hold", "Return to Cradle", "Reset Fault", "Confirm supported cradle",
-        "Drive Mode", "Next saved pose", "Play selected pose", "Use Cartesian", "Sensitivity", "Diagnostics", "Local profile" };
+        "Arm Motors ON", "All Hold", "Stop All", "Return to Cradle", "Reset Fault", "Confirm path clear",
+        "Wheel Motors ON", "Next saved pose", "Play selected pose", "Use Cartesian", "Sensitivity", "Diagnostics", "Local profile" };
 
     [MenuItem("TwinSight/Play VR arm teleoperation")]
     public static void Play()
@@ -81,14 +81,15 @@ public static class CreateArmVrTeleoperation
         serialized.ApplyModifiedPropertiesWithoutUndo();
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/RoboticArmCAD/ArmIntegrationTwin.prefab");
         var twin = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
-        twin.transform.position = new Vector3(-.38f, .89f, 1.4f);
+        twin.transform.position = new Vector3(-.38f, .12f, 1.4f);
         vr.twin = shared.twin = twin.GetComponent<ArmTwinPulseView>();
 
         var floor = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/ArmWorkspace/WorkspaceFloor.mat");
         var blue = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/ArmWorkspace/ArmPreviewBlue.mat");
         var amber = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/ArmWorkspace/ArmTargetAmber.mat");
         Primitive("Floor", PrimitiveType.Cube, Vector3.down * .06f, new Vector3(5, .1f, 5), floor);
-        Primitive("Arm work stand", PrimitiveType.Cube, new Vector3(-.38f, .445f, 1.5f), new Vector3(.93f, .89f, .88f), floor);
+        vr.chassisDeck = Primitive("TurboPi chassis proxy", PrimitiveType.Cube, new Vector3(-.38f, .075f, 1.4f),
+            new Vector3(.24f, .09f, .26f), blue).transform;
         Axis(vr.twin.RobotBase, Vector3.forward, "X forward", new Color(1, .45f, .36f), amber);
         Axis(vr.twin.RobotBase, Vector3.left, "Y left", new Color(.5f, 1, .54f), blue);
         Axis(vr.twin.RobotBase, Vector3.up, "Z up", new Color(.46f, .72f, 1), blue);
@@ -166,7 +167,7 @@ public static class CreateArmVrTeleoperation
         canvas.renderMode = RenderMode.WorldSpace;
         canvas.worldCamera = vr.headset;
         panel.GetComponent<Image>().color = new Color(.035f, .07f, .105f, .96f);
-        vr.hud = Label(rect, new Vector2(0, 133), new Vector2(708, 484), 30, TextAnchor.UpperLeft);
+        vr.hud = Label(rect, new Vector2(0, 155), new Vector2(708, 510), 26, TextAnchor.UpperLeft);
         vr.hud.text = "TwinSight VR · Select mode";
         vr.buttons = new Button[Captions.Length];
         for (int i = 0; i < Captions.Length; i++)
@@ -207,7 +208,8 @@ public static class CreateArmVrTeleoperation
         if (!scene.isLoaded) scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
         var roots = scene.GetRootGameObjects();
         var vr = roots.SelectMany(root => root.GetComponentsInChildren<ArmVrTeleoperation>(true)).Single();
-        if (!vr.input.rightController || !vr.headset || vr.input.allowDesktopInput || !vr.input.requireLiveArmPose || !vr.ros.vrInterface ||
+        if (!vr.input.rightController || !vr.headset || !vr.chassisDeck ||
+            vr.input.allowDesktopInput || !vr.input.requireLiveArmPose || !vr.ros.vrInterface ||
             vr.ros.connection.ConnectOnStart ||
             (vr.buttons.Length != Captions.Length && vr.buttons.Length != (int)ArmVrTeleoperation.Action.Cartesian &&
              vr.buttons.Length != (int)ArmVrTeleoperation.Action.NextPose &&
@@ -228,8 +230,7 @@ public static class CreateArmVrTeleoperation
         var virtualLimits = new double[] { 3000, 2500, 3000, 3000, 3000, 2500 };
         if (!vr.virtualMaximum.SequenceEqual(virtualLimits))
             throw new InvalidOperationException("VR demonstration scene virtual ranges changed.");
-        var expanded = new ArmVrSimulation(vr.virtualMinimum, vr.virtualMaximum, vr.virtualGripperCradle,
-            vr.virtualRollVelocity, vr.virtualRollAcceleration);
+        var expanded = new ArmVrSimulation(vr.virtualMinimum, vr.virtualMaximum, vr.virtualGripperCradle);
         if (expanded.Commanded[5] != 2500 || vr.settings.wristGain != new Vector2(2.5f, 5f))
             throw new InvalidOperationException("Incorrect scene gripper cradle or wrist gains.");
         expanded.Enable();
@@ -252,6 +253,12 @@ public static class CreateArmVrTeleoperation
             !modes.Enable(VrSubsystemMode.DRIVE_ONLY, true, true))
             throw new InvalidOperationException("Local drive did not require a confirmed arm hold.");
         modes.TrackDrive(Vector3.right, .02f);
+        float travel = modes.ChassisDistance;
+        modes.ReleaseDriveGrip();
+        modes.TrackDrive(Vector3.zero, .02f);
+        if (travel <= 0 || modes.ChassisDistance != travel || modes.ChassisVelocity != Vector3.zero ||
+            modes.Mode != VrSubsystemMode.DRIVE_ONLY)
+            throw new InvalidOperationException("Left grip release did not stop the chassis while retaining drive permission.");
         modes.Hold();
         if (modes.ChassisVelocity != Vector3.zero || modes.Mode != VrSubsystemMode.ALL_HOLD)
             throw new InvalidOperationException("Local stop failed to zero chassis motion.");
@@ -326,8 +333,9 @@ public static class CreateArmVrTeleoperation
             throw new InvalidOperationException("Local simulation hold failed.");
         simulation.Return();
         for (int i = 0; i < 1000 && simulation.Returning; i++) simulation.Tick(.02f);
-        if (simulation.Enabled || simulation.Commanded.Any(value => Math.Abs(value-1500) > .0001))
-            throw new InvalidOperationException("Local cradle did not settle and disable.");
+        if (!simulation.Enabled || simulation.Returning || simulation.Commanded.Any(value => Math.Abs(value-1500) > .0001))
+            throw new InvalidOperationException("Local cradle did not settle and retain control.");
+        simulation.Disable();
         if (simulation.Play(held)) throw new InvalidOperationException("Disabled simulator accepted playback.");
         simulation.Enable();
         if (!simulation.Play(held)) throw new InvalidOperationException("Local taught playback was rejected.");

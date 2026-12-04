@@ -359,7 +359,7 @@ class ArmLifecycle:
             self._stream.minimum[joint.channel] = joint.min_angle_rad
             self._stream.maximum[joint.channel] = joint.max_angle_rad
 
-    def move_setpoint(self, target, now, age, maximum_velocity):
+    def move_setpoint(self, target, now, age, maximum_velocity, limits=None):
         """Run one smooth leg under the active teleoperation lease."""
         self._time(now)
         if self._stream is None or not self.settled_at(self._stream.target) or self.teleop_expired(now):
@@ -367,9 +367,11 @@ class ArmLifecycle:
         if not math.isfinite(maximum_velocity) or maximum_velocity <= 0:
             raise ValueError('setpoint velocity must be positive and finite')
         self.hardware.validate_angles(target)
-        velocity = [min(limit, maximum_velocity) for limit in self.config['max_velocity_rad_s']]
+        if limits is None:
+            limits = zip(self.config['max_velocity_rad_s'], self.config['max_acceleration_rad_s2'])
+        velocity, acceleration = zip(*[(min(v, maximum_velocity), a) for v, a in limits])
         trajectory = JointTrajectory(
-            self.hardware.commanded, target, velocity, self.config['max_acceleration_rad_s2'],
+            self.hardware.commanded, target, velocity, acceleration,
             started=now, minimum_duration=self.config['min_trajectory_duration_sec'],
             timeout_scale=self.config['trajectory_timeout_scale'], collision_check=self.collision_check)
         self.renew_command(now, age)

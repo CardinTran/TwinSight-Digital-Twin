@@ -7,9 +7,8 @@ public sealed class ArmVrSimulation
     readonly double[] target, cradle;
     readonly double[] velocity = new double[6];
     readonly double[] minimum, maximum;
-    double streamVelocity = 50, streamAcceleration = 100;
-    readonly double rollVelocity, rollAcceleration;
-    public string Profile { get; private set; } = "Current";
+    double streamVelocity = 150;
+    public string Profile { get; private set; } = "Prototype";
     public bool Enabled { get; private set; }
     public bool Returning { get; private set; }
     public bool Playing { get; private set; }
@@ -24,13 +23,8 @@ public sealed class ArmVrSimulation
         }
     }
 
-    public ArmVrSimulation(double[] minimum, double[] maximum, double gripperCradle = 1500,
-        double rollVelocity = 50, double rollAcceleration = 100)
+    public ArmVrSimulation(double[] minimum, double[] maximum, double gripperCradle = 1500)
     {
-        this.rollVelocity = rollVelocity;
-        this.rollAcceleration = rollAcceleration;
-        if (!(rollVelocity > 0 && rollVelocity <= 200 && rollAcceleration > 0 && rollAcceleration <= 400))
-            throw new ArgumentException("Invalid simulation wrist roll rates");
         cradle = ArmTwinPulseView.CradlePulses(gripperCradle);
         Commanded = (double[])cradle.Clone();
         target = (double[])cradle.Clone();
@@ -46,9 +40,8 @@ public sealed class ArmVrSimulation
     public void CycleProfile()
     {
         if (Enabled) return;
-        streamVelocity = streamVelocity == 50 ? 100 : streamVelocity == 100 ? 200 : 50;
-        streamAcceleration = 2*streamVelocity;
-        Profile = streamVelocity == 50 ? "Current" : streamVelocity == 100 ? "Moderate" : "Responsive";
+        streamVelocity = streamVelocity == 50 ? 100 : streamVelocity == 100 ? 150 : 50;
+        Profile = streamVelocity == 50 ? "Baseline" : streamVelocity == 100 ? "Moderate" : "Prototype";
     }
     public void Hold()
     {
@@ -101,8 +94,8 @@ public sealed class ArmVrSimulation
         bool settled = true;
         for (int i = 0; i < 6; i++)
         {
-            double acceleration = Returning || Playing ? 100 : i == 4 ? rollAcceleration : streamAcceleration;
-            double limit = Returning || Playing ? 20 : i == 4 ? rollVelocity : streamVelocity;
+            double acceleration = Playing ? 100 : 2 * streamVelocity;
+            double limit = Returning ? Math.Min(60, streamVelocity) : Playing ? 20 : streamVelocity;
             double error = target[i] - Commanded[i];
             int sign = Math.Sign(error);
             double last = velocity[i];
@@ -115,7 +108,7 @@ public sealed class ArmVrSimulation
             if (Commanded[i] != next) velocity[i] = 0;
             settled &= Commanded[i] == target[i] && velocity[i] == 0;
         }
-        if (Returning && settled) { CradleReached = true; Disable(); }
+        if (Returning && settled) { CradleReached = true; Returning = false; }
         if (Playing && settled) Playing = false;
     }
 }

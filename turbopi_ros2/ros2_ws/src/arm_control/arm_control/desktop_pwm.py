@@ -68,7 +68,8 @@ class DesktopPwm:
         self.taught = TaughtPoses(self, pose_path)
 
     def _configure_return(self, path):
-        self.return_speed = 20.0
+        prototype = self.prototype_motion
+        self.return_speed = prototype['return_speed'] if prototype else 20.0
         self.return_waypoints = []
         self.return_plan_error = ''
         if path is None:
@@ -77,8 +78,8 @@ class DesktopPwm:
             # Accept the old start_us key so deployed configuration needs no migration.
             if not isinstance(path, dict) or set(path) - {'start_us', 'waypoints_us', 'speed_us_s'}:
                 raise ValueError('return_path supports waypoints_us and speed_us_s')
-            speed = path.get('speed_us_s', self.return_speed)
-            if type(speed) not in (float, int) or not math.isfinite(speed) or not 0 < speed <= 50:
+            speed = self.return_speed if prototype else path.get('speed_us_s', self.return_speed)
+            if not prototype and (type(speed) not in (float, int) or not math.isfinite(speed) or not 0 < speed <= 50):
                 raise ValueError('return speed must be in (0, 50] us/s')
             waypoints = path.get('waypoints_us', [])
             if not isinstance(waypoints, list) or len(waypoints) > 16:
@@ -140,17 +141,25 @@ class DesktopPwm:
 
     def _command_return_stop(self, now, age):
         pulses = self.return_stops[self.return_index]
-        self.lifecycle.move_setpoint(self._angles(pulses), now, age, self.return_speed)
+        self.lifecycle.move_setpoint(self._angles(pulses), now, age, self.return_speed, self.return_limits())
         self.accepted = list(pulses)
+
+    @property
+    def prototype_motion(self):
+        profile = self.lifecycle.config.get('prototype_motion')
+        return profile if profile and profile['approved'] else None
+
+    def return_limits(self):
+        profile = self.prototype_motion
+        if profile:
+            return [(v, min(a, profile['return_accel'])) for v, a in profile['limits']]
+        return list(zip(self.lifecycle.config['max_velocity_rad_s'], self.lifecycle.config['max_acceleration_rad_s2']))
 
     def _advance_return(self, now, age):
         if self.return_state != 'returning' or not self.lifecycle.settled_at(self._angles(self.accepted)):
             return
         if self.return_index + 1 == len(self.return_stops):
             self.return_state = 'reached'
-            if self.owner_kind == 'vr':
-                self.lifecycle.request('disable', now)
-                self.clear_owner()
         else:
             self.return_index += 1
             self._command_return_stop(now, age)
@@ -189,6 +198,11 @@ class DesktopPwm:
                 (self.lifecycle.state == State.READY and self.lifecycle.hardware.estimate_valid
                  or self.lifecycle.state in (State.UNKNOWN, State.PARKED, State.POWER_OFF)
                  and not self.lifecycle.hardware.outputs_enabled))
+
+    def arm_stowed_for_drive(self):
+        hardware = self.lifecycle.hardware
+        return (not hardware.outputs_enabled or
+                (hardware.estimate_valid and self.pulses(hardware.commanded) == self.cradle))
 
     def all_hold(self, now):
         self.subsystems.hold_drive()
@@ -412,13 +426,15 @@ class DesktopPwm:
             if self.subsystems.mobile:
                 if packet.get('supported') is not True:
                     raise ValueError('Confirm the arm is physically supported in its cradle before driving')
-                if self.lifecycle.hardware.outputs_enabled and (
-                        self.pulses(self.lifecycle.hardware.commanded) != self.cradle):
+                if not self.arm_stowed_for_drive():
                     raise ValueError('Return the arm to its configured cradle and support it before driving')
             self.subsystems.enable_drive(session, now, self.arm_held_for_drive())
             self.invalidate_grants()
         elif action == 'drive_target':
             self.subsystems.drive(session, packet.get('chassis_velocity'), now, age)
+        elif action == 'drive_hold':
+            self.subsystems.release_drive_grip(session, now)
+            self.invalidate_grants()
         elif action == 'activate':
             self.subsystems.require_arm()
             if self.lifecycle.state not in (State.UNKNOWN, State.PARKED, State.POWER_OFF):
@@ -449,7 +465,10 @@ class DesktopPwm:
             self.lifecycle.request('enable', now)
             self.vr_profile_label = 'current'
             profile = self.lifecycle.config.get('vr_profile')
-            if owner_kind == 'vr' and profile:
+            if self.prototype_motion:
+                self.lifecycle.set_stream_limits(self.prototype_motion['limits'])
+                self.vr_profile_label = 'prototype'
+            elif owner_kind == 'vr' and profile:
                 if self.lifecycle.hardware.mock or profile['approved']:
                     self.lifecycle.set_stream_limits(profile['limits'])
                     self.vr_profile_label = profile['name']
@@ -533,11 +552,14 @@ class DesktopPwm:
             leg_progress = trajectory.progress if trajectory is not None else 1.0
             progress = (self.return_index + leg_progress) / len(self.return_stops)
         calibration, bounds = self.joint_ranges.snapshot(self)
+        subsystems = self.subsystems.snapshot()
+        subsystems['drive_pose_ready'] = not self.subsystems.mobile or self.arm_stowed_for_drive()
         return dict(protocol_version=2, connection_session=self.session, owner=self.owner, minimum_us=[lo for lo, _ in bounds],
-                    subsystems=self.subsystems.snapshot(),
+                    subsystems=subsystems,
                     vr_supported=True, vr_stream_supported=True, owner_kind=self.owner_kind, vr_clutch=self.vr_clutch,
                     vr_sequence=self.sequence, vr_samples=self.vr_samples, vr_rejected=self.vr_rejected,
                     vr_profile=self.vr_profile_label,
+                    return_speed_us_s=self.return_speed,
                     maximum_us=[hi for _, hi in bounds], accepted_us=self.accepted,
                     joint_calibration=calibration,
                     reference_us=self.cradle,

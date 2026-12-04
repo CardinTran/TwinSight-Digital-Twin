@@ -31,6 +31,8 @@ public sealed partial class ArmIntegrationDesktop : MonoBehaviour
     {
         public int channel;
         public int[] available;
+        public int[] ignored, imported;
+        public bool support_required, settled;
         public double[] electrical_minimum_us, electrical_maximum_us;
         public bool minimum_captured, maximum_captured;
         public double minimum_us, maximum_us;
@@ -770,24 +772,40 @@ public sealed partial class ArmIntegrationDesktop : MonoBehaviour
     void DrawJointCalibration(PwmStatus pwm)
     {
         var trial = pwm?.joint_calibration;
-        if (!Fresh || trial?.available == null || trial.available.Length == 0) return;
+        if (!Fresh || trial?.available == null || status.mode != "real") return;
         showCalibration = GUILayout.Toggle(showCalibration || Calibrating, "Individual joint calibration");
         if (!showCalibration) return;
+        if (trial.imported?.Length > 0)
+            GUILayout.Label("Using configured verified travel for CH " + string.Join(", ", trial.imported), mutedStyle);
+        if (trial.ignored?.Length > 0)
+            GUILayout.Label("Saved range review does not match the active electrical review for CH " +
+                string.Join(", ", trial.ignored), warningStyle);
+        if (trial.available.Length == 0)
+        {
+            GUILayout.Label("No trial channels. Check the deployed electrical review and commissioning with desktop.sh validate real.", mutedStyle);
+            return;
+        }
         bool controls = Owned && seededFeedback && !Waiting && !Returning && !ReturnPending &&
             !CartesianBusy && !TaughtBusy && pendingTarget == null && calibrationAction == null &&
-            SamePulses(pwm.commanded_us, pwm.accepted_us);
+            trial.settled;
         if (!Calibrating)
+        {
             foreach (int channel in trial.available)
                 if (GUILayout.Toggle(calibrationChannel == channel, $"CH{channel} {Labels[channel]}", GUI.skin.button))
                     calibrationChannel = channel;
+        }
         else
             calibrationChannel = trial.channel;
+        if (!Owned || !trial.settled)
+            GUILayout.Label(Owned ? "Wait for the controller to settle the last command." :
+                "Enable this desktop session before calibrating.", mutedStyle);
         if (calibrationChannel < 0 || Array.IndexOf(trial.available, calibrationChannel) < 0) return;
         int i = calibrationChannel;
         GUILayout.Label($"CH{i} {Labels[i]} · reviewed electrical range {trial.electrical_minimum_us[i]:0.#}–{trial.electrical_maximum_us[i]:0.#} µs");
-        calibrationClearance = GUILayout.Toggle(calibrationClearance, "Arm supported, joint path clear, cutoff accessible");
+        if (trial.support_required)
+            calibrationClearance = GUILayout.Toggle(calibrationClearance, "Arm supported, joint path clear, cutoff accessible");
         bool wasEnabled = GUI.enabled;
-        GUI.enabled = wasEnabled && controls && calibrationClearance;
+        GUI.enabled = wasEnabled && controls && (!trial.support_required || calibrationClearance);
         if (!Calibrating)
         {
             if (GUILayout.Button("Start individual joint calibration")) calibrationAction = "cal_begin";

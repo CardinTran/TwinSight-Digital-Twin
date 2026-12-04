@@ -19,11 +19,11 @@ public sealed class ArmVrTeleoperation : MonoBehaviour
     public Button[] buttons;
     public LineRenderer pointer;
     public Transform tcpMarker;
+    public Transform chassisDeck;
     public ArmVrJointSettings settings = new ArmVrJointSettings();
-    public double[] virtualMinimum = { 900, 950, 1250, 1250, 900, 1500 };
+    public double[] virtualMinimum = { 1000, 1000, 1500, 1500, 1000, 1500 };
     public double[] virtualMaximum = { 3000, 2500, 3000, 3000, 3000, 2500 };
     public double virtualGripperCradle = 2500;
-    public double virtualRollVelocity = 100, virtualRollAcceleration = 200;
 
     readonly ArmVrJointMapping mapping = new ArmVrJointMapping();
     readonly ArmVrGripper gripper = new ArmVrGripper();
@@ -44,6 +44,8 @@ public sealed class ArmVrTeleoperation : MonoBehaviour
     Mode selected;
     bool gripReady, triggerPressed, approved, focused = true, paused, tracked, rawGrip, previousReturning;
     bool chassisTracked, driveGripReady, driveGripWasHeld;
+    Transform chassisRoot;
+    Vector3 chassisOrigin, chassisForward;
     double nextTarget, nextDrive;
     int poseIndex;
     string SelectedPose => ArmIntegrationDesktop.PoseNames[poseIndex];
@@ -56,6 +58,7 @@ public sealed class ArmVrTeleoperation : MonoBehaviour
     bool Driving => Local ? localModes.Mode == VrSubsystemMode.DRIVE_ONLY : Network && ros.VrDriving;
     bool HoldConfirmed => Local ? localModes.Mode == VrSubsystemMode.ALL_HOLD : Network && ros.VrHoldConfirmed;
     bool ChassisAvailable => Local || Network && ros.VrSubsystems?.drive_available == true;
+    bool DrivePoseReady => Local || Network && ros.VrSubsystems?.drive_pose_ready == true;
     bool CartesianAvailable => (Local || selected == Mode.Mock) && differential != null;
     double[] Commanded => Local ? simulation.Commanded : Network ? ros.VrCommanded : null;
 
@@ -77,15 +80,31 @@ public sealed class ArmVrTeleoperation : MonoBehaviour
             button.GetComponentInChildren<Text>().text = button.name;
             buttons[i] = button;
         }
+        // Keep the three primary motor controls next to each other.
+        SwapButtonPositions(Action.Disable, Action.ChassisEnable);
         buttons[(int)Action.Disable].GetComponentInChildren<Text>().text = "All Hold";
-        buttons[(int)Action.ChassisEnable].GetComponentInChildren<Text>().text = "Drive Mode";
+        buttons[(int)Action.Stop].GetComponentInChildren<Text>().text = "Stop All";
         var panel = (RectTransform)hud.transform.parent;
         panel.sizeDelta = new Vector2(panel.sizeDelta.x, 950);
-        try { simulation = new ArmVrSimulation(virtualMinimum, virtualMaximum, virtualGripperCradle,
-            virtualRollVelocity, virtualRollAcceleration); }
+        try { simulation = new ArmVrSimulation(virtualMinimum, virtualMaximum, virtualGripperCradle); }
         catch (ArgumentException ex) { hud.text = ex.Message; return; }
         ArmForwardKinematics.TryExtract(twin, out fk, out _);
         if (fk != null) differential = new ArmVrDifferentialIk(fk);
+        if (chassisDeck)
+        {
+            chassisRoot = new GameObject("TurboPi command-estimated twin").transform;
+            chassisOrigin = chassisRoot.position = chassisDeck.position;
+            chassisForward = Vector3.ProjectOnPlane(twin.RobotBase.forward, Vector3.up).normalized;
+            chassisDeck.SetParent(chassisRoot, true);
+            twin.transform.SetParent(chassisRoot, true);
+        }
+    }
+
+    void SwapButtonPositions(Action first, Action second)
+    {
+        var a = (RectTransform)buttons[(int)first].transform;
+        var b = (RectTransform)buttons[(int)second].transform;
+        (a.anchoredPosition, b.anchoredPosition) = (b.anchoredPosition, a.anchoredPosition);
     }
 
     void Update()
@@ -99,8 +118,8 @@ public sealed class ArmVrTeleoperation : MonoBehaviour
             : frame.armClutch;
         chassisTracked = focused && !paused && frame.headTracked && frame.leftTracked && frame.chassisInputsValid &&
             Finite(frame.moveStick.x) && Finite(frame.moveStick.y);
-        if (frame.switchView && (Enabled || Returning || Network && ros.VrActivationPending)) Operate(Action.Stop);
-        if (Driving)
+        if (frame.switchView) Operate(Action.Stop);
+        if (Driving && !pendingMode.HasValue)
             DriveChassis(frame);
         else
             driveGripReady = driveGripWasHeld = false;
@@ -140,9 +159,14 @@ public sealed class ArmVrTeleoperation : MonoBehaviour
         {
             ReleaseGrip();
             if ((Local && simulation.CradleReached) || ros.VrStatus?.pwm?.cradle_return_state == "reached")
-                notice = "Cradle setpoint reached. Enable before the next move.";
+                notice = "Cradle setpoint reached. Release and regrip to move.";
         }
         previousReturning = Returning;
+        if (chassisRoot && (Local || ros.VrSubsystems != null))
+        {
+            float distance = Local ? localModes.ChassisDistance : ros.VrSubsystems.chassis_distance_m;
+            if (Finite(distance)) chassisRoot.position = chassisOrigin + chassisForward * distance;
+        }
         UpdatePointer(frame);
         RefreshPanel(frame);
     }
@@ -255,9 +279,7 @@ public sealed class ArmVrTeleoperation : MonoBehaviour
 
     void RequestModeAfterHold(Action requested)
     {
-        bool confirmation = approved;
         DisableMotion();
-        approved = confirmation;
         pendingMode = requested;
         pendingModeUntil = Time.realtimeSinceStartupAsDouble + 4;
         notice = "Waiting for the previous subsystem to report hold.";
@@ -282,13 +304,14 @@ public sealed class ArmVrTeleoperation : MonoBehaviour
         }
         if (!HoldConfirmed) return;
         var requested = pendingMode.Value;
+        pendingMode = null;
         if (!Available(requested))
         {
-            notice = requested == Action.Enable ? "Holding. Verify tracking and confirm supported cradle if needed." :
-                "Holding. Confirm cradle support and check wheel feedback.";
+            pendingMode = requested;
+            notice = requested == Action.Enable ? "Holding. Waiting for arm readiness and tracking." :
+                "Holding. Waiting for wheel acknowledgement and a stowed arm.";
             return;
         }
-        pendingMode = null;
         Operate(requested);
     }
 
@@ -296,13 +319,21 @@ public sealed class ArmVrTeleoperation : MonoBehaviour
 
     void DriveChassis(TeleopInputFrame frame)
     {
-        if (!chassisTracked || frame.enable || (driveGripWasHeld && !frame.baseClutch))
+        if (!chassisTracked || frame.enable)
         {
             DisableMotion();
-            notice = "Chassis hold requested. Enable explicitly before driving again.";
+            notice = "Wheel Motors OFF. Enable explicitly before driving again.";
             return;
         }
-        if (!frame.baseClutch) driveGripReady = true;
+        if (driveGripWasHeld && !frame.baseClutch)
+        {
+            driveGripReady = driveGripWasHeld = false;
+            if (Local) localModes.ReleaseDriveGrip();
+            else ros.VrReleaseDriveGrip();
+            return;
+        }
+        if (!Local && ros.VrWaiting) return;
+        if (!frame.baseClutch && (Local || ros.VrSubsystems.drive_confirmed)) driveGripReady = true;
         driveGripWasHeld = driveGripReady && frame.baseClutch;
         Vector3 velocity = driveGripWasHeld ? new Vector3(frame.moveStick.y * .07f, 0, 0) : Vector3.zero;
         if (Local) localModes.TrackDrive(velocity, Time.unscaledDeltaTime);
@@ -323,22 +354,24 @@ public sealed class ArmVrTeleoperation : MonoBehaviour
             case Action.Real: return !Enabled && !Driving && !Returning && !ros.VrConnectionRequested && !ros.VrWaiting;
             case Action.Connect: return Network && !ros.VrConnectionRequested;
             case Action.Disconnect: return Network && ros.VrConnectionRequested && !Enabled && !Driving && !ros.VrWaiting;
-            case Action.Enable: return tracked && !rawGrip && (Driving || !Enabled && !Returning && HoldConfirmed &&
+            case Action.Enable: return Enabled || tracked && !rawGrip && !pendingMode.HasValue &&
+                (Driving || !Returning && HoldConfirmed &&
                 (Local || (Network && ros.VrOnline && !ros.VrWaiting && arm.calibration_ready &&
                  (arm.state == "READY" ? Commanded != null && arm.outputs_enabled && arm.outputs_known :
-                  (arm.state == "UNKNOWN" || arm.state == "PARKED" || arm.state == "POWER_OFF") &&
-                  (selected == Mode.Mock || approved)))));
+                  arm.state == "UNKNOWN" || arm.state == "PARKED" || arm.state == "POWER_OFF"))));
             case Action.Disable:
-            case Action.Stop: return pendingMode.HasValue || Enabled || Driving || Returning || (Network && ros.VrWaiting);
-            case Action.ChassisEnable: return !rawGrip && !Returning && chassisTracked && !Driving &&
-                ChassisAvailable && (Enabled || HoldConfirmed && (selected != Mode.Real || approved && ros.VrSubsystems.drive_confirmed));
+                return pendingMode.HasValue || Enabled || Driving || Returning || (Network && ros.VrWaiting);
+            case Action.Stop: return Local || ros.VrOnline || pendingMode.HasValue;
+            case Action.ChassisEnable: return Driving || !rawGrip && !Returning && !pendingMode.HasValue &&
+                chassisTracked && ChassisAvailable && DrivePoseReady &&
+                (Enabled || HoldConfirmed && (Local || ros.VrSubsystems.drive_confirmed));
             case Action.Cradle: return Enabled && tracked && !rawGrip && !Returning && !PoseBusy && !mapping.Captured &&
                 (Local || (!ros.TaughtBusy && string.IsNullOrEmpty(arm?.pwm?.cradle_return_block) &&
                     (selected == Mode.Mock || approved)));
             case Action.Reset: return Network && ros.VrOnline && !ros.VrWaiting &&
                 arm.state == "FAULT" && string.IsNullOrEmpty(arm.fault_reset_block) && arm.Can("reset_fault");
             case Action.Confirm: return !rawGrip && !Returning && !Driving && (Local ? Enabled && !simulation.Moving && !PoseBusy :
-                selected == Mode.Real && ros.VrOnline);
+                selected == Mode.Real && Enabled && ros.VrOnline);
             case Action.NextPose: return (Local || Network && ros.VrOnline) && !rawGrip && !PoseBusy;
             case Action.PlayPose: return tracked && !rawGrip && !PoseBusy && (Local ?
                 Enabled && !simulation.Moving && localPoses[poseIndex] != null :
@@ -368,6 +401,12 @@ public sealed class ArmVrTeleoperation : MonoBehaviour
             case Action.Connect: ros.VrConnect(selected == Mode.Real ? "real" : "mock"); break;
             case Action.Disconnect: ros.VrDisconnect(); approved = false; break;
             case Action.Enable:
+                if (Enabled)
+                {
+                    DisableMotion();
+                    notice = "Arm Motors OFF · holding the last PWM.";
+                    break;
+                }
                 if (Driving)
                 {
                     RequestModeAfterHold(Action.Enable);
@@ -377,19 +416,12 @@ public sealed class ArmVrTeleoperation : MonoBehaviour
                 {
                     if (localModes.Enable(VrSubsystemMode.ARM_ONLY, !simulation.Enabled, true)) simulation.Enable();
                 }
-                else ros.VrEnable(approved);
+                else ros.VrEnable(true); // Arm-on is the support confirmation when initialization is required.
                 approved = false;
                 notice = "Enable requested. Squeeze the right grip after ready.";
                 break;
             case Action.Disable: DisableMotion(); notice = "Disable requested; arm holds PWM."; break;
-            case Action.Stop:
-                pendingMode = null;
-                if (Driving) { DisableMotion(); notice = "Chassis hold requested."; break; }
-                ReleaseGrip();
-                if (Local) DisableMotion(); else ros.VrStop();
-                approved = false;
-                notice = "Stop & Hold requested.";
-                break;
+            case Action.Stop: DisableMotion(); notice = "Stop All requested."; break;
             case Action.Cradle:
                 if (Local) simulation.Return(); else ros.VrReturn(approved);
                 approved = false;
@@ -404,6 +436,12 @@ public sealed class ArmVrTeleoperation : MonoBehaviour
                 else approved = !approved;
                 break;
             case Action.ChassisEnable:
+                if (Driving)
+                {
+                    DisableMotion();
+                    notice = "Wheel Motors OFF requested.";
+                    break;
+                }
                 if (Enabled)
                 {
                     RequestModeAfterHold(Action.ChassisEnable);
@@ -412,7 +450,7 @@ public sealed class ArmVrTeleoperation : MonoBehaviour
                 driveGripReady = driveGripWasHeld = false;
                 nextDrive = 0;
                 if (Local) localModes.Enable(VrSubsystemMode.DRIVE_ONLY, !simulation.Enabled, true);
-                else ros.VrEnableDrive(approved);
+                else ros.VrEnableDrive();
                 approved = false;
                 notice = "Left grip and stick forward/backward; X stops.";
                 break;
@@ -495,9 +533,13 @@ public sealed class ArmVrTeleoperation : MonoBehaviour
             Enabled ? moving ? "Moving" : "Arm Ready · Holding" : "Disabled";
         string grip = mapping.Captured && (Local || ros.VrGripAcknowledged) ? "Active" :
             rawGrip && mapping.Captured ? "Detected · starting" : rawGrip ? "Detected · blocked" : "Released";
-        string subsystem = Local ? localModes.Mode.ToString() : ros.VrSubsystems?.mode ?? "ALL_HOLD (awaiting status)";
-        string drive = Driving ? "Left grip + stick · X stops" : Network && ros.VrSubsystems?.hold_confirmed == false &&
-            subsystem == "ALL_HOLD" ? "Waiting for zero wheels" : ChassisAvailable ? "Chassis held" : "Chassis inhibited";
+        string subsystem = Local ? localModes.Mode.ToString() : ros.VrSubsystems?.mode ?? "Mode unknown";
+        var wheelStatus = ros.VrSubsystems;
+        string drive = Local ? (localModes.ChassisVelocity.x == 0 ? "Simulated command zero" : "Simulated command nonzero") :
+            wheelStatus?.wheel_output ?? "Wheel feedback unavailable";
+        string wheelGuard = wheelStatus?.chassis_state ?? (Driving ? "Grip + stick · X stops" : "");
+        float distance = Local ? localModes.ChassisDistance : wheelStatus?.chassis_distance_m ?? 0;
+        string baseInfo = Local || wheelStatus != null ? $"Base travel (command estimate): {distance:F2} m" : "Base travel unavailable";
         string coordinates = known ? $"Est. TCP mm  X {tcp.x*1000:F1}  Y {tcp.y*1000:F1}  Z {tcp.z*1000:F1}" : "Est. TCP: unknown";
         string values = pulses == null ? "Commanded PWM unavailable" :
             $"µs  CH0 {pulses[0]:F0}   CH1 {pulses[1]:F0}   CH2 {pulses[2]:F0}\n" +
@@ -505,6 +547,8 @@ public sealed class ArmVrTeleoperation : MonoBehaviour
         string detail = arm?.state == "FAULT" ? $"{arm.fault_code}: {arm.fault_reason}\n{arm.fault_reset_block}" :
             Network && ros.VrOnline && !arm.calibration_ready ? "Physical commissioning required." :
             Network && (!ros.VrOnline || ros.VrWaiting) ? ros.VrNotice : notice;
+        if (notice == "Stop All requested." && HoldConfirmed && arm?.state != "FAULT")
+            detail = "All Hold confirmed.";
         string result = Network ? ros.VrControllerResult : null;
         if (arm?.state != "FAULT")
         {
@@ -516,9 +560,18 @@ public sealed class ArmVrTeleoperation : MonoBehaviour
         }
         else if (ros.VrWaiting || ros.VrNotice.StartsWith("Controller rejected.", StringComparison.Ordinal))
             detail += "\n" + ros.VrNotice;
+        if (Network && arm != null && arm.state != "FAULT")
+        {
+            if (selected == Mode.Real && ChassisAvailable && !DrivePoseReady)
+                detail += "\nStow and support the arm at cradle before Wheel Motors ON.";
+            else if (selected == Mode.Real && !Enabled && !pendingMode.HasValue && arm.state != "READY")
+                detail += "\nSupport the arm at cradle before enabling either motor group.";
+            if (pendingMode.HasValue)
+                detail = notice;
+        }
         var control = cartesianMode ? "Cartesian XYZ · simulation" : "Direct Joint Teleoperation";
         UpdateRates();
-        hud.text = $"TwinSight VR · {mode}\n{subsystem} · {drive}\n{control}\nROS: {connection}  |  Arm: {state}\n" +
+        hud.text = $"TwinSight VR · {mode}\n{subsystem} · {drive}\n{wheelGuard}\n{baseInfo}\n{control}\nROS: {connection}  |  Arm: {state}\n" +
             $"Head / Right / Left: {(frame.headTracked ? "OK" : "Lost")} / {(tracked ? "OK" : "Lost")} / " +
             $"{(frame.leftTracked ? "OK" : "Lost")}  |  Grip: {grip}\n{coordinates}\n" +
             "Grip: move · A: recenter · B: Stop & Hold\n" +
@@ -532,15 +585,16 @@ public sealed class ArmVrTeleoperation : MonoBehaviour
                 (cartesianMode && mapping.Captured ? $"\nTarget residual: {differential.ResidualMetres*1000:F0} mm" : "") +
                 (!string.IsNullOrEmpty(result) ? "\n" + result : "") : "");
         for (int i = 0; i < buttons.Length; i++) buttons[i].interactable = Available((Action)i);
-        buttons[(int)Action.Confirm].GetComponentInChildren<Text>().text = Local ? "Teach virtual pose" : approved ? "Confirmed ✓" :
-            Enabled ? "Confirm path clear" : "Confirm supported cradle";
+        buttons[(int)Action.Confirm].GetComponentInChildren<Text>().text = Local ? "Teach virtual pose" :
+            approved ? "Confirmed ✓" : "Confirm path clear";
         buttons[(int)Action.PlayPose].GetComponentInChildren<Text>().text = "Play " + SelectedPose;
         buttons[(int)Action.Cartesian].GetComponentInChildren<Text>().text =
             CartesianAvailable ? cartesianMode ? "Use Direct Joint" : "Use Cartesian" : "Cartesian (sim only)";
         buttons[(int)Action.Sensitivity].GetComponentInChildren<Text>().text = $"Sensitivity {settings.sensitivity:F2}×";
         buttons[(int)Action.Details].GetComponentInChildren<Text>().text = diagnostics ? "Hide details" : "Diagnostics";
         buttons[(int)Action.SimProfile].GetComponentInChildren<Text>().text = Local ? simulation.Profile : "Pi rate profile";
-        buttons[(int)Action.Enable].GetComponentInChildren<Text>().text = Driving ? "Arm Mode" : "Enable Arm";
+        buttons[(int)Action.Enable].GetComponentInChildren<Text>().text = Enabled ? "Arm Motors OFF" : "Arm Motors ON";
+        buttons[(int)Action.ChassisEnable].GetComponentInChildren<Text>().text = Driving ? "Wheel Motors OFF" : "Wheel Motors ON";
     }
 
     void UpdateRates()
