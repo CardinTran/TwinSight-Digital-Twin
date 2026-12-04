@@ -8,7 +8,8 @@ import tempfile
 import time
 
 from .calibration import load_calibration
-from .desktop_config import CRADLE_US, FLAGS, PROTOTYPE_BOUNDS, commissioning_fingerprint, load_desktop_config, probe_pca
+from .desktop_config import (CRADLE_US, FLAGS, PROTOTYPE_BOUNDS, PROTOTYPE_MOTION, commissioning_fingerprint,
+                             load_desktop_config, load_prototype_motion, probe_pca)
 from .desktop_pwm import DesktopPwm
 from .hardware import ServoHardware
 from .lifecycle import ArmLifecycle, load_lifecycle_config
@@ -73,18 +74,63 @@ def migrate(directory, template, timing_defaults, timing):
     print(f'Generated {target}. Physical activation is inhibited.')
 
 
+def read_desktop(path, defaults, timing, mock=False):
+    joints, config = load_desktop_config(path, defaults, timing, physical_ranges=not mock, mock_gripper=mock)
+    arm = ArmLifecycle(joints, ServoHardware(joints, timing), config)
+    return joints, config, DesktopPwm(arm, 'preflight')
+
+
+def configure_prototype(directory, template, defaults, timing, confirm_rates=False):
+    """Prepare both files in staging. The Pi wrapper owns backups and installation."""
+    for mock, name in ((False, 'desktop_pwm'), (True, 'mock_desktop_pwm')):
+        source = directory / f'{name}.json'
+        if not mock and not source.is_file():
+            raise ValueError('A baseline desktop configuration is required. Run desktop.sh migrate first.')
+        data = json.loads((source if source.is_file() else template).read_text(encoding='utf-8'))
+        profile = dict(PROTOTYPE_MOTION, verified=False)
+        if not mock:
+            previous = load_prototype_motion(data, False)
+            if previous:
+                # Retain individually lower rate limits, including their acceleration.
+                ceiling = (profile['velocity_us_s'], profile['acceleration_us_s2'])
+                overrides = data['prototype_motion'].get('joint_limits', {})
+                if overrides:
+                    profile['joint_limits'] = {
+                        channel: [min(value, cap) for value, cap in zip(pair, ceiling)]
+                        for channel, pair in overrides.items()}
+                proposed = load_prototype_motion({'prototype_motion': dict(profile, verified=True)}, False)
+                profile['verified'] = previous == proposed
+            if confirm_rates:
+                profile['verified'] = True
+        data['prototype_motion'] = profile
+        output = directory / f'{name}.configured.json'
+        with output.open('x', encoding='utf-8') as stream:
+            json.dump(data, stream, indent=2, allow_nan=False)
+            stream.write('\n')
+        joints, config, route = read_desktop(output, defaults, timing, mock)
+        if route.return_plan_error:
+            raise ValueError(f'{name} return path: {route.return_plan_error}')
+        if not mock and confirm_rates and (not all(config[key] for key in FLAGS) or
+                                            not all(joint.verified for joint in joints.values())):
+            raise ValueError('Confirming REAL rates requires a commissioned arm; existing verification is incomplete')
+
+
 def main():
     from ament_index_python.packages import get_package_share_directory
     parser = argparse.ArgumentParser()
-    parser.add_argument('action', choices=('migrate', 'audit', 'validate', 'commission'))
+    parser.add_argument('action', choices=('migrate', 'audit', 'validate', 'preflight', 'commission', 'configure-prototype'))
     parser.add_argument('--directory', type=Path, required=True)
     parser.add_argument('--mode', choices=('mock', 'real'), default='real')
+    parser.add_argument('--confirm-rates', action='store_true')
     opts = parser.parse_args()
     share = Path(get_package_share_directory('arm_control')) / 'config'
     template, defaults = share / 'desktop_pwm.json', share / 'arm_lifecycle.simulation.json'
     timing = PwmTiming(50, 25_000_000)
     if opts.action == 'migrate':
         migrate(opts.directory, template, defaults, timing)
+        return
+    if opts.action == 'configure-prototype':
+        configure_prototype(opts.directory, template, defaults, timing, opts.confirm_rates)
         return
     if opts.action == 'commission':
         if opts.mode != 'real':
@@ -125,10 +171,7 @@ def main():
             raise ValueError(f'{active} missing. Run desktop.sh migrate first')
         print('No desktop config yet. Run desktop.sh migrate before real desktop startup.')
         return
-    joints, config = load_desktop_config(active, defaults, timing,
-                                         physical_ranges=opts.mode == 'real', mock_gripper=opts.mode == 'mock')
-    arm = ArmLifecycle(joints, ServoHardware(joints, timing), config)
-    route = DesktopPwm(arm, 'preflight')
+    joints, config, route = read_desktop(active, defaults, timing, opts.mode == 'mock')
     print(f'Active {opts.mode.upper()} config: {active}')
     print(f'Channels, references, limits and timing: PASS (bus 1, 0x40, nominal 50 Hz; timer {timing.actual_hz:.3f} Hz)')
     print(f'Effective pulse ranges: {route.bounds}')
@@ -136,11 +179,16 @@ def main():
         for channel, ((low, high), (wanted_low, wanted_high)) in enumerate(zip(route.bounds, PROTOTYPE_BOUNDS)):
             if low > wanted_low or high < wanted_high:
                 print(f'CH{channel}: requested {wanted_low:g}–{wanted_high:g} us; using verified/configured {low:g}–{high:g} us')
+        if route.cradle[5] != PROTOTYPE_BOUNDS[5][1]:
+            print(f'CH5: requested open cradle 2500 us; active {route.cradle[5]:g} us')
     print(f'Reviewed electrical limits available for individual calibration: {sorted(route.joint_ranges.electrical)}')
     if route.joint_ranges.ignored:
         print(f'Saved ranges ignored for channels {route.joint_ranges.ignored}; review changed or unavailable')
     if route.joint_ranges.imported:
         print(f'In-file verified travel overrides saved overlays for CH {sorted(route.joint_ranges.imported)}')
+    saved = sorted(int(channel) for channel in route.joint_ranges.saved if int(channel) not in route.joint_ranges.imported)
+    if saved:
+        print(f'Using controller-saved verified travel for CH {saved}')
     vr = config['vr_profile']
     prototype = config['prototype_motion']
     baseline = list(zip(config['max_velocity_rad_s'], config['max_acceleration_rad_s2']))
@@ -148,10 +196,14 @@ def main():
     print(f"Active desktop/VR rates [us/s, us/s²]: {active['limits'] if active else baseline} / "
           f"{active['limits'] if active else vr['limits'] if vr['approved'] else baseline}")
     print(f'Return rates [us/s, us/s²]: {[(min(v, route.return_speed), a) for v, a in route.return_limits()]}')
+    if route.return_plan_error:
+        print(f'Return unavailable: {route.return_plan_error}')
     if prototype and not active:
         print('Prototype rates inactive; set prototype_motion.verified after the supervised motion check.')
     elif not active and not vr['approved']:
         print('Legacy faster VR profile unreviewed; use prototype_motion for new rate checks.')
+    print(f"Wrist roll gain: {prototype['roll_gain']:g} us/degree (ROS)" if prototype else
+          'Wrist roll gain: Unity Inspector')
     for profile, positions in config['profiles'].items():
         print(f'{profile}: PASS {route.pulses(positions)} us')
     verified = all(config[key] for key in FLAGS) and all(j.verified for j in joints.values())
@@ -159,7 +211,9 @@ def main():
     if config['desktop_commissioning_mismatch']:
         print('Baseline commissioning fingerprint does not match. Restore the commissioned joints; '
               'put verified travel and prototype rates in their separate optional sections.')
-    if opts.action == 'audit':
+    if opts.action == 'preflight' and route.return_plan_error:
+        raise ValueError(f'Return path: {route.return_plan_error}')
+    if opts.action in ('audit', 'preflight'):
         return
     if opts.mode == 'real':
         try:

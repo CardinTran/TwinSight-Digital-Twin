@@ -118,34 +118,21 @@ The analog grip defaults to **0.45 engage / 0.25 release** and uses the configur
 
 ### Prototype motion profile
 
-LOCAL SIM and ROS MOCK default to **150 µs/s** and **300 µs/s²**, with a **60 µs/s** cradle return. The real controller uses the commissioned rates until an operator verifies the prototype settings. On the Pi, back up the real configuration and add the optional block below to that same file. Leave the original commissioned `joints` unchanged.
+On the Pi, configure the prototype and print the effective values before launching. The command backs up both existing configs, validates the staged files, and keeps the original commissioning and controller-saved endpoints. Existing ROS processes keep their settings until restarted.
 
 ```bash
-cp -p ~/twinsight-demo/config/desktop_pwm.json ~/desktop_pwm.before-prototype.json
-nano ~/twinsight-demo/config/desktop_pwm.json
-bash ~/twinsight-demo/desktop.sh validate real
+bash ~/twinsight-demo/desktop.sh configure-prototype
 ```
 
-```json
-"prototype_motion": {
-  "verified": false,
-  "velocity_us_s": 150,
-  "acceleration_us_s2": 300,
-  "return_speed_us_s": 60,
-  "return_acceleration_us_s2": 300,
-  "joint_limits": {"1": [50, 100], "2": [50, 100]}
-}
-```
+MOCK uses the requested ranges and **150 µs/s**, **300 µs/s²** motion limits, with a **60 µs/s** and **300 µs/s²** cradle return. ROS supplies a roll gain of **5 µs/degree** to Unity while leaving wrist pitch unchanged. LOCAL SIM uses its Inspector settings. REAL uses the valid mechanical endpoints already recorded in `desktop_pwm.json` or saved by the desktop calibration workflow. The command lists every narrower range and any unverified rate change. [Import verified endpoints or calibrate only the affected joint](arm-integration.md#load-endpoints-that-have-already-been-verified)
 
-The listed CH1 and CH2 overrides are examples. Keep loaded joints at their tested rates. Each return leg respects the lower of the per-joint limit and the return limit. Do a short supervised check with the arm supported, unloaded, clear of hard stops, and the cutoff accessible. Check short isolated movements, stopping, and supply stability at the current verified rates first. Use a smaller candidate if needed. Set `verified` to `true` only for the configuration you accept for supervised use, validate again, and restart. Start the first faster check with small single-joint moves and test **Stop & Hold** before coordinated motion. If stopping or power is unstable, hold the arm and restore the prior verified settings before continuing. A changed rate or travel needs another short check for the affected joint.
+Keep lower limits for loaded joints in the existing `prototype_motion.joint_limits` object, for example `"1": [50, 100]`. The command preserves lower per-joint limits. After a supervised check of the proposed rates and stopping behavior for the installed arm, record that review with one explicit action.
 
 ```bash
-bash ~/twinsight-demo/desktop.sh validate real
-bash ~/twinsight-demo/desktop.sh stop
-bash ~/twinsight-demo/desktop.sh run real
+bash ~/twinsight-demo/desktop.sh configure-prototype --confirm-rates
 ```
 
-Use `stop-mobile` in place of `stop` if the owning launch used `run-mobile`. The prototype declaration takes precedence over the legacy VR-only profile once verified. Setting `verified` back to `false` and restarting removes the prototype rates. Individual calibration steps keep their slow cap. The VR input rate and smoothing stay at 30 Hz and 45 ms, and the electrical PWM stays at 50 Hz.
+The confirmation applies to the printed REAL profile and requires valid existing arm commissioning. Start with an unloaded, supported arm, keep the cutoff accessible, and verify small single-joint moves before coordinated movement. Restart the owning launch to load the configuration. Restore the printed backup or set `prototype_motion.verified` to `false` and restart if the faster profile needs to be withdrawn. Calibration keeps its slow cap. VR sampling and smoothing stay at 30 Hz and 45 ms, and electrical PWM stays at 50 Hz.
 
 ### Test the gripper and wrist in Unity
 

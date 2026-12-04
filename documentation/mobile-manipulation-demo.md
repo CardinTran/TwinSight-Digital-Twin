@@ -41,7 +41,7 @@ Follow the listed PPID to the owning launch. In an interactive launch use Ctrl+C
 
 ```bash
 bash ~/twinsight-demo/desktop.sh stop
-bash ~/twinsight-demo/desktop.sh run-mobile real
+bash ~/twinsight-demo/desktop.sh configure-prototype && bash ~/twinsight-demo/desktop.sh run-mobile real
 ```
 
 `run-mobile` starts the existing `ros_robot_controller` STM32 receiver in authenticated mobile mode, `/arm/arm_controller` with the existing `mecanum_chassis` mixer and command guard hosted in-process, and `/UnityEndpoint` on TCP 10000. Do not separately launch `mecanum` or send raw `/cmd_vel`/motor messages. The mobile RX path requires a signed, fresh command from this run and has its own timeout. The arm waits for the authenticated UART zero-command acknowledgement and the exclusive wheel lock before allowing movement. The acknowledgement refers to the zero command written to UART, not measured wheel standstill. If starting with torque on, the commanded arm position must already match the commissioned cradle and the operator must confirm physical support before driving.

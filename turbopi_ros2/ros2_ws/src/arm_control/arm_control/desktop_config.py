@@ -14,6 +14,8 @@ PULSE_BOUNDS = ((1000, 2000), (1000, 1500), (1500, 2000),
                 (1500, 2000), (1000, 2000), (1000, 1500))
 PROTOTYPE_BOUNDS = ((1000, 3000), (1000, 2500), (1500, 3000),
                     (1500, 3000), (1000, 3000), (1500, 2500))
+PROTOTYPE_MOTION = dict(velocity_us_s=150, acceleration_us_s2=300, return_speed_us_s=60,
+                        return_acceleration_us_s2=300, wrist_roll_gain_us_degree=5)
 FLAGS = ('physically_verified', 'hardware_commissioned', 'activation_validated')
 VR_PROFILES = {'current': (50, 100), 'moderate': (100, 200), 'responsive': (200, 400)}
 
@@ -60,18 +62,19 @@ def load_prototype_motion(data, mock):
     profile = data.get('prototype_motion', {} if mock else None)
     if profile is None:
         return None
-    fields = {'verified', 'velocity_us_s', 'acceleration_us_s2', 'return_speed_us_s',
-              'return_acceleration_us_s2', 'joint_limits'}
+    fields = {*PROTOTYPE_MOTION, 'verified', 'joint_limits'}
     if not isinstance(profile, dict) or set(profile) - fields or type(profile.get('verified', False)) is not bool:
         raise ValueError('Invalid prototype_motion fields or verification flag')
-    speed = profile.get('velocity_us_s', 150)
-    accel = profile.get('acceleration_us_s2', 300)
-    return_speed = profile.get('return_speed_us_s', 60)
-    return_accel = profile.get('return_acceleration_us_s2', 300)
+    values = {**PROTOTYPE_MOTION, **profile}
+    speed, accel = values['velocity_us_s'], values['acceleration_us_s2']
+    return_speed, return_accel = values['return_speed_us_s'], values['return_acceleration_us_s2']
+    roll_gain = values['wrist_roll_gain_us_degree']
     for field, value, cap in (('velocity_us_s', speed, 200), ('acceleration_us_s2', accel, 400),
                               ('return_speed_us_s', return_speed, 200), ('return_acceleration_us_s2', return_accel, 400)):
         if type(value) not in (int, float) or not 0 < value <= cap:
             raise ValueError(f'prototype_motion.{field} must be positive and no higher than {cap}')
+    if type(roll_gain) not in (int, float) or not -20 <= roll_gain <= 20:
+        raise ValueError('prototype_motion.wrist_roll_gain_us_degree must be finite and within -20 to 20')
     overrides = profile.get('joint_limits', {})
     if not isinstance(overrides, dict) or set(overrides) - {str(ch) for ch in range(6)}:
         raise ValueError('prototype_motion.joint_limits must be an object keyed by channel 0–5')
@@ -82,7 +85,7 @@ def load_prototype_motion(data, mock):
             raise ValueError(f'prototype_motion CH{key}: expected lower [velocity, acceleration] within the global limits')
         limits[int(key)] = tuple(pair)
     return dict(name='prototype', limits=limits, approved=mock or profile.get('verified', False),
-                return_speed=return_speed, return_accel=return_accel)
+                return_speed=return_speed, return_accel=return_accel, roll_gain=roll_gain)
 
 
 @dataclass(frozen=True)

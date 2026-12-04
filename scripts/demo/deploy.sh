@@ -57,6 +57,6 @@ if [[ ! -f config/arm_calibration.yaml ]]; then
   mkdir -p config
   docker exec "$container" bash -c 'source /opt/ros/humble/setup.bash; source /home/ubuntu/ros2_ws/install/setup.bash; cat "$(ros2 pkg prefix arm_control)/share/arm_control/config/arm_calibration.yaml"' > config/arm_calibration.yaml
 fi
-echo 'Deployment complete. Next: bash ~/twinsight-demo/check.sh'
+echo 'Deployment complete. For the desktop/VR prototype: bash ~/twinsight-demo/desktop.sh configure-prototype'
 bash ./desktop.sh audit || echo 'Desktop preflight reported a problem. Inspect the diagnostic before desktop startup.' >&2
 REMOTE

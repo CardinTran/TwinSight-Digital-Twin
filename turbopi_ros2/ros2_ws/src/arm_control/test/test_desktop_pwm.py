@@ -11,7 +11,7 @@ from unittest.mock import MagicMock, patch
 
 from arm_control.calibration import load_calibration
 from arm_control.cartesian import Geometry
-from arm_control.desktop_cli import migrate
+from arm_control.desktop_cli import configure_prototype, migrate, read_desktop
 from arm_control.desktop_config import load_desktop_config, load_vr_profile, probe_pca, PULSE_BOUNDS, PROTOTYPE_BOUNDS, FLAGS, commissioning_fingerprint
 from arm_control.desktop_pwm import DesktopPwm
 from arm_control.hardware import ServoHardware
@@ -912,6 +912,74 @@ class DesktopTests(unittest.TestCase):
         self.assertEqual(route.cradle, [1500]*5+[2500])
         self.assertEqual(route.prototype_motion['limits'], [(150, 300)]*6)
         self.assertEqual(route.return_speed, 60)
+
+    def test_configure_prototype_keeps_commissioning_and_uses_both_verified_range_sources(self):
+        data = json.loads(self.template.read_text())
+        data.update({flag: True for flag in FLAGS})
+        for entry in data['joints']:
+            entry['verified'] = True
+        data['commissioning_sha256'] = commissioning_fingerprint(data)
+        data['joint_electrical'] = {
+            '0': dict(minimum_us=1000, maximum_us=2750, source='electrical test fixture', verified=True,
+                      travel=dict(minimum_us=1050, maximum_us=2650, verified=True)),
+            '5': dict(minimum_us=1500, maximum_us=2350, source='electrical test fixture', verified=True),
+        }
+        data['prototype_motion'] = dict(verified=True, velocity_us_s=100, joint_limits={'1': [45, 90]})
+        with TemporaryDirectory() as folder:
+            directory = Path(folder)
+            real = directory / 'desktop_pwm.json'
+            mock = directory / 'mock_desktop_pwm.json'
+            real.write_text(json.dumps(data))
+            mock.write_text(json.dumps({**data, 'prototype_motion': {'velocity_us_s': 55}}))
+            _, config, _ = read_desktop(real, self.defaults, self.timing)
+            signature = config['desktop_joint_ranges'].electrical[5][2]
+            overlay = directory / 'joint_ranges.json'
+            overlay.write_text(json.dumps({'5': dict(minimum_us=1500, maximum_us=2320,
+                                                     open_reference_us=2320, review=signature)}))
+            original = [p.read_bytes() for p in (real, mock, overlay)]
+            configure_prototype(directory, self.template, self.defaults, self.timing)
+            self.assertEqual([p.read_bytes() for p in (real, mock, overlay)], original)
+
+            real_candidate = directory / 'desktop_pwm.configured.json'
+            mock_candidate = directory / 'mock_desktop_pwm.configured.json'
+            output = json.loads(real_candidate.read_text())
+            self.assertEqual(output['joints'], data['joints'])
+            self.assertEqual(output['joint_electrical'], data['joint_electrical'])
+            self.assertEqual(output['commissioning_sha256'], data['commissioning_sha256'])
+            _, config, route = read_desktop(real_candidate, self.defaults, self.timing)
+            self.assertEqual(route.bounds[0], (1050, 2650))
+            self.assertEqual(route.cradle, [1500]*5+[2320])
+            self.assertIsNone(route.prototype_motion)  # The previous review was only for 100 us/s.
+            self.assertTrue(all(config[key] for key in FLAGS))
+            report = route.snapshot(route.lifecycle.snapshot())
+            self.assertTrue(report['wrist_roll_configured'])
+            self.assertEqual(report['wrist_roll_gain_us_degree'], 5)
+            _, config, route = read_desktop(mock_candidate, self.defaults, self.timing, mock=True)
+            self.assertEqual(route.bounds, list(PROTOTYPE_BOUNDS))
+            self.assertEqual(route.cradle, [1500]*5+[2500])
+            self.assertEqual(route.prototype_motion['limits'], [(150, 300)]*6)
+            self.assertEqual(route.return_speed, 60)
+
+            real_candidate.unlink()
+            mock_candidate.unlink()
+            configure_prototype(directory, self.template, self.defaults, self.timing, confirm_rates=True)
+            _, _, route = read_desktop(real_candidate, self.defaults, self.timing)
+            self.assertEqual(route.prototype_motion['limits'][0], (150, 300))
+            self.assertEqual(route.prototype_motion['limits'][1], (45, 90))
+            real_candidate.replace(real)
+            mock_candidate.unlink()
+            configure_prototype(directory, self.template, self.defaults, self.timing)
+            _, _, route = read_desktop(real_candidate, self.defaults, self.timing)
+            self.assertTrue(route.prototype_motion['approved'])
+
+    def test_configure_prototype_refuses_rate_confirmation_for_uncommissioned_arm(self):
+        with TemporaryDirectory() as folder:
+            directory = Path(folder)
+            real = directory / 'desktop_pwm.json'
+            shutil.copy2(self.template, real)
+            with self.assertRaisesRegex(ValueError, 'requires a commissioned arm'):
+                configure_prototype(directory, self.template, self.defaults, self.timing, confirm_rates=True)
+            self.assertEqual(real.read_bytes(), self.template.read_bytes())
 
     def test_wrist_roll_candidate_changes_only_ch4_stream_dynamics(self):
         self.arm.config['vr_profile'] = dict(name='current', approved=True,

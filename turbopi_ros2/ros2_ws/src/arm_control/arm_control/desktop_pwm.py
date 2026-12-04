@@ -554,11 +554,14 @@ class DesktopPwm:
         calibration, bounds = self.joint_ranges.snapshot(self)
         subsystems = self.subsystems.snapshot()
         subsystems['drive_pose_ready'] = not self.subsystems.mobile or self.arm_stowed_for_drive()
+        profile = self.lifecycle.config.get('prototype_motion')
         return dict(protocol_version=2, connection_session=self.session, owner=self.owner, minimum_us=[lo for lo, _ in bounds],
                     subsystems=subsystems,
                     vr_supported=True, vr_stream_supported=True, owner_kind=self.owner_kind, vr_clutch=self.vr_clutch,
                     vr_sequence=self.sequence, vr_samples=self.vr_samples, vr_rejected=self.vr_rejected,
                     vr_profile=self.vr_profile_label,
+                    wrist_roll_configured=bool(profile and 'roll_gain' in profile),
+                    wrist_roll_gain_us_degree=profile.get('roll_gain', 5) if profile else 5,
                     return_speed_us_s=self.return_speed,
                     maximum_us=[hi for _, hi in bounds], accepted_us=self.accepted,
                     joint_calibration=calibration,

@@ -37,7 +37,7 @@ docker cp TurboPi:/home/ubuntu/twinsight-demo/config/joint_ranges.json ~/twinsig
 
 In the Pi's `~/twinsight-demo/config/desktop_pwm.json`, keep the commissioned `joints` and commissioning fields intact. Under the selected channel in `joint_electrical`, add a `travel` object containing the measured mechanical `minimum_us`, `maximum_us`, and `verified: true`. For CH5 the mechanical minimum must be 1500, and the maximum is the verified open cradle. The five rotary cradle settings remain 1500. This optional record takes precedence over that channel's stored interactive result. Remove the `travel` object if you want to run an interactive trial on that channel again.
 
-Validate the file with `bash ~/twinsight-demo/desktop.sh validate real`. It lists effective ranges and cradle values, identifies experimental endpoints outside the verified range, and reports an incompatible or skipped overlay. The loader rejects imported mechanical endpoints outside the evidence-backed electrical interval. After supporting the arm, restart the owning demo launch to apply the file. An interactive save applies immediately and keeps the current commanded pose.
+Run `bash ~/twinsight-demo/desktop.sh configure-prototype` to back up the config, load both sources of verified endpoints, and print the effective ranges and cradle values. This flags requested endpoints outside the verified range and reports skipped overlays. The loader rejects imported mechanical endpoints outside the evidence-backed electrical interval. After supporting the arm, restart the owning demo launch to apply file changes. An interactive save applies immediately and keeps the current commanded pose.
 
 ### CH5 open endpoint and cradle
 

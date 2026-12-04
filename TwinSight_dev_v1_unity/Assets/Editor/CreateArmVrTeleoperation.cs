@@ -284,6 +284,13 @@ public static class CreateArmVrTeleoperation
         map.Sample(gesture, .8f, settings, min, max, .02f, pulses);
         if (pulses.Take(5).Where((p, i) => p <= source[i]).Any() || pulses[0] >= 1521 || pulses[5] != source[5])
             throw new InvalidOperationException("Translation, relative wrist or gripper isolation failed.");
+        var configured = new ArmVrJointMapping();
+        var configuredPulses = new double[6];
+        configured.Capture(Pose.identity, Quaternion.identity, .6f, source);
+        if (!configured.Sample(gesture, .8f, settings, min, max, .02f, configuredPulses, configuredRollGain: 10) ||
+            configuredPulses[4] <= pulses[4] ||
+            configuredPulses.Where((pulse, channel) => channel != 4 && pulse != pulses[channel]).Any())
+            throw new InvalidOperationException("ROS wrist gain must affect only CH4.");
         var gripper = new ArmVrGripper();
         if (gripper.Sample(0, 1500, 1500, 2500, out _) ||
             gripper.Sample(.5f, 1500, 1500, 2500, out _) ||

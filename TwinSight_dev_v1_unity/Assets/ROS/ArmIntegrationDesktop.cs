@@ -22,6 +22,8 @@ public sealed partial class ArmIntegrationDesktop : MonoBehaviour
         public bool vr_stream_supported;
         public long vr_samples, vr_rejected;
         public string vr_profile;
+        public bool wrist_roll_configured;
+        public float wrist_roll_gain_us_degree;
         public ArmVrSubsystemStatus subsystems;
         public TaughtPoseStatus taught_poses;
         public CartesianStatus cartesian;

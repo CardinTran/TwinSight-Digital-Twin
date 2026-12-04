@@ -56,7 +56,7 @@ public sealed class ArmVrJointMapping
     public void Release() => seed = null;
 
     public bool Sample(Pose pose, float trigger, ArmVrJointSettings settings, double[] minimum, double[] maximum,
-        float dt, double[] output)
+        float dt, double[] output, float? configuredRollGain = null)
     {
         if (!Captured || !ValidPose(pose) || !ValidTrigger(trigger) || !Finite(dt) || dt < 0 ||
             !Finite(settings.maxPositionJump) || !Finite(settings.maxRotationJump) ||
@@ -80,7 +80,8 @@ public sealed class ArmVrJointMapping
         {
             float delta;
             if (i < 3) delta = DeadZone(position[i], settings.positionDeadZone) * settings.translationGain[i];
-            else if (i < 5) delta = DeadZone(i == 3 ? degrees.x : degrees.z, settings.rotationDeadZone) * settings.wristGain[i-3];
+            else if (i < 5) delta = DeadZone(i == 3 ? degrees.x : degrees.z, settings.rotationDeadZone) *
+                (i == 3 ? settings.wristGain.x : configuredRollGain ?? settings.wristGain.y);
             else delta = 0;
             delta *= settings.sensitivity;
             if (!Finite(delta) || !Finite(smoothing) || !Finite(minimum[i]) || !Finite(maximum[i]) ||

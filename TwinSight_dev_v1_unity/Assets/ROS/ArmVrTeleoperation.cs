@@ -211,7 +211,7 @@ public sealed class ArmVrTeleoperation : MonoBehaviour
         var pwm = ros.VrStatus?.pwm;
         if (!mapping.Sample(frame.rightPose, frame.gripper, settings,
             Local ? virtualMinimum : pwm.minimum_us, Local ? virtualMaximum : pwm.maximum_us,
-            Time.unscaledDeltaTime, target))
+            Time.unscaledDeltaTime, target, !Local && pwm.wrist_roll_configured ? pwm.wrist_roll_gain_us_degree : (float?)null))
         {
             DisableMotion();
             notice = "Tracking jump or invalid input. Motion held; enable again.";
