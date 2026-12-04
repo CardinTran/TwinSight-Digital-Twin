@@ -1,26 +1,11 @@
 """Opt-in desktop input for the existing arm lifecycle and rate limiter."""
 
-from dataclasses import replace
 import math
 import uuid
 
 from .lifecycle import State
 from .motion import command_age
-
-
-PULSE_BOUNDS = ((1000, 2000), (1000, 1500), (1500, 2000),
-                (1500, 2000), (1000, 2000), (1000, 1500))
-
-
-def mock_joints(joints):
-    # Synthetic controller units for testing the full pulse ranges; unrelated to
-    # the visual angle estimate. These records never authorize real output.
-    return {name: replace(joint, min_pulse_us=900.0, max_pulse_us=2100.0,
-                          reference_pulse_us=1500.0, pulse_us_per_rad=500.0,
-                          zero_offset_rad=0.0, inverted=False, verified=False,
-                          min_angle_rad=(low-1500)/500, max_angle_rad=(high-1500)/500,
-                          home_rad=0.0)
-            for (name, joint), (low, high) in zip(joints.items(), PULSE_BOUNDS)}
+from .desktop_config import CRADLE_US, PULSE_BOUNDS
 
 
 class DesktopPwm:
@@ -111,6 +96,7 @@ class DesktopPwm:
             self.clear_owner()
         return dict(owner=self.owner, minimum_us=[lo for lo, _ in self.bounds],
                     maximum_us=[hi for _, hi in self.bounds], accepted_us=self.accepted,
+                    reference_us=[CRADLE_US] * 6,
                     commanded_us=self.pulses(snapshot['commanded']) if snapshot['commanded_valid'] else [],
                     estimated_us=self.pulses(snapshot['estimated']) if snapshot['estimated_valid'] and snapshot['commanded_valid'] else [],
                     result=self.last_result)

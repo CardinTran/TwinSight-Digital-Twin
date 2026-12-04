@@ -306,7 +306,7 @@ def calibration():
 
 def bench(options, ros):
     from arm_control.calibration import load_calibration
-    from arm_control.pca9685_driver import PCA9685, PwmTiming
+    from arm_control.pca9685_driver import PCA9685, PwmTiming, acquire_pca_lock
     if '/arm/arm_controller' in ros.nodes(): raise RuntimeError('Stop the arm controller first; no competing PCA writers allowed')
     if any(x is None for x in (options.pulse_us, options.min_us, options.max_us)):
         raise RuntimeError('--pulse-us --min-us --max-us must be supplied from approved electrical measurements/specification')
@@ -317,13 +317,16 @@ def bench(options, ros):
     print('Only channel', joint.channel, joint.name, 'will receive', options.pulse_us, 'us at nominal 50Hz.')
     if input('Other five servos disconnected; this servo unloaded; supply verified; board dedicated; physical cutoff ready. Type BENCH: ') != 'BENCH':
         raise RuntimeError('Bench confirmation missing')
-    board = PCA9685(1, 0x40, timing)
-    try:
-        board.set_pulse_us(joint.channel, options.pulse_us, options.min_us, options.max_us)
-        input('Measure unloaded angle and pulse. Press Enter to disable this output: ')
-    finally:
-        board.disable_channel(joint.channel)
-        board.close()
+    with acquire_pca_lock(1, 0x40):
+        board = PCA9685(1, 0x40, timing)
+        try:
+            board.set_pulse_us(joint.channel, options.pulse_us, options.min_us, options.max_us)
+            input('Measure unloaded angle and pulse. Press Enter to disable this output: ')
+        finally:
+            try:
+                board.disable_channel(joint.channel)
+            finally:
+                board.close()
     print('No measurements saved automatically. Record measured values in host config; this test does not validate assembled activation.')
 
 

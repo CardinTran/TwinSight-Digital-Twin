@@ -34,6 +34,9 @@ def generate_launch_description():
     arguments.append(DeclareLaunchArgument("desktop_pwm", default_value="false",
         description="Use exclusive desktop PWM targets instead of legacy joint-command publishers"))
     parameters["desktop_pwm"] = ParameterValue(LaunchConfiguration("desktop_pwm"), value_type=bool)
+    arguments.append(DeclareLaunchArgument("desktop_config_path", default_value="",
+        description="Native desktop PWM configuration JSON, or the installed uncommissioned example"))
+    parameters["desktop_config_path"] = ParameterValue(LaunchConfiguration("desktop_config_path"), value_type=str)
     return LaunchDescription([
         *arguments,
         Node(package="arm_control", executable="arm_controller",

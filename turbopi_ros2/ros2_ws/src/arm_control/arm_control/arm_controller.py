@@ -19,7 +19,8 @@ from std_msgs.msg import String
 from std_srvs.srv import SetBool, Trigger
 
 from .calibration import load_calibration
-from .desktop_pwm import DesktopPwm, mock_joints
+from .desktop_config import FLAGS, load_desktop_config, probe_pca
+from .desktop_pwm import DesktopPwm
 from .hardware import ServoHardware
 from .lifecycle import ArmLifecycle, State, load_lifecycle_config
 from .motion import DEFAULTS, command_age
@@ -32,6 +33,7 @@ class ArmController(Node):
     def __init__(self):
         super().__init__("arm_controller", namespace="/arm")
         self.hardware = None
+        self.pca_lock = None
         self.controller_epoch = str(uuid.uuid4())
         try:
             self._configure()
@@ -54,15 +56,26 @@ class ArmController(Node):
         timing = PwmTiming(settings["pwm_frequency_hz"], settings["oscillator_hz"])
         share = Path(get_package_share_directory("arm_control"))
         desktop = self.declare_parameter("desktop_pwm", False, ParameterDescriptor(read_only=True)).value
-        joints = load_calibration(settings["calibration_path"] or share/"config"/"arm_calibration.yaml", timing)
         lifecycle_path = self.declare_parameter("lifecycle_path", "", ParameterDescriptor(read_only=True)).value
+        desktop_path = self.declare_parameter("desktop_config_path", "", ParameterDescriptor(read_only=True)).value
         default_profile = share/"config"/"arm_lifecycle.simulation.json"
-        if desktop and self.mode == "mock" and not settings["calibration_path"] and not lifecycle_path:
-            config = load_lifecycle_config(default_profile, joints)
-            joints = mock_joints(joints)
-            config["profiles"] = {name: [0.0] * 6 for name in config["profiles"]}
+        self.desktop_path = ''
+        self.pca_status = ''
+        if desktop:
+            if settings["calibration_path"] or lifecycle_path:
+                raise ValueError("Legacy angular files are for desktop_pwm:=false. Run desktop.sh migrate and use desktop_config_path for desktop PWM.")
+            if (settings['i2c_bus'], settings['i2c_address'], settings['pwm_frequency_hz']) != (1, 64, 50):
+                raise ValueError('desktop PWM requires I2C bus 1, address 0x40 and nominal 50 Hz')
+            self.desktop_path = str(Path(desktop_path) if desktop_path else share/"config"/"desktop_pwm.json")
+            joints, config = load_desktop_config(self.desktop_path, default_profile, timing)
         else:
+            if desktop_path:
+                raise ValueError('desktop_config_path requires desktop_pwm:=true')
+            joints = load_calibration(settings["calibration_path"] or share/"config"/"arm_calibration.yaml", timing)
             config = load_lifecycle_config(lifecycle_path or default_profile, joints)
+        if self.mode == "real":
+            from .pca9685_driver import acquire_pca_lock
+            self.pca_lock = acquire_pca_lock(settings["i2c_bus"], settings["i2c_address"])
         self.hardware = ServoHardware(joints, timing, mock=self.mode == "mock",
                                       bus_id=settings["i2c_bus"], address=settings["i2c_address"])
         self.base_stop = self.create_client(Trigger, "/base/stop")
@@ -71,6 +84,8 @@ class ArmController(Node):
         if self.desktop:
             self.hardware.pulse_limits = self.desktop.bounds
             self.create_subscription(String, "pwm_commands", self._desktop_command, 1)
+            self.check_desktop_pca()
+            self.get_logger().info(f"Desktop file {self.desktop_path}; pulse bounds {self.desktop.bounds}; {self.pca_status}")
         self.status = self.create_publisher(String, "status", STATUS_QOS)
         self.states = self.create_publisher(JointState, "joint_states", 1)
         self.details = {topic: self.create_publisher(String, topic, STATUS_QOS) for topic in
@@ -102,6 +117,18 @@ class ArmController(Node):
             self.base_stop.call_async(Trigger.Request())
         else:
             self.get_logger().warning("Base stop service unavailable: " + reason)
+
+    def check_desktop_pca(self):
+        if self.mode == 'mock':
+            self.pca_status = 'Mock; no I2C access'
+            return True
+        try:
+            mode = probe_pca()
+        except (OSError, ValueError, ImportError) as exc:
+            self.pca_status = f'PCA9685 communication unavailable: {exc}'
+            return False
+        self.pca_status = f'PCA9685 0x40 responded (MODE1 0x{mode:02x}); no output initialization'
+        return True
 
     def _fresh(self, stamp):
         value = stamp.sec*1_000_000_000+stamp.nanosec
@@ -160,6 +187,14 @@ class ArmController(Node):
         try:
             if self.desktop and action == "enable":
                 raise ValueError("Desktop PWM mode requires an explicit desktop session enable")
+            if self.desktop and self.mode == "real":
+                if action in ("home", "park", "shutdown"):
+                    raise ValueError("Desktop return trajectories are unavailable until a safe physical path is commissioned")
+                if action == "initialize":
+                    if not all(self.lifecycle.config[key] for key in FLAGS) or any(not j.verified for j in self.lifecycle.joints.values()):
+                        raise ValueError('Desktop physical commissioning is incomplete; outputs remain inhibited')
+                    if action in self.lifecycle.allowed_actions() and not self.check_desktop_pca():
+                        raise ValueError(self.pca_status)
             if self.desktop and self.desktop.owner and self.lifecycle.state == State.TELEOPERATION and action not in ("disable",):
                 raise ValueError("Disable the desktop PWM session before a lifecycle motion request")
             operation_id = self.lifecycle.request(action, time.monotonic())
@@ -247,6 +282,11 @@ class ArmController(Node):
             acceleration_rad_s2=self.lifecycle.config['max_acceleration_rad_s2'])
         if self.desktop:
             snapshot["pwm"] = self.desktop.snapshot(snapshot)
+            snapshot["pwm"].update(config_path=self.desktop_path, pca_status=self.pca_status)
+            snapshot["coordinate_units"] = "pwm_delta_us"
+            if self.mode == "real":
+                snapshot['allowed_actions'] = [action for action in snapshot['allowed_actions']
+                                               if action not in ('home', 'park', 'shutdown')]
         low_state = "enabled" if snapshot["motion_enabled"] else "faulted" if self.lifecycle.state == State.FAULT else "disabled"
         self.status.publish(String(data=self.mode+" "+low_state))
         encoded = json.dumps(snapshot, allow_nan=False)
@@ -265,16 +305,21 @@ class ArmController(Node):
         snapshot = self.lifecycle.snapshot()
         message = JointState()
         message.header.stamp = self.wall_clock.now().to_msg()
-        if snapshot["position_valid"] and len(snapshot["estimated"]) == len(self.lifecycle.names):
+        if not self.desktop and snapshot["position_valid"] and len(snapshot["estimated"]) == len(self.lifecycle.names):
             message.name = self.lifecycle.names
             message.position = snapshot["measured"] if snapshot["measured_valid"] else snapshot["estimated"]
         self.states.publish(message)
         self._publish_status()
 
     def close(self):
-        if self.hardware:
-            # Preserve last PWM on an unexpected process exit; never guess a parking move.
-            self.hardware.close()
+        try:
+            if self.hardware:
+                # Preserve last PWM on exit.
+                self.hardware.close()
+        finally:
+            if self.pca_lock:
+                self.pca_lock.close()
+                self.pca_lock = None
 
 
 def main(args=None):

@@ -10,7 +10,8 @@ setup(
     data_files=[
         ("share/ament_index/resource_index/packages", ["resource/arm_control"]),
         ("share/arm_control", ["package.xml", "README.md"]),
-        ("share/arm_control/config", ["config/arm_calibration.yaml", "config/arm_lifecycle.simulation.json"]),
+        ("share/arm_control/config", ["config/arm_calibration.yaml", "config/arm_lifecycle.simulation.json",
+                                     "config/desktop_pwm.json"]),
         ("share/arm_control/launch", ["launch/arm.launch.py"]),
     ],
     install_requires=["setuptools", "PyYAML"],

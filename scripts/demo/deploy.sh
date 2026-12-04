@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+export COPYFILE_DISABLE=1
 ROOT="$(cd -- "$(dirname -- "$0")/../.." && pwd)"
 PI="${TWINSIGHT_PI:-pi@192.168.149.1}"
 CONTAINER="${TWINSIGHT_CONTAINER:-TurboPi}"
@@ -13,7 +14,7 @@ cp -R "$ROOT/turbopi_ros2/ros2_ws/src/arm_control" "$STAGE/packages/"
 cp -R "$ROOT/turbopi_ros2/ros2_ws/src/driver/controller" "$STAGE/packages/"
 cp -R "$ROOT/turbopi_ros2/ros2_ws/src/ROS-TCP-Endpoint" "$STAGE/packages/"
 # No Unity, Git history, unrelated packages, or dependency downloads.
-tar -czf "$STAGE/payload.tgz" -C "$STAGE" packages demo
+tar --exclude='._*' --exclude='.AppleDouble' --exclude='__MACOSX' -czf "$STAGE/payload.tgz" -C "$STAGE" packages demo
 ssh -o ConnectTimeout=8 "$PI" 'mkdir -p ~/twinsight-demo'
 scp -o ConnectTimeout=8 "$STAGE/payload.tgz" "$PI:twinsight-demo/payload.tgz"
 ssh -o ConnectTimeout=8 "$PI" bash -s -- "$CONTAINER" <<'REMOTE'
@@ -56,4 +57,5 @@ if [[ ! -f config/arm_calibration.yaml ]]; then
   docker exec "$container" bash -c 'source /opt/ros/humble/setup.bash; source /home/ubuntu/ros2_ws/install/setup.bash; cat "$(ros2 pkg prefix arm_control)/share/arm_control/config/arm_calibration.yaml"' > config/arm_calibration.yaml
 fi
 echo 'Deployment complete. Next: bash ~/twinsight-demo/check.sh'
+bash ./desktop.sh audit || echo 'Desktop preflight reported a problem. Inspect the diagnostic before desktop startup.' >&2
 REMOTE

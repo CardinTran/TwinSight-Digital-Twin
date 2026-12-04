@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "physically_verified": false,
+  "hardware_commissioned": false,
+  "activation_validated": false,
+  "joints": [
+    {"name":"base_joint","channel":0,"servo_model":"DS3218","min_us":1000,"max_us":2000,"max_us_s":50,"max_us_s2":100,"verified":false},
+    {"name":"shoulder_joint","channel":1,"servo_model":"DS3235","min_us":1000,"max_us":1500,"max_us_s":50,"max_us_s2":100,"verified":false},
+    {"name":"elbow_joint","channel":2,"servo_model":"DS3218","min_us":1500,"max_us":2000,"max_us_s":50,"max_us_s2":100,"verified":false},
+    {"name":"wrist_pitch_joint","channel":3,"servo_model":"MG996R","min_us":1500,"max_us":2000,"max_us_s":50,"max_us_s2":100,"verified":false},
+    {"name":"wrist_roll_joint","channel":4,"servo_model":"MG996R","min_us":1000,"max_us":2000,"max_us_s":50,"max_us_s2":100,"verified":false},
+    {"name":"gripper_joint","channel":5,"servo_model":"MG996R","min_us":1000,"max_us":1500,"max_us_s":50,"max_us_s2":100,"verified":false}
+  ]
+}

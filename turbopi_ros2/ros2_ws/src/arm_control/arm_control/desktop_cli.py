@@ -1,0 +1,129 @@
+"""Read-only preflight and explicit generation of a separate desktop config."""
+import argparse
+import json
+from pathlib import Path
+import shutil
+import socket
+import tempfile
+import time
+
+from .calibration import load_calibration
+from .desktop_config import CRADLE_US, FLAGS, load_desktop_config, probe_pca
+from .desktop_pwm import DesktopPwm
+from .hardware import ServoHardware
+from .lifecycle import ArmLifecycle, load_lifecycle_config
+from .pca9685_driver import PwmTiming
+
+
+def inspect_legacy(directory, timing):
+    calibration, lifecycle = (directory / name for name in ('arm_calibration.yaml', 'arm_lifecycle.json'))
+    if not calibration.exists() and not lifecycle.exists():
+        return
+    joints = load_calibration(calibration, timing)
+    config = load_lifecycle_config(lifecycle, joints)
+    print(f'Legacy files: {calibration}, {lifecycle}; simulation_only={config["simulation_only"]}')
+    try:
+        DesktopPwm(ArmLifecycle(joints, ServoHardware(joints, timing), config), 'preflight')
+    except ValueError as exc:
+        print(f'Legacy desktop incompatibility: {exc}')
+    if any(joint.verified for joint in joints.values()) or any(config[key] for key in FLAGS):
+        print('Legacy verification records exist. Retain them and carry any narrower tested bounds into desktop commissioning.')
+    return joints, config
+
+
+def migrate(directory, template, timing_defaults, timing):
+    target = directory / 'desktop_pwm.json'
+    if target.exists():
+        print(f'Preserved existing desktop file: {target}')
+        return
+    backup = Path(tempfile.mkdtemp(prefix='desktop-migration-', dir=directory))
+    for name in ('arm_calibration.yaml', 'arm_lifecycle.json'):
+        if (directory / name).is_file():
+            shutil.copy2(directory / name, backup / name)
+    print(f'Legacy backup: {backup}')
+    legacy = None
+    try:
+        legacy = inspect_legacy(directory, timing)
+    except (ValueError, OSError, TypeError) as exc:
+        print(f'Legacy files require review and were preserved: {exc}')
+    joints, config = load_desktop_config(template, timing_defaults, timing)
+    if any(joint.verified for joint in joints.values()) or any(config[key] for key in FLAGS):
+        raise ValueError('Migration template must be uncommissioned')
+    data = json.loads(template.read_text(encoding='utf-8'))
+    if legacy:
+        old_joints, old_profiles = legacy
+        for entry in data['joints']:
+            joint = old_joints[entry['name']]
+            if not joint.verified:
+                continue
+            if joint.channel != entry['channel']:
+                raise ValueError(f'{joint.name}: verified legacy channel conflicts with the desktop wiring; review the physical setup')
+            low, high = sorted((joint.pulse_for_angle(joint.min_angle_rad), joint.pulse_for_angle(joint.max_angle_rad)))
+            entry['min_us'] = max(entry['min_us'], low)
+            entry['max_us'] = min(entry['max_us'], high)
+            if not entry['min_us'] <= CRADLE_US <= entry['max_us'] or entry['min_us'] >= entry['max_us']:
+                raise ValueError(f'{joint.name}: verified legacy limits exclude a usable 1500 us cradle; review the physical setup')
+            timing.count_bounds(entry['min_us'], entry['max_us'])
+            entry['max_us_s'] = min(entry['max_us_s'], joint.max_velocity_rad_s * joint.pulse_us_per_rad)
+            entry['max_us_s2'] = min(entry['max_us_s2'], old_profiles['max_acceleration_rad_s2'][joint.channel] * joint.pulse_us_per_rad)
+            print(f"Preserved narrower tested envelope for {joint.name}; desktop verification remains false")
+    with target.open('x', encoding='utf-8') as stream:
+        json.dump(data, stream, indent=2)
+        stream.write('\n')
+    print(f'Generated {target}. Physical activation is inhibited.')
+
+
+def main():
+    from ament_index_python.packages import get_package_share_directory
+    parser = argparse.ArgumentParser()
+    parser.add_argument('action', choices=('migrate', 'audit', 'validate'))
+    parser.add_argument('--directory', type=Path, required=True)
+    parser.add_argument('--mode', choices=('mock', 'real'), default='real')
+    opts = parser.parse_args()
+    share = Path(get_package_share_directory('arm_control')) / 'config'
+    template, defaults = share / 'desktop_pwm.json', share / 'arm_lifecycle.simulation.json'
+    timing = PwmTiming(50, 25_000_000)
+    if opts.action == 'migrate':
+        migrate(opts.directory, template, defaults, timing)
+        return
+    try:
+        inspect_legacy(opts.directory, timing)
+    except (ValueError, OSError, TypeError) as exc:
+        print(f'Legacy validation warning: {exc}')
+    active = template if opts.mode == 'mock' else opts.directory / 'desktop_pwm.json'
+    if not active.is_file():
+        if opts.action != 'audit':
+            raise ValueError(f'{active} missing. Run desktop.sh migrate first')
+        print('No desktop config yet. Run desktop.sh migrate before real desktop startup.')
+        return
+    joints, config = load_desktop_config(active, defaults, timing)
+    arm = ArmLifecycle(joints, ServoHardware(joints, timing), config)
+    route = DesktopPwm(arm, 'preflight')
+    print(f'Active {opts.mode.upper()} config: {active}')
+    print(f'Channels, references, limits and timing: PASS (bus 1, 0x40, nominal 50 Hz; timer {timing.actual_hz:.3f} Hz)')
+    print(f'Effective pulse ranges: {route.bounds}')
+    for profile, positions in config['profiles'].items():
+        print(f'{profile}: PASS {route.pulses(positions)} us')
+    verified = all(config[key] for key in FLAGS) and all(j.verified for j in joints.values())
+    print('Physical commissioning: ' + ('operator declarations recorded' if verified else 'REQUIRED; real activation inhibited'))
+    if opts.action == 'audit':
+        return
+    if opts.mode == 'real':
+        try:
+            print(f'PCA9685 communication: PASS (read-only MODE1 = 0x{probe_pca():02x}; no output initialization)')
+        except (OSError, ValueError, ImportError) as exc:
+            print(f'PCA9685 communication: UNAVAILABLE: {exc}')
+    else:
+        print('PCA9685 communication: SKIPPED in mock')
+    with socket.socket() as connection:
+        connection.settimeout(.5)
+        listening = connection.connect_ex(('127.0.0.1', 10000)) == 0
+    print('Endpoint TCP port 10000: ' + ('LISTENING' if listening else 'NOT LISTENING'))
+    print(f'Configuration valid and motion unchanged. UTC epoch sample: {time.time():.3f}')
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except (OSError, ValueError, TypeError) as exc:
+        raise SystemExit(f'Preflight failed: {exc}') from exc

@@ -37,8 +37,9 @@ def load_lifecycle_config(path, joints):
 
 def validate_config(config, joints):
     names = list(joints)
-    if config.get('schema_version') != 1 or config.get('model_id') != 'TwinSightRoboticArm-CAD-v1' or config.get('units') != 'rad':
-        raise ValueError('lifecycle requires schema1, matching model_id and rad units')
+    units = {getattr(joint, 'coordinate_units', 'rad') for joint in joints.values()}
+    if config.get('schema_version') != 1 or config.get('model_id') != 'TwinSightRoboticArm-CAD-v1' or units != {config.get('units')}:
+        raise ValueError('lifecycle requires schema1, matching model_id and matching controller units')
     if config.get('joint_names') != names:
         raise ValueError('lifecycle joint names/order must match calibrated robot')
     for flag in ('simulation_only', 'physically_verified', 'hardware_commissioned', 'activation_validated'):

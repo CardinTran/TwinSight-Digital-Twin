@@ -14,6 +14,9 @@ done
 docker exec "$CONTAINER" mkdir -p "$REMOTE_DIR/config"
 docker cp "$DEMO_DIR/inside.py" "$CONTAINER:$REMOTE_DIR/inside.py" >/dev/null
 docker cp "$DEMO_DIR/config/." "$CONTAINER:$REMOTE_DIR/config/" >/dev/null
+with_ros() {
+  docker exec -i -e ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-0}" "$CONTAINER" bash -c 'set -e; source /opt/ros/humble/setup.bash; source "$1/install/setup.bash"; shift; exec "$@"' demo "$WORKSPACE" "$@"
+}
 inside() {
-  docker exec -i -e ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-0}" "$CONTAINER" bash -c 'set -e; source /opt/ros/humble/setup.bash; source "$1/install/setup.bash"; shift; exec python3 /home/ubuntu/twinsight-demo/inside.py "$@"' demo "$WORKSPACE" "$@"
+  with_ros python3 /home/ubuntu/twinsight-demo/inside.py "$@"
 }

@@ -1,44 +1,84 @@
 using System;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 // Visual only. Neither this component nor its calibration publishes commands.
 public sealed class ArmTwinPulseView : MonoBehaviour
 {
+    public const int CradlePulseUs = 1500;
+    static readonly int[] PreviewMinimum = { 1000, 1000, 1500, 1500, 1000, 1000 };
+    static readonly int[] PreviewMaximum = { 2000, 1500, 2000, 2000, 2000, 1500 };
+    public static int MinimumPreviewPulse(int channel) => PreviewMinimum[channel];
+    public static int MaximumPreviewPulse(int channel) => PreviewMaximum[channel];
+    public static double[] CradlePulses() => new double[] { CradlePulseUs, CradlePulseUs, CradlePulseUs,
+        CradlePulseUs, CradlePulseUs, CradlePulseUs };
+
     [Serializable]
     public class RotaryJoint
     {
+        public string jointName;
+        public int channel;
         public Transform pivot;
         public Vector3 localAxis = Vector3.down;
-        public Quaternion cadRest = Quaternion.identity;
-        public float geometryOffsetDegrees;
-        public float referenceUs = 1500;
+        [FormerlySerializedAs("cadRest")] public Quaternion cradleLocalRotation = Quaternion.identity;
+        [Tooltip("Display direction around this Unity local axis. Verify against the physical viewing direction.")]
         [Min(0)] public float degreesPerUs = .09f;
         public bool increasingPulseClockwise;
+
+        public float RelativeDegrees(double pulseUs) =>
+            (float)(pulseUs - CradlePulseUs) * degreesPerUs * (increasingPulseClockwise ? 1 : -1);
     }
 
     public RotaryJoint[] rotaryJoints;
     public Transform drivenFinger, followerFinger;
-    public Quaternion drivenRest = Quaternion.identity, followerRest = Quaternion.identity;
+    [FormerlySerializedAs("drivenRest")] public Quaternion drivenCradle = Quaternion.identity;
+    [FormerlySerializedAs("followerRest")] public Quaternion followerCradle = Quaternion.identity;
     public Vector3 drivenAxis = Vector3.down, followerAxis = Vector3.down;
     public float visualFingerTravelDegrees = 20;
+    [Tooltip("Visual pose captured manually. This flag has no hardware authority.")]
+    public bool visualCradleCaptured;
     public float Opening { get; private set; }
-    public static float OpeningForPulse(double pulseUs) => Mathf.Clamp01((1500f - (float)pulseUs) / 500f);
+    public static float OpeningForPulse(double pulseUs) =>
+        Mathf.Clamp01((CradlePulseUs - (float)pulseUs) / (CradlePulseUs - PreviewMinimum[5]));
+
+    public bool ValidateReferences(out string problem)
+    {
+        problem = null;
+        if (rotaryJoints?.Length != 5 || !drivenFinger || !followerFinger || drivenFinger == followerFinger ||
+            drivenAxis.sqrMagnitude < .0001f || followerAxis.sqrMagnitude < .0001f)
+            problem = "Assign five rotary pivots and both independent jaw pivots with local axes.";
+        else
+        {
+            for (int i = 0; i < rotaryJoints.Length; i++)
+            {
+                var joint = rotaryJoints[i];
+                if (joint == null || !joint.pivot || string.IsNullOrEmpty(joint.jointName) || joint.channel != i ||
+                    joint.localAxis.sqrMagnitude < .0001f ||
+                    (i > 0 && (joint.pivot == rotaryJoints[i-1].pivot || !joint.pivot.IsChildOf(rotaryJoints[i-1].pivot))))
+                { problem = $"Channel {i} must have an axis and a pivot nested beneath the previous joint."; break; }
+            }
+            if (problem == null && (!drivenFinger.IsChildOf(rotaryJoints[4].pivot) ||
+                !followerFinger.IsChildOf(rotaryJoints[4].pivot) || drivenFinger == rotaryJoints[4].pivot ||
+                followerFinger == rotaryJoints[4].pivot || drivenFinger.IsChildOf(followerFinger) ||
+                followerFinger.IsChildOf(drivenFinger)))
+                problem = "Jaw pivots must be independent descendants of the wrist roll pivot.";
+        }
+        return problem == null;
+    }
 
     public void Show(double[] pulse)
     {
-        if (pulse == null || pulse.Length != 6 || rotaryJoints == null || rotaryJoints.Length != 5) return;
+        if (pulse?.Length != 6 || !ValidateReferences(out _)) return;
         for (int i = 0; i < pulse.Length; i++)
             if (double.IsNaN(pulse[i]) || double.IsInfinity(pulse[i])) return;
         for (int i = 0; i < rotaryJoints.Length; i++)
         {
             var joint = rotaryJoints[i];
-            float direction = joint.increasingPulseClockwise ? 1 : -1;
-            float angle = (float)(pulse[i] - joint.referenceUs) * joint.degreesPerUs * direction;
-            joint.pivot.localRotation = joint.cadRest *
-                Quaternion.AngleAxis(joint.geometryOffsetDegrees + angle, joint.localAxis.normalized);
+            joint.pivot.localRotation = joint.cradleLocalRotation *
+                Quaternion.AngleAxis(joint.RelativeDegrees(pulse[joint.channel]), joint.localAxis.normalized);
         }
         Opening = OpeningForPulse(pulse[5]);
-        drivenFinger.localRotation = drivenRest * Quaternion.AngleAxis(Opening * visualFingerTravelDegrees, drivenAxis.normalized);
-        followerFinger.localRotation = followerRest * Quaternion.AngleAxis(-Opening * visualFingerTravelDegrees, followerAxis.normalized);
+        drivenFinger.localRotation = drivenCradle * Quaternion.AngleAxis(Opening * visualFingerTravelDegrees, drivenAxis.normalized);
+        followerFinger.localRotation = followerCradle * Quaternion.AngleAxis(-Opening * visualFingerTravelDegrees, followerAxis.normalized);
     }
 }

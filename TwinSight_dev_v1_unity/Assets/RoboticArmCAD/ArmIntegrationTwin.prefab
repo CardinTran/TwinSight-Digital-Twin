@@ -46,45 +46,45 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ArmTwinPulseView
   rotaryJoints:
-  - pivot: {fileID: 1475460968013174244}
+  - jointName: base_joint
+    channel: 0
+    pivot: {fileID: 1475460968013174244}
     localAxis: {x: 0, y: -1, z: 0}
-    cadRest: {x: -0, y: -0, z: -0, w: 1}
-    geometryOffsetDegrees: 0
-    referenceUs: 1500
+    cradleLocalRotation: {x: -0, y: -0, z: -0, w: 1}
     degreesPerUs: 0.09
     increasingPulseClockwise: 0
-  - pivot: {fileID: 6938631219521009395}
+  - jointName: shoulder_joint
+    channel: 1
+    pivot: {fileID: 6938631219521009395}
     localAxis: {x: 0, y: -1, z: 0}
-    cadRest: {x: -0.32650557, y: -0.32650557, z: -0.6272114, w: 0.6272114}
-    geometryOffsetDegrees: 0
-    referenceUs: 1500
+    cradleLocalRotation: {x: -0.32650557, y: -0.32650557, z: -0.6272114, w: 0.6272114}
     degreesPerUs: 0.09
     increasingPulseClockwise: 0
-  - pivot: {fileID: 1802573440639813506}
+  - jointName: elbow_joint
+    channel: 2
+    pivot: {fileID: 1802573440639813506}
     localAxis: {x: 0, y: -1, z: 0}
-    cadRest: {x: -0, y: 0.5, z: 0.0000000037252903, w: 0.8660254}
-    geometryOffsetDegrees: 0
-    referenceUs: 1500
+    cradleLocalRotation: {x: -0, y: 0.5, z: 0.0000000037252903, w: 0.8660254}
     degreesPerUs: 0.09
     increasingPulseClockwise: 0
-  - pivot: {fileID: 5379848984196283509}
+  - jointName: wrist_pitch_joint
+    channel: 3
+    pivot: {fileID: 5379848984196283509}
     localAxis: {x: 0, y: -1, z: 0}
-    cadRest: {x: -0, y: -0, z: -0, w: 1}
-    geometryOffsetDegrees: 0
-    referenceUs: 1500
+    cradleLocalRotation: {x: -0, y: -0, z: -0, w: 1}
     degreesPerUs: 0.09
     increasingPulseClockwise: 0
-  - pivot: {fileID: 7505314988962190112}
+  - jointName: wrist_roll_joint
+    channel: 4
+    pivot: {fileID: 7505314988962190112}
     localAxis: {x: 0, y: -1, z: 0}
-    cadRest: {x: -0.5, y: 0.5, z: 0.5, w: -0.5}
-    geometryOffsetDegrees: 0
-    referenceUs: 1500
+    cradleLocalRotation: {x: -0.5, y: 0.5, z: 0.5, w: -0.5}
     degreesPerUs: 0.09
     increasingPulseClockwise: 0
   drivenFinger: {fileID: 1426328040538759755}
   followerFinger: {fileID: 6352782830850943669}
-  drivenRest: {x: -0, y: -0.7071068, z: -0.7071068, w: 0}
-  followerRest: {x: -0, y: -0.7071068, z: -0.7071068, w: 0}
+  drivenCradle: {x: -0, y: -0.7071068, z: -0.7071068, w: 0}
+  followerCradle: {x: -0, y: -0.7071068, z: -0.7071068, w: 0}
   drivenAxis: {x: 0, y: -1, z: 0}
   followerAxis: {x: 0, y: -1, z: 0}
   visualFingerTravelDegrees: 20

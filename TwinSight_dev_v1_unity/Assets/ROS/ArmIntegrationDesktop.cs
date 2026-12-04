@@ -10,8 +10,8 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
 {
     [Serializable] public class PwmStatus
     {
-        public string owner, result;
-        public double[] minimum_us, maximum_us, accepted_us, commanded_us, estimated_us;
+        public string owner, result, config_path, pca_status;
+        public double[] minimum_us, maximum_us, reference_us, accepted_us, commanded_us, estimated_us;
     }
     [Serializable] public class ArmStatus : LifecycleSnapshot
     {
@@ -33,14 +33,12 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
     public int tcpPort = 10000;
 
     static readonly string[] Labels = { "Base", "Shoulder", "Elbow", "Wrist pitch", "Wrist roll", "Gripper" };
-    static readonly double[] Low = { 1000, 1000, 1500, 1500, 1000, 1000 };
-    static readonly double[] High = { 2000, 1500, 2000, 2000, 2000, 1500 };
-    readonly double[] staged = { 1500, 1500, 1500, 1500, 1500, 1500 };
+    readonly double[] staged = ArmTwinPulseView.CradlePulses();
     double[] target;
     ArmStatus status;
     double receivedAt, pendingUntil, nextSend, lifecycleUntil;
     string session, port, notice = "Connect to inspect controller status.";
-    bool confirmed, initializing, hasPoseFeedback;
+    bool confirmed, initializing, hasPoseFeedback, seededFeedback;
     int generation;
     Vector2 scroll;
 
@@ -54,6 +52,7 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
     void Start()
     {
         port = tcpPort.ToString(CultureInfo.InvariantCulture);
+        twin.Show(ArmTwinPulseView.CradlePulses());
         connection.Subscribe<StringMsg>("/arm/lifecycle", ReceiveStatus);
         connection.RegisterPublisher<StringMsg>("/arm/pwm_commands", queue_size: 1, latch: false);
         connection.RegisterPublisher<StringMsg>("/arm/heartbeat", queue_size: 1, latch: false);
@@ -61,6 +60,7 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
         connection.RegisterRosService<TriggerRequest, TriggerResponse>("/arm/initialize");
         connection.RegisterRosService<SetBoolRequest, SetBoolResponse>("/arm/enable");
         connection.RegisterRosService<TriggerRequest, TriggerResponse>("/arm/stop");
+        connection.RegisterRosService<TriggerRequest, TriggerResponse>("/arm/reset_fault");
     }
 
     void ReceiveStatus(StringMsg message)
@@ -79,6 +79,11 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
             if (status != null && status.controller_epoch != value.controller_epoch) ResetLocal("Controller restarted. Explicit enable is required.");
             status = value;
             receivedAt = Now;
+            if (!seededFeedback && value.commanded_valid && Valid(value.pwm?.commanded_us))
+            {
+                Array.Copy(value.pwm.commanded_us, staged, staged.Length);
+                seededFeedback = true;
+            }
             if (value.pwm != null && value.position_valid)
             {
                 var pose = value.pwm.estimated_us?.Length == 6 ? value.pwm.estimated_us : value.pwm.commanded_us;
@@ -124,8 +129,8 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
     }
 
     bool HasLimits => status?.pwm?.minimum_us?.Length == 6 && status.pwm.maximum_us?.Length == 6;
-    double Minimum(int i) => HasLimits ? Math.Max(Low[i], status.pwm.minimum_us[i]) : Low[i];
-    double Maximum(int i) => HasLimits ? Math.Min(High[i], status.pwm.maximum_us[i]) : High[i];
+    double Minimum(int i) => HasLimits ? status.pwm.minimum_us[i] : ArmTwinPulseView.MinimumPreviewPulse(i);
+    double Maximum(int i) => HasLimits ? status.pwm.maximum_us[i] : ArmTwinPulseView.MaximumPreviewPulse(i);
 
     bool Valid(double[] values)
     {
@@ -190,6 +195,7 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
         initializing = false;
         pendingUntil = 0;
         confirmed = false;
+        seededFeedback = false;
         notice = reason;
     }
 
@@ -283,6 +289,9 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
         GUILayout.Label("Arm controls", titleStyle);
         DrawConnection();
         var pwm = Fresh ? status.pwm : null;
+        if (Fresh && status.mode == "real" &&
+            pwm?.pca_status?.StartsWith("PCA9685 communication unavailable", StringComparison.Ordinal) == true)
+            GUILayout.Label(pwm.pca_status, warningStyle);
         DrawSetup(pwm);
 
         GUILayout.Space(4);
@@ -294,7 +303,7 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
             "Preview only. The sliders send no commands until enabled and applied.", mutedStyle);
 
         scroll = GUILayout.BeginScrollView(scroll, GUIStyle.none, GUI.skin.verticalScrollbar);
-        for (int i = 0; i < Labels.Length; i++) DrawServo(i, pwm);
+        for (int i = 0; i < Labels.Length; i++) DrawServo(i, pwm, panel.width >= 455);
         GUILayout.EndScrollView();
 
         DrawActions(pwm);
@@ -303,10 +312,11 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
         if (showTwin)
         {
             float x = viewWidth * .55f + 16;
-            GUI.Label(new Rect(x, 12, viewWidth - x - 12, 24), "Estimated arm", textStyle);
+            GUI.Label(new Rect(x, 12, viewWidth - x - 12, 24), "Estimated pose · no measured joint feedback", textStyle);
             string viewState = pwm?.estimated_us?.Length == 6 || pwm?.commanded_us?.Length == 6
                 ? "Based on controller feedback"
-                : hasPoseFeedback ? "Last reported pose · no fresh feedback" : "CAD reference pose";
+                : hasPoseFeedback ? "Last reported pose · no fresh feedback" :
+                  twin.visualCradleCaptured ? "Captured visual cradle" : "Provisional CAD cradle · adjust in prefab";
             GUI.Label(new Rect(x, 36, viewWidth - x - 12, 28), viewState, mutedStyle);
         }
         GUI.matrix = oldMatrix;
@@ -345,12 +355,26 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
 
         if (!Fresh)
             GUILayout.Label(Link ? "Waiting for arm status from ROS." : "Enter the ROS endpoint above to connect.", mutedStyle);
-        else if (!string.IsNullOrEmpty(status.fault_reason))
+        else if (status.state == "FAULT")
+        {
             GUILayout.Label(status.fault_reason, warningStyle);
+            if (status.Can("reset_fault") && !status.outputs_enabled && !Waiting)
+            {
+                if (GUILayout.Button("Reset fault", GUILayout.Height(26)))
+                {
+                    int ticket = ++generation;
+                    pendingUntil = Now + 3;
+                    connection.SendServiceMessage<TriggerResponse>("/arm/reset_fault", new TriggerRequest(),
+                        response => Complete(ticket, response.success, response.message));
+                }
+            }
+            else if (status.outputs_enabled)
+                GUILayout.Label("The arm may still be holding. Follow supported fault recovery before reset.", mutedStyle);
+        }
         else if (pwm == null)
             GUILayout.Label("Restart the arm controller with desktop_pwm:=true to enable this panel.", warningStyle);
         else if (!status.calibration_ready)
-            GUILayout.Label("Physical commissioning is required before activation.", warningStyle);
+            GUILayout.Label("Physical commissioning is required before activation. " + pwm.pca_status, warningStyle);
         else if (!string.IsNullOrEmpty(pwm.owner) && pwm.owner != session)
             GUILayout.Label("Another desktop session controls the arm.", warningStyle);
         else if (Waiting || initializing)
@@ -378,17 +402,18 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
         }
     }
 
-    void DrawServo(int i, PwmStatus pwm)
+    void DrawServo(int i, PwmStatus pwm, bool compact)
     {
-        var row = GUILayoutUtility.GetRect(1, showFeedback ? 61 : 43, GUILayout.ExpandWidth(true));
+        int baseHeight = compact ? 42 : 55;
+        var row = GUILayoutUtility.GetRect(1, baseHeight + (showFeedback ? 21 : 0), GUILayout.ExpandWidth(true));
         Fill(row, Row);
-        float min = (float)(pwm != null && HasLimits ? Minimum(i) : Low[i]);
-        float max = (float)(pwm != null && HasLimits ? Maximum(i) : High[i]);
+        float min = (float)(pwm != null && HasLimits ? Minimum(i) : ArmTwinPulseView.MinimumPreviewPulse(i));
+        float max = (float)(pwm != null && HasLimits ? Maximum(i) : ArmTwinPulseView.MaximumPreviewPulse(i));
         var value = (float)staged[i];
-        GUI.Label(new Rect(row.x + 8, row.y + 1, 115, 19), Labels[i], smallStyle);
+        GUI.Label(new Rect(row.x + 8, row.y + 1, 126, 19), $"CH{i}  {Labels[i]}", smallStyle);
         string number = staged[i].ToString("F1") + " µs";
-        if (i == 5) number += $"  ·  {ArmTwinPulseView.OpeningForPulse(staged[i]):P0} open";
-        var label = new Rect(row.x + 121, row.y + 1, row.width - 128, 19);
+        if (i == 5 && !compact) number += $"  ·  {ArmTwinPulseView.OpeningForPulse(staged[i]):P0} open";
+        var label = new Rect(row.x + 136, row.y + 1, compact ? 100 : row.width - 143, 19);
         GUI.Label(label, number, smallStyle);
 
         var slider = new Rect(row.x + 9, row.y + 21, row.width - 18, 17);
@@ -399,10 +424,19 @@ public sealed class ArmIntegrationDesktop : MonoBehaviour
         // Editing only stages a local value. A connected session still needs Apply.
         float edited = GUI.HorizontalSlider(slider, value, min, max, GUIStyle.none, thumbStyle);
         if (edited != value) staged[i] = Math.Max(min, Math.Min(max, edited));
+        double reference = pwm?.reference_us?.Length == 6 ? pwm.reference_us[i] : ArmTwinPulseView.CradlePulseUs;
+        GUI.Label(compact ? new Rect(row.x + 243, row.y + 1, row.width - 250, 19) :
+            new Rect(row.x + 8, row.y + 38, row.width - 16, 17),
+            $"{min:0.##}–{max:0.##} µs   ·   Cradle {reference:0} µs", mutedStyle);
 
         if (showFeedback)
-            GUI.Label(new Rect(row.x + 8, row.y + 42, row.width - 16, 19),
-                $"Accepted {Pulse(pwm?.accepted_us, i)}   ·   Commanded {Pulse(pwm?.commanded_us, i)}   ·   Estimated {Pulse(pwm?.estimated_us, i)}", mutedStyle);
+        {
+            var estimate = pwm?.estimated_us;
+            string angle = i < 5 && estimate?.Length == 6
+                ? $" ({twin.rotaryJoints[i].RelativeDegrees(estimate[i]):+0.0;-0.0;0.0}° from cradle)" : "";
+            GUI.Label(new Rect(row.x + 8, row.y + baseHeight, row.width - 16, 20),
+                $"Accepted {Pulse(pwm?.accepted_us, i)} · Commanded {Pulse(pwm?.commanded_us, i)} · Estimated {Pulse(estimate, i)}{angle}", mutedStyle);
+        }
         GUILayout.Space(3);
     }
 

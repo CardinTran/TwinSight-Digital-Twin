@@ -5,6 +5,8 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Unity.Robotics.ROSTCPConnector;
+using RosMessageTypes.Std;
+using TwinSight.Teleoperation;
 
 public static class CreateArmIntegration
 {
@@ -99,14 +101,67 @@ public static class CreateArmIntegration
         try
         {
             var view = scratch.GetComponent<ArmTwinPulseView>();
+            if (!view.ValidateReferences(out var problem)) throw new InvalidOperationException(problem);
+            var basePlate = Array.Find(scratch.GetComponentsInChildren<MeshFilter>(), mesh => mesh.name == "Base_Plate");
+            var upperArm = Array.Find(scratch.GetComponentsInChildren<MeshFilter>(), mesh => mesh.name == "Upper_Arm_Link");
+            if (!basePlate || !upperArm || basePlate.transform.IsChildOf(view.rotaryJoints[0].pivot) ||
+                !upperArm.transform.IsChildOf(view.rotaryJoints[1].pivot))
+                throw new InvalidOperationException("CAD base/upper arm parentage is incorrect.");
+            var dimensions = basePlate.sharedMesh.bounds.size;
+            var sides = new[] { dimensions.x, dimensions.y, dimensions.z };
+            Array.Sort(sides);
+            if (Math.Abs(sides[0] - .005) > .002 || Math.Abs(sides[1] - .120) > .004 || Math.Abs(sides[2] - .120) > .004)
+                throw new InvalidOperationException("Imported base plate is not approximately 120 × 120 × 5 mm in metres.");
+            view.rotaryJoints[0].cradleLocalRotation = Quaternion.Euler(7, 12, -9);
+            view.Show(ArmTwinPulseView.CradlePulses());
+            foreach (var joint in view.rotaryJoints)
+                AssertRotation(joint.cradleLocalRotation, joint.pivot.localRotation);
+            AssertRotation(view.drivenCradle, view.drivenFinger.localRotation);
+            AssertRotation(view.followerCradle, view.followerFinger.localRotation);
+            var stationary = basePlate.transform.position;
+            var downstream = upperArm.transform.position;
             view.Show(new double[] { 2000, 1500, 1500, 1500, 1500, 1000 });
             var first = view.rotaryJoints[0];
-            var expected = first.cadRest * Quaternion.AngleAxis(-45, first.localAxis);
-            if (Quaternion.Angle(expected, first.pivot.localRotation) > .01f || view.Opening != 1)
+            var expected = first.cradleLocalRotation * Quaternion.AngleAxis(-45, first.localAxis);
+            for (int n = 0; n < 100; n++)
+                view.Show(new double[] { 2000, 1500, 1500, 1500, 1500, 1000 });
+            AssertRotation(expected, first.pivot.localRotation);
+            AssertRotation(view.rotaryJoints[4].cradleLocalRotation, view.rotaryJoints[4].pivot.localRotation);
+            if (view.Opening != 1 || basePlate.transform.position != stationary ||
+                Vector3.Distance(upperArm.transform.position, downstream) < .001f ||
+                Quaternion.Angle(view.drivenCradle, view.drivenFinger.localRotation) < 1f)
                 throw new InvalidOperationException("Reported-pulse visualization did not apply calibrated display settings.");
+
+            // Exercise the real desktop JSON receive path without opening a socket.
+            var listener = scratch.AddComponent<ArmIntegrationDesktop>();
+            listener.twin = view;
+            var report = new ArmIntegrationDesktop.ArmStatus
+            {
+                controller_epoch = "editor-validation",
+                position_valid = true,
+                stamp_sec = RosCoordinates.UtcNow,
+                pwm = new ArmIntegrationDesktop.PwmStatus
+                {
+                    estimated_us = new double[] { 1600, 1500, 1500, 1500, 1500, 1500 },
+                    commanded_us = ArmTwinPulseView.CradlePulses()
+                }
+            };
+            listener.SendMessage("ReceiveStatus", new StringMsg(JsonUtility.ToJson(report)));
+            var reportedRotation = first.cradleLocalRotation * Quaternion.AngleAxis(-9, first.localAxis);
+            AssertRotation(reportedRotation, first.pivot.localRotation);
+            report.stamp_sec += .001;
+            report.pwm.result = "Rejected target";
+            listener.SendMessage("ReceiveStatus", new StringMsg(JsonUtility.ToJson(report)));
+            AssertRotation(reportedRotation, first.pivot.localRotation);
         }
         finally { UnityEngine.Object.DestroyImmediate(scratch); }
         Debug.Log("ARM_INTEGRATION_SCENE_VALIDATED");
+    }
+
+    static void AssertRotation(Quaternion expected, Quaternion actual)
+    {
+        if (Quaternion.Angle(expected, actual) > .05f)
+            throw new InvalidOperationException("Unexpected cradle-relative joint rotation.");
     }
 
     static GameObject CreateTwin(Scene scene)
@@ -125,16 +180,18 @@ public static class CreateArmIntegration
             var joint = geometry.joints[i];
             view.rotaryJoints[i] = new ArmTwinPulseView.RotaryJoint
             {
+                jointName = joint.rosName,
+                channel = i,
                 pivot = joint.pivot,
                 localAxis = joint.axis,
-                cadRest = joint.restRotation
+                cradleLocalRotation = joint.restRotation
             };
         }
         view.drivenFinger = geometry.joints[5].pivot;
-        view.drivenRest = geometry.joints[5].restRotation;
+        view.drivenCradle = geometry.joints[5].restRotation;
         view.drivenAxis = geometry.joints[5].axis;
         view.followerFinger = follower.follower;
-        view.followerRest = follower.followerRestRotation;
+        view.followerCradle = follower.followerRestRotation;
         view.followerAxis = follower.axis;
         geometry.enabled = false;
         follower.enabled = false;

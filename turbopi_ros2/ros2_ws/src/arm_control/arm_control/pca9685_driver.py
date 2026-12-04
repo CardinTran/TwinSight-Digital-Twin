@@ -14,6 +14,19 @@ class HardwareError(RuntimeError):
     """The driver could not set up or update the board."""
 
 
+def acquire_pca_lock(bus, address):
+    """Keep cooperating real controllers exclusive inside the same host/container."""
+    import fcntl
+
+    handle = open(f'/tmp/twinsight-pca9685-{bus}-{address}.lock', 'a')
+    try:
+        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError as exc:
+        handle.close()
+        raise HardwareError(f'PCA9685 bus {bus} address 0x{address:02x} is already reserved or cannot be locked') from exc
+    return handle
+
+
 def check_channel(channel):
     if type(channel) is not int or not 0 <= channel < 16:
         raise ValueError("PCA9685 channel must be an integer in [0, 15]")
